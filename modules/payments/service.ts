@@ -184,6 +184,7 @@ export async function recordPeyPayment(
         provider: PROVIDER,
         providerTransactionId,
         amountCents: notice.amountCents,
+        ...noticeNotes(notice),
         reconciliationStatus: reconciled ? "reconciled" : "incident",
         evidenceSource,
         paidAt: notice.paidAt,
@@ -412,6 +413,8 @@ async function settleCounterQr(
       provider: PROVIDER,
       providerTransactionId: notice.transactionId,
       amountCents: notice.amountCents,
+      concept: notice.concept,
+      numRef: notice.numRef,
       reconciliationStatus: "reconciled",
       evidenceSource,
       paidAt: notice.paidAt,
@@ -436,6 +439,15 @@ async function settleCounterQr(
     .where(eq(paymentEvents.id, eventId));
 
   return { outcome: "paid", duplicate: false };
+}
+
+/** QR y notificación guardan lo que vino en el aviso. El enlace no lo trae. */
+function noticeNotes(notice: PeyPaymentNotice): {
+  concept: string | null;
+  numRef: number | null;
+} {
+  if (notice.kind === "link") return { concept: null, numRef: null };
+  return { concept: notice.concept, numRef: notice.numRef };
 }
 
 type Instrument = {

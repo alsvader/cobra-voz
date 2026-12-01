@@ -31,6 +31,16 @@ export type MovementDetail = {
   /** «QR de mostrador» en ese código; «CoDi» en el resto. */
   methodLabel: string;
   explanation: string;
+  /**
+   * Concepto a mostrar. Con pago, el del aviso si vino; si no, el que escribió
+   * el comercio. Sin pago, solo el escrito.
+   */
+  concept: string | null;
+  /**
+   * Referencia numérica a mostrar. Con pago, la del aviso o la del instrumento.
+   * Sin pago, solo la que escribió el comercio. `0` es un valor.
+   */
+  numRef: number | null;
 };
 
 export type DailySummary = {

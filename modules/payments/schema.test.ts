@@ -38,6 +38,7 @@ describe("parsePeyPaymentNotice", () => {
     if (!parsed.ok || parsed.notice.kind !== "qr") return;
     expect(parsed.notice.amountCents).toBe(1);
     expect(parsed.notice.numRef).toBe(34567);
+    expect(parsed.notice.concept).toBe("(dev) Order 345");
     expect(parsed.notice.paidAt).toEqual(new Date(1790724818 * 1000));
   });
 
@@ -60,6 +61,7 @@ describe("parsePeyPaymentNotice", () => {
     expect(parsed.notice.transactionId).toBe("01M3QR5E7XHXMNZDEPFH3JAWS0");
     expect(parsed.notice.amountCents).toBe(1);
     expect(parsed.notice.numRef).toBe(4567);
+    expect(parsed.notice.concept).toBe("(dev) Order 45");
     expect(parsed.notice.chargeId).toBe("5f0d9f0e-8c3a-4e0e-9d7e-0c1f7c8c2a11");
   });
 
@@ -85,6 +87,40 @@ describe("parsePeyPaymentNotice", () => {
     expect(parsed.notice.amountCents).toBe(11850);
     expect(parsed.notice.baseCents).toBe(10000);
     expect(parsed.notice.chargeId).toBe("5f0d9f0e-8c3a-4e0e-9d7e-0c1f7c8c2a11");
+  });
+
+  it("recorta el concepto y no usa la descripción de metadata", () => {
+    const trimmed = parsePeyPaymentNotice({
+      ...notice,
+      concept: "  Café  ",
+      metadata: { description: "No usar" },
+    });
+    expect(trimmed.ok).toBe(true);
+    if (!trimmed.ok || trimmed.notice.kind !== "qr") return;
+    expect(trimmed.notice.concept).toBe("Café");
+
+    const ignored = parsePeyPaymentNotice({
+      ...notice,
+      metadata: { description: "No usar" },
+    });
+    expect(ignored.ok).toBe(true);
+    if (!ignored.ok || ignored.notice.kind !== "qr") return;
+    expect(ignored.notice.concept).toBeNull();
+  });
+
+  it("un concepto vacío o demasiado largo no rechaza el pago", () => {
+    const empty = parsePeyPaymentNotice({ ...notice, concept: "   " });
+    const long = parsePeyPaymentNotice({
+      ...notice,
+      concept: "x".repeat(141),
+    });
+    expect(empty.ok).toBe(true);
+    expect(long.ok).toBe(true);
+    if (!empty.ok || empty.notice.kind !== "qr") return;
+    if (!long.ok || long.notice.kind !== "qr") return;
+    expect(empty.notice.concept).toBeNull();
+    expect(long.notice.concept).toBeNull();
+    expect(long.notice.numRef).toBe(notice.numRef);
   });
 
   it("un enlace pendiente no cierra el cobro", () => {

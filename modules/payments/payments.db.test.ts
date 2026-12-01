@@ -62,6 +62,7 @@ function notice(
     chargeId: null,
     amountCents: 15050,
     numRef: qr.numRef,
+    concept: null,
     bankAccountId: account,
     paidAt: new Date("2026-11-15T18:00:00.000Z"),
     ...overrides,
@@ -179,7 +180,30 @@ describe("recordPeyPayment", () => {
       amountCents: 15050,
       reconciliationStatus: "reconciled",
       evidenceSource: "webhook",
+      concept: null,
+      numRef: qr.numRef,
     });
+  });
+
+  it("guarda el concepto y la referencia del aviso de QR", async () => {
+    const merchant = await newMerchant();
+    const { qr, account } = await waitingCharge(
+      merchant.id,
+      merchant.peyBankAccountId,
+    );
+
+    const result = await recordPeyPayment(
+      { db },
+      webhook(),
+      notice(qr, account, { concept: "Café", numRef: qr.numRef }),
+    );
+
+    expect(result).toEqual({ outcome: "paid", duplicate: false });
+    const [payment] = await db
+      .select({ concept: payments.concept, numRef: payments.numRef })
+      .from(payments)
+      .where(eq(payments.codiQrId, qr.id));
+    expect(payment).toEqual({ concept: "Café", numRef: qr.numRef });
   });
 
   it("repetir el mismo webhook-id no crea otro pago", async () => {
@@ -348,6 +372,7 @@ describe("recordPeyPayment", () => {
       codiQrId: counter.peyQrId!,
       amountCents: 15000,
       numRef: 0,
+      concept: null,
       bankAccountId: merchant.peyBankAccountId,
       paidAt: new Date("2026-11-15T18:00:00.000Z"),
     });
@@ -358,6 +383,7 @@ describe("recordPeyPayment", () => {
       codiQrId: counter.peyQrId!,
       amountCents: 8050,
       numRef: 0,
+      concept: null,
       bankAccountId: merchant.peyBankAccountId,
       paidAt: new Date("2026-11-15T18:05:00.000Z"),
     });
@@ -401,6 +427,7 @@ describe("recordPeyPayment", () => {
       codiQrId: counter.peyQrId!,
       amountCents: 15000,
       numRef: 0,
+      concept: null,
       bankAccountId: "otra-cuenta",
       paidAt: new Date("2026-11-15T18:00:00.000Z"),
     });
@@ -422,6 +449,7 @@ describe("recordPeyPayment", () => {
       codiQrId: `qr-desconocido-${randomUUID()}`,
       amountCents: 15050,
       numRef: 1,
+      concept: null,
       bankAccountId: "acct",
       paidAt: new Date(),
     });
@@ -485,6 +513,7 @@ describe("recordPeyPayment", () => {
       transactionId: note.peyTransactionId,
       amountCents: 1,
       numRef: note.numRef,
+      concept: null,
       bankAccountId: merchant.peyBankAccountId,
       paidAt: new Date("2026-11-15T18:00:00.000Z"),
       chargeId: created.charge.id,
@@ -505,6 +534,7 @@ describe("recordPeyPayment", () => {
       transactionId,
       amountCents: 1,
       numRef: 1,
+      concept: null,
       bankAccountId: "acct",
       paidAt: new Date(),
       chargeId: null,
@@ -541,6 +571,7 @@ describe("recordPeyPayment", () => {
       transactionId: note.peyTransactionId,
       amountCents: 1,
       numRef: note.numRef,
+      concept: null,
       bankAccountId: merchant.peyBankAccountId,
       paidAt: new Date(),
       chargeId: "00000000-0000-4000-8000-000000000099",

@@ -317,6 +317,17 @@ export const payments = pgTable(
     providerTransactionId: text("provider_transaction_id").notNull(),
     /** Importe REALMENTE recibido (puede diferir del solicitado → incidencia). */
     amountCents: integer("amount_cents").notNull(),
+    /**
+     * Concepto que el aviso de QR o notificación dijo que vio el pagador.
+     * Null en un enlace, en una consulta que no lo trae, o si el texto no
+     * cabe en 140 caracteres.
+     */
+    concept: text("concept"),
+    /**
+     * `numRef` del aviso. En una consulta que no lo trae, la referencia del
+     * instrumento. Null en un enlace. `0` es un valor, no una ausencia.
+     */
+    numRef: integer("num_ref"),
     reconciliationStatus: paymentReconciliationStatus(
       "reconciliation_status",
     ).notNull(),
@@ -339,6 +350,14 @@ export const payments = pgTable(
     index("payments_paid_at_idx").on(table.paidAt),
     index("payments_reconciliation_status_idx").on(table.reconciliationStatus),
     check("payments_amount_cents_positive", sql`${table.amountCents} > 0`),
+    check(
+      "payments_concept_length",
+      sql`${table.concept} IS NULL OR char_length(${table.concept}) BETWEEN 1 AND 140`,
+    ),
+    check(
+      "payments_num_ref_max_7_digits",
+      sql`${table.numRef} IS NULL OR ${table.numRef} BETWEEN 0 AND 9999999`,
+    ),
     check(
       "payments_reconciled_requires_reconciled_at",
       sql`${table.reconciliationStatus} <> 'reconciled' OR ${table.reconciledAt} IS NOT NULL`,

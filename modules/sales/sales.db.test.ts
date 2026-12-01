@@ -497,6 +497,102 @@ describe("getMovementDetail", () => {
     });
   });
 
+  it("devuelve el concepto y la referencia escrita, y null si no los hay", async () => {
+    const merchant = await newMerchant();
+    const withNotes = await addCharge(merchant.id, { amountCents: 15050 });
+    await db
+      .update(charges)
+      .set({ concept: "Café de la mañana", requestedNumRef: 1234 })
+      .where(eq(charges.id, withNotes));
+    const plain = await addCharge(merchant.id, { amountCents: 8000 });
+    const zero = await addCharge(merchant.id, { amountCents: 1000 });
+    await db
+      .update(charges)
+      .set({ requestedNumRef: 0 })
+      .where(eq(charges.id, zero));
+
+    expect(
+      await getMovementDetail({ db }, merchant.id, withNotes),
+    ).toMatchObject({ concept: "Café de la mañana", numRef: 1234 });
+    expect(await getMovementDetail({ db }, merchant.id, plain)).toMatchObject({
+      concept: null,
+      numRef: null,
+    });
+    expect(await getMovementDetail({ db }, merchant.id, zero)).toMatchObject({
+      concept: null,
+      numRef: 0,
+    });
+  });
+
+  it("con pago muestra el concepto y la referencia del aviso", async () => {
+    const merchant = await newMerchant();
+    const paid = await addCharge(merchant.id, {
+      amountCents: 15050,
+      paidAt: NOON,
+    });
+    const [charge] = await db
+      .select({ paidPaymentId: charges.paidPaymentId })
+      .from(charges)
+      .where(eq(charges.id, paid));
+    await db
+      .update(payments)
+      .set({ concept: "Cobro CV-ABC", numRef: 34567 })
+      .where(eq(payments.id, charge.paidPaymentId!));
+
+    expect(await getMovementDetail({ db }, merchant.id, paid)).toMatchObject({
+      concept: "Cobro CV-ABC",
+      numRef: 34567,
+    });
+  });
+
+  it("una consulta sin concepto conserva el escrito y la referencia del instrumento", async () => {
+    const merchant = await newMerchant();
+    const paid = await addCharge(merchant.id, {
+      amountCents: 15050,
+      paidAt: NOON,
+    });
+    await db
+      .update(charges)
+      .set({ concept: "Café de la mañana", requestedNumRef: null })
+      .where(eq(charges.id, paid));
+    const [charge] = await db
+      .select({ paidPaymentId: charges.paidPaymentId })
+      .from(charges)
+      .where(eq(charges.id, paid));
+    await db
+      .update(payments)
+      .set({ concept: null, numRef: 123456 })
+      .where(eq(payments.id, charge.paidPaymentId!));
+
+    expect(await getMovementDetail({ db }, merchant.id, paid)).toMatchObject({
+      concept: "Café de la mañana",
+      numRef: 123456,
+    });
+  });
+
+  it("una incidencia muestra el concepto y la referencia del aviso", async () => {
+    const merchant = await newMerchant();
+    const id = await addCharge(merchant.id, {
+      reconciliationStatus: "incident",
+      paidAt: NOON,
+    });
+    const [qr] = await db
+      .select({ id: codiQrs.id })
+      .from(codiQrs)
+      .where(eq(codiQrs.chargeId, id));
+    await db
+      .update(payments)
+      .set({ concept: "Café", numRef: 77 })
+      .where(eq(payments.codiQrId, qr.id));
+
+    expect(await getMovementDetail({ db }, merchant.id, id)).toMatchObject({
+      status: "incident",
+      receivedCents: null,
+      concept: "Café",
+      numRef: 77,
+    });
+  });
+
   it("un movimiento de otro comercio no se encuentra", async () => {
     const owner = await newMerchant();
     const intruder = await newMerchant();

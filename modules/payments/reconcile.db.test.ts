@@ -173,6 +173,7 @@ describe("reconcileCharge", () => {
     await recordPeyPayment({ db }, `msg_${randomUUID()}`, {
       kind: "qr",
       chargeId: null,
+      concept: null,
       ...payment,
       codiQrId: qr.peyQrId,
     });
@@ -200,6 +201,7 @@ describe("reconcileCharge", () => {
     await recordPeyPayment({ db }, `msg_${randomUUID()}`, {
       kind: "qr",
       chargeId: null,
+      concept: null,
       ...payment,
       codiQrId: qr.peyQrId,
     });

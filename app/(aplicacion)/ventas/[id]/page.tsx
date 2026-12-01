@@ -14,6 +14,7 @@ import { chargePath, ROUTES, saleOrigin } from "@/lib/routes";
 import { formatMxn } from "@/modules/charges/amount";
 import { chargeIdSchema } from "@/modules/charges/schemas";
 import { requireMerchantContext } from "@/modules/identity/guards";
+import { movementPayerRows } from "@/modules/sales/presentation";
 import { getMovementDetail } from "@/modules/sales/service";
 import type { MovementDetail } from "@/modules/sales/types";
 
@@ -111,7 +112,10 @@ function DetailBody({ detail }: { detail: MovementDetail }) {
   if (detail.recordedLabel) {
     rows.push(["Fecha de registro", detail.recordedLabel]);
   }
-  rows.push(["Referencia", detail.reference], ["Método", detail.methodLabel]);
+  rows.push(["Referencia", detail.reference], ...movementPayerRows(detail), [
+    "Método",
+    detail.methodLabel,
+  ]);
 
   return (
     <div className="flex flex-col gap-5 py-4">

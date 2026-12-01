@@ -1,4 +1,4 @@
-import { and, eq, gte, lt, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, lt, lte, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Database } from "@/adapters/db/create-db";
 import {
@@ -14,7 +14,11 @@ import { chargeIdSchema } from "@/modules/charges/schemas";
 import { loadSettledCharge } from "@/modules/charges/service";
 import type { ChargeStatus } from "@/modules/charges/types";
 import { businessDayRange, resolveTimeZone } from "./business-day";
-import { formatOccurred, movementExplanation } from "./presentation";
+import {
+  formatOccurred,
+  movementExplanation,
+  payerNotesForDetail,
+} from "./presentation";
 import type { DailySummary, MovementDetail, MovementPage } from "./types";
 
 const PAGE_LIMIT = 20;
@@ -232,6 +236,11 @@ export async function getMovementDetail(
       recordedAt: payments.recordedAt,
       reconciliationStatus: payments.reconciliationStatus,
       collectionMethod: charges.collectionMethod,
+      merchantConcept: charges.concept,
+      merchantNumRef: charges.requestedNumRef,
+      paidPaymentId: charges.paidPaymentId,
+      paidConcept: payments.concept,
+      paidNumRef: payments.numRef,
     })
     .from(charges)
     .leftJoin(payments, eq(payments.id, charges.paidPaymentId))
@@ -239,6 +248,17 @@ export async function getMovementDetail(
     .limit(1);
 
   const reconciled = payment?.reconciliationStatus === "reconciled";
+  const echoed = payment?.paidPaymentId
+    ? {
+        concept: payment.paidConcept ?? null,
+        numRef: payment.paidNumRef ?? null,
+      }
+    : await latestPaymentNotes(deps.db, chargeId);
+  const notes = payerNotesForDetail({
+    merchantConcept: payment?.merchantConcept ?? null,
+    merchantNumRef: payment?.merchantNumRef ?? null,
+    payment: echoed,
+  });
   return {
     id: settled.charge.id,
     reference: settled.charge.reference,
@@ -257,5 +277,34 @@ export async function getMovementDetail(
     methodLabel:
       payment?.collectionMethod === "counter" ? "QR de mostrador" : "CoDi",
     explanation: movementExplanation(settled.charge.status),
+    concept: notes.concept,
+    numRef: notes.numRef,
   };
+}
+
+/** Pago del cobro que no cerró la venta: una incidencia o un aviso tardío. */
+async function latestPaymentNotes(
+  db: Database,
+  chargeId: string,
+): Promise<{ concept: string | null; numRef: number | null } | null> {
+  const [row] = await db
+    .select({ concept: payments.concept, numRef: payments.numRef })
+    .from(payments)
+    .leftJoin(codiQrs, eq(codiQrs.id, payments.codiQrId))
+    .leftJoin(
+      codiNotifications,
+      eq(codiNotifications.id, payments.codiNotificationId),
+    )
+    .leftJoin(paymentLinks, eq(paymentLinks.id, payments.paymentLinkId))
+    .where(
+      or(
+        eq(payments.chargeId, chargeId),
+        eq(codiQrs.chargeId, chargeId),
+        eq(codiNotifications.chargeId, chargeId),
+        eq(paymentLinks.chargeId, chargeId),
+      ),
+    )
+    .orderBy(desc(payments.paidAt), desc(payments.id))
+    .limit(1);
+  return row ?? null;
 }

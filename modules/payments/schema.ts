@@ -3,11 +3,16 @@ import {
   parseAmountToCents,
   pesosNumberToCents,
 } from "@/modules/charges/amount";
+import {
+  MAX_CONCEPT_LENGTH,
+  normalizeConcept,
+} from "@/modules/charges/concept";
 
 /**
  * Aviso de pago de Pey. La documentación vigente (webhook `codi.qr.payment_received`,
  * noviembre 2026) manda `amount` numérico en pesos, `numRef` como texto,
- * `datePaid` en segundos Unix y campos extra (`apiKeyId`, `concept`, `metadata`).
+ * `datePaid` en segundos Unix y `concept` (lo que vio el pagador). `metadata`
+ * no se usa como concepto: puede traer la cuenta.
  * Se siguen aceptando `amount` en texto y `paidAt` ISO: es la forma que ya
  * usan las pruebas locales. Un número que no cae en dos decimales se rechaza.
  */
@@ -41,6 +46,8 @@ type NoticeCore = {
   transactionId: string;
   amountCents: number;
   numRef: number;
+  /** Concepto del aviso. Null si no vino, venía vacío o pasaba de 140. */
+  concept: string | null;
   bankAccountId: string;
   paidAt: Date;
   /** `metadata.externalMetadata.chargeId`, si Pey lo devolvió. */
@@ -94,6 +101,7 @@ export function parsePeyPaymentNotice(
       typeof parsed.data.numRef === "number"
         ? parsed.data.numRef
         : Number(parsed.data.numRef),
+    concept: readNoticeConcept(body),
     bankAccountId: parsed.data.bankAccountId,
     paidAt,
     chargeId: readExternalChargeId(body),
@@ -113,7 +121,9 @@ function linkNoticeOf(
   body: unknown,
 ): Extract<PeyPaymentNotice, { kind: "link" }> {
   const transaction =
-    data.status === "paid" ? readSettledTransaction(data.transactions?.[0]) : null;
+    data.status === "paid"
+      ? readSettledTransaction(data.transactions?.[0])
+      : null;
   const reference = data.clientReferenceId ?? readExternalChargeId(body);
   return {
     kind: "link",
@@ -166,6 +176,16 @@ function readSettledTransaction(item: unknown): {
   });
   if (!paidAt) return null;
   return { transactionId, amountCents, baseCents, paidAt };
+}
+
+/** El concepto de primer nivel. Un texto inválido no rechaza el pago. */
+function readNoticeConcept(body: unknown): string | null {
+  if (!body || typeof body !== "object") return null;
+  const concept = (body as { concept?: unknown }).concept;
+  if (typeof concept !== "string") return null;
+  const normalized = normalizeConcept(concept);
+  if (!normalized || normalized.length > MAX_CONCEPT_LENGTH) return null;
+  return normalized;
 }
 
 function readExternalChargeId(body: unknown): string | null {

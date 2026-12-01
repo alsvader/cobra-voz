@@ -173,6 +173,7 @@ export async function simulateCounterPayment(
       transactionId,
       amountCents: reported.amountCents,
       numRef: reported.numRef ?? row.numRef,
+      concept: null,
       bankAccountId: reported.bankAccountId?.trim() || row.bankAccountId,
       paidAt: reported.paidAt,
       chargeId: null,

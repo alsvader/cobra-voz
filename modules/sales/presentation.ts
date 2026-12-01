@@ -20,6 +20,38 @@ export function movementExplanation(status: ChargeStatus): string {
   }
 }
 
+/**
+ * Qué concepto y referencia muestra el detalle. Sin pago, solo lo que escribió
+ * el comercio. Con pago, el aviso gana; si no trajo concepto, se conserva el
+ * escrito, y la referencia es la del aviso o la del instrumento.
+ */
+export function payerNotesForDetail(input: {
+  merchantConcept: string | null;
+  merchantNumRef: number | null;
+  payment: { concept: string | null; numRef: number | null } | null;
+}): { concept: string | null; numRef: number | null } {
+  if (!input.payment) {
+    return { concept: input.merchantConcept, numRef: input.merchantNumRef };
+  }
+  return {
+    concept: input.payment.concept ?? input.merchantConcept,
+    numRef: input.payment.numRef ?? input.merchantNumRef,
+  };
+}
+
+/** Filas del detalle. Un valor null no se muestra. */
+export function movementPayerRows(detail: {
+  concept: string | null;
+  numRef: number | null;
+}): Array<[string, string]> {
+  const rows: Array<[string, string]> = [];
+  if (detail.concept !== null) rows.push(["Concepto", detail.concept]);
+  if (detail.numRef !== null) {
+    rows.push(["Referencia numérica", String(detail.numRef)]);
+  }
+  return rows;
+}
+
 /** Fecha y hora en la zona del comercio, p. ej. «15 nov, 12:04». */
 export function formatOccurred(instant: Date, timeZone: string): string {
   return new Intl.DateTimeFormat("es-MX", {
