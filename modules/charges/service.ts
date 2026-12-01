@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, inArray, lte } from "drizzle-orm";
+import { and, eq, gt, lte } from "drizzle-orm";
 import type { Database } from "@/adapters/db/create-db";
 import {
   charges,
@@ -594,47 +594,40 @@ export async function getCharge(
   return settled?.charge ?? null;
 }
 
-const RESUMABLE_STATUSES = ["created", "waiting_payment"] as const;
-
 /**
- * Cobro en curso que Inicio puede ofrecer con «Retomar cobro». El más reciente
- * que sigue en `created` o `waiting_payment`. Un cobro sin confirmar
- * (`qr_uncertain`) no se retoma desde aquí: Inicio avisa y manda a Ventas.
+ * Hay al menos un cobro que sigue esperando el pago. Inicio no elige uno:
+ * abre Ventas filtrado a `waiting_payment`. Antes vence los que ya cumplieron
+ * `expires_at`, la misma condición que usa el listado de Ventas. Un `created`
+ * o un sin confirmar no cuentan: el primero es transitorio y el segundo tiene
+ * su propio aviso.
  */
-export async function findResumableCharge(
+export async function hasPendingCharge(
   deps: Pick<ChargesDeps, "db" | "now">,
   merchantId: string,
-): Promise<ChargeDto | null> {
-  const rows = await deps.db
-    .select({
-      charge: charges,
-      qr: codiQrs,
-      notification: codiNotifications,
-      link: paymentLinks,
-    })
-    .from(charges)
-    .leftJoin(codiQrs, eq(codiQrs.chargeId, charges.id))
-    .leftJoin(codiNotifications, eq(codiNotifications.chargeId, charges.id))
-    .leftJoin(paymentLinks, eq(paymentLinks.chargeId, charges.id))
+): Promise<boolean> {
+  const now = (deps.now ?? (() => new Date()))();
+  await deps.db
+    .update(charges)
+    .set({ status: "expired", updatedAt: now })
     .where(
       and(
         eq(charges.merchantId, merchantId),
-        inArray(charges.status, [...RESUMABLE_STATUSES]),
+        eq(charges.status, "waiting_payment"),
+        lte(charges.expiresAt, now),
+      ),
+    );
+
+  const [row] = await deps.db
+    .select({ id: charges.id })
+    .from(charges)
+    .where(
+      and(
+        eq(charges.merchantId, merchantId),
+        eq(charges.status, "waiting_payment"),
       ),
     )
-    .orderBy(desc(charges.createdAt))
-    .limit(5);
-
-  for (const row of rows) {
-    const settled = await settleCharge(deps, merchantId, row);
-    if (
-      settled.charge.status === "created" ||
-      settled.charge.status === "waiting_payment"
-    ) {
-      return toDto(settled.charge, settled.qr, settled.link);
-    }
-  }
-  return null;
+    .limit(1);
+  return row != null;
 }
 
 /** Hay al menos un cobro cuyo instrumento no se pudo confirmar. */

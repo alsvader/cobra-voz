@@ -126,7 +126,7 @@ test.describe("P03 — QR y estado «Esperando pago»", () => {
     expect(page.url()).toContain(charge.id);
   });
 
-  test("Inicio ofrece retomar el cobro que sigue en curso", async ({
+  test("Inicio abre la lista de cobros que siguen esperando el pago", async ({
     page,
     tenant,
   }) => {
@@ -134,13 +134,20 @@ test.describe("P03 — QR y estado «Esperando pago»", () => {
 
     await page.goto("/inicio");
 
-    await expect(page.getByText("Cobro pendiente")).toBeVisible();
-    await expect(page.getByText(/no empezar otro/)).toBeVisible();
-    await page.getByRole("link", { name: "Retomar cobro" }).click();
-
-    await expect(page).toHaveURL(new RegExp(`/cobro/${charge.id}$`));
+    await expect(page.getByText("Cobros pendientes")).toBeVisible();
     await expect(
-      page.getByRole("status").getByText("Esperando pago"),
+      page.getByText("Hay cobros que siguen esperando el pago."),
+    ).toBeVisible();
+    await page.getByRole("link", { name: "Ver en Ventas" }).click();
+
+    await expect(page).toHaveURL(/\/ventas\?estado=waiting_payment$/);
+    await expect(
+      page.getByRole("link", { name: "Esperando pago", exact: true }),
+    ).toHaveAttribute("aria-current", "page");
+    await expect(
+      page
+        .getByRole("region", { name: "Movimientos" })
+        .getByText(`CV-${charge.id.slice(0, 8).toUpperCase()}`),
     ).toBeVisible();
   });
 });

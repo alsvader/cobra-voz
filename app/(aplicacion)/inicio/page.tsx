@@ -15,7 +15,7 @@ import { DailySummary } from "@/components/sales/daily-summary";
 import { MovementHistory } from "@/components/sales/movement-history";
 import { RefreshOnShow } from "@/components/sales/refresh-on-show";
 import {
-  findResumableCharge,
+  hasPendingCharge,
   hasUnconfirmedCharge,
 } from "@/modules/charges/service";
 import { requireMerchantContext } from "@/modules/identity/guards";
@@ -45,7 +45,7 @@ async function HomeContent() {
   const db = getDb();
   const [profile, pending, summary, recent] = await Promise.all([
     getMerchantProfile(db, merchantId),
-    findResumableCharge({ db }, merchantId),
+    hasPendingCharge({ db }, merchantId),
     getDailySummary({ db }, merchantId),
     listRecentMovements({ db }, merchantId),
   ]);
@@ -97,7 +97,7 @@ async function HomeContent() {
         </Link>
 
         {unconfirmed ? <UnconfirmedChargesNotice /> : null}
-        {pending ? <PendingChargeNotice charge={pending} /> : null}
+        {pending ? <PendingChargeNotice /> : null}
       </section>
 
       <section aria-label="Hoy" className="flex flex-col gap-4 pb-4">

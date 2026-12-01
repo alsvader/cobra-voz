@@ -143,7 +143,7 @@ No implementar en el MVP:
 ### CU-07 — Retomar sesión interrumpida
 
 **Evento:** el usuario pierde conexión, cierra o recarga la aplicación.  
-**Resultado:** sincronización con el backend; si queda un cobro pendiente, ofrecer «Retomar cobro»; si fue pagado, mostrarlo al reabrir **sin reproducir audio retroactivo**.
+**Resultado:** sincronización con el backend; si quedan cobros esperando el pago, avisar en Inicio y abrir Ventas filtrada a ese estado; si fue pagado, mostrarlo al reabrir **sin reproducir audio retroactivo**.
 
 ## 7. Reglas de negocio (RN-01 a RN-20)
 

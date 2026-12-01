@@ -31,7 +31,7 @@
 - `A02` Configuración: acceso secundario desde encabezado de Inicio.
 - `A03` Detalle: desde movimiento reciente en Inicio, fila de Ventas o resultado de P03.
 - `A01` Acceso: cuando la sesión no existe o es inválida; tras autenticación se recupera contexto permitido.
-- Apertura/reapertura: mostrar Inicio y recuperar estado del servidor; si existe cobro pendiente, ofrecer **Retomar cobro**.
+- Apertura/reapertura: mostrar Inicio y recuperar estado del servidor; si hay cobros esperando el pago, avisar y abrir Ventas filtrada a ese estado.
 - La captura manual no es una pantalla adicional; permisos del micrófono se gestionan dentro de Inicio.
 
 ### Mapa de pantallas
@@ -108,7 +108,7 @@
 ### UF-07 — Interrupción y recuperación
 
 - Al volver a abrir, entrar a `P01`, validar sesión y sincronizar con servidor.
-- Cobro pendiente recuperable → aviso **Cobro pendiente** + **Retomar cobro**.
+- Cobros esperando el pago → aviso **Cobros pendientes** + **Ver en Ventas** (filtro Esperando pago).
 - Si llegó pago durante ausencia → mostrar registro confirmado, **sin mensaje hablado retroactivo**.
 - Si conexión/proveedor no están disponibles → explicar incertidumbre, conservar referencia y no crear cobros repetidos.
 - Reiniciar app no modifica una transacción bancaria ni la «marca» como rechazada.
@@ -123,7 +123,7 @@
 1. Encabezado con nombre del negocio y acceso a Configuración.
 2. Acción dominante **Hablar para cobrar** con un control de micrófono grande; estados inactivo/escuchando/procesando.
 3. Entrada alternativa **Ingresar importe manualmente**.
-4. Aviso condicional de **cobro pendiente** con **Retomar cobro** (solo cuando hay uno).
+4. Aviso condicional de **cobros pendientes** con **Ver en Ventas** (cuando hay al menos uno en espera).
 5. Resumen de hoy: total cobrado y número de pagos verificados.
 6. Movimientos recientes (abribles hacia A03).
 7. Navegación inferior Inicio/Ventas.
@@ -228,7 +228,7 @@ Ramas: `QR incierto`, `expirado`, `cerrado localmente`, `incidencia` y `verifica
 | Contexto | CTA principal | Acción secundaria / mensaje |
 |---|---|---|
 | Inicio normal | Hablar para cobrar | Ingresar importe manualmente |
-| Inicio con cobro pendiente | Hablar para cobrar con resolución clara del pendiente | Retomar cobro (visibilidad reforzada) |
+| Inicio con cobros pendientes | Hablar para cobrar | Ver en Ventas (filtro Esperando pago) |
 | Confirmación | Confirmar importe | Corregir importe / Volver a hablar / Cancelar |
 | QR esperando | QR y estado visibles como objetivo principal | Consultar nuevamente / Cerrar cobro |
 | Pago confirmado | Nuevo cobro | Ver detalle |

@@ -21,7 +21,7 @@ import {
   STALE_CREATED_MS,
   closeCharge,
   createCharge,
-  findResumableCharge,
+  hasPendingCharge,
   hasUnconfirmedCharge,
   getCharge,
 } from "./service";
@@ -1098,8 +1098,8 @@ describe("closeCharge — cierre LOCAL", () => {
   });
 });
 
-describe("findResumableCharge", () => {
-  it("devuelve el cobro en curso más reciente y omite el que ya venció", async () => {
+describe("hasPendingCharge", () => {
+  it("es verdadero con varios cobros en espera y falso al vencer el último", async () => {
     const merchant = await newMerchant();
     const older = await createCharge(
       { db, pey: createMockPeyAdapter() },
@@ -1112,26 +1112,24 @@ describe("findResumableCharge", () => {
       { amountCents: 2500, idempotencyKey: newKey() },
     );
     if (!older.ok || !newer.ok) throw new Error("setup");
+
+    expect(await hasPendingCharge({ db }, merchant.id)).toBe(true);
+
     await db
       .update(charges)
-      .set({ createdAt: new Date("2026-11-15T12:00:00.000Z") })
+      .set({ expiresAt: new Date(Date.now() - 1_000) })
+      .where(eq(charges.id, newer.charge.id));
+
+    expect(await hasPendingCharge({ db }, merchant.id)).toBe(true);
+    expect((await rowOf(newer.charge.id)).status).toBe("expired");
+
+    await db
+      .update(charges)
+      .set({ expiresAt: new Date(Date.now() - 1_000) })
       .where(eq(charges.id, older.charge.id));
-    await db
-      .update(charges)
-      .set({ createdAt: new Date("2026-11-15T12:05:00.000Z") })
-      .where(eq(charges.id, newer.charge.id));
 
-    const pending = await findResumableCharge({ db }, merchant.id);
-    expect(pending?.id).toBe(newer.charge.id);
-    expect(pending?.status).toBe("waiting_payment");
-
-    await db
-      .update(charges)
-      .set({ status: "expired", updatedAt: new Date() })
-      .where(eq(charges.id, newer.charge.id));
-
-    const after = await findResumableCharge({ db }, merchant.id);
-    expect(after?.id).toBe(older.charge.id);
+    expect(await hasPendingCharge({ db }, merchant.id)).toBe(false);
+    expect((await rowOf(older.charge.id)).status).toBe("expired");
   });
 
   it("un cobro en espera ya vencido deja de ofrecerse y pasa a expirado", async () => {
@@ -1147,13 +1145,11 @@ describe("findResumableCharge", () => {
       .set({ expiresAt: new Date(Date.now() - 1_000) })
       .where(eq(charges.id, created.charge.id));
 
-    const pending = await findResumableCharge({ db }, merchant.id);
-
-    expect(pending).toBeNull();
+    expect(await hasPendingCharge({ db }, merchant.id)).toBe(false);
     expect((await rowOf(created.charge.id)).status).toBe("expired");
   });
 
-  it("un cobro sin confirmar no se ofrece para retomar", async () => {
+  it("un cobro sin confirmar no cuenta como pendiente", async () => {
     const merchant = await newMerchant();
     const created = await createCharge(
       { db, pey: createMockPeyAdapter() },
@@ -1162,13 +1158,11 @@ describe("findResumableCharge", () => {
     );
     if (!created.ok) throw new Error("setup");
 
-    const pending = await findResumableCharge({ db }, merchant.id);
-
-    expect(pending).toBeNull();
+    expect(await hasPendingCharge({ db }, merchant.id)).toBe(false);
     expect(await hasUnconfirmedCharge({ db }, merchant.id)).toBe(true);
   });
 
-  it("un cobro en espera se retoma aunque haya otro sin confirmar", async () => {
+  it("un cobro en espera cuenta aunque haya otro sin confirmar", async () => {
     const merchant = await newMerchant();
     await createCharge({ db, pey: createMockPeyAdapter() }, merchant.id, {
       amountCents: 1301,
@@ -1181,10 +1175,8 @@ describe("findResumableCharge", () => {
     );
     if (!waiting.ok) throw new Error("setup");
 
-    const pending = await findResumableCharge({ db }, merchant.id);
-
-    expect(pending?.id).toBe(waiting.charge.id);
-    expect(pending?.status).toBe("waiting_payment");
+    expect(await hasPendingCharge({ db }, merchant.id)).toBe(true);
+    expect((await rowOf(waiting.charge.id)).status).toBe("waiting_payment");
     expect(await hasUnconfirmedCharge({ db }, merchant.id)).toBe(true);
   });
 });

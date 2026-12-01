@@ -12,8 +12,8 @@ const OPEN_ON_HOME: readonly ChargeStatus[] = ["created", "waiting_payment"];
 
 /**
  * En Inicio, un cobro que todavía puede recibir el pago abre el estatus
- * (`/cobro/[id]`), igual que «Retomar cobro». Ventas y el resto de estados
- * siguen al detalle de solo lectura.
+ * (`/cobro/[id]`). Ventas y el resto de estados siguen al detalle de solo
+ * lectura.
  */
 function movementHref(movement: MovementDto, from: SaleOrigin): string {
   if (from === "inicio" && OPEN_ON_HOME.includes(movement.status)) {
