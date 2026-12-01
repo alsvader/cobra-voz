@@ -8,7 +8,9 @@ describe("UnconfirmedChargesNotice", () => {
 
     expect(screen.getByText("Cobros sin confirmar")).toBeInTheDocument();
     expect(
-      screen.getByText("Hay cobros de los que no sabemos si se crearon."),
+      screen.getByText(
+        "Hay cobros de hoy de los que no sabemos si se crearon.",
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/CV-/)).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ver en Ventas" })).toHaveAttribute(

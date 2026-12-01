@@ -5,8 +5,8 @@ import { salesFilterPath } from "@/modules/sales/filter";
 import { cn } from "@/lib/utils";
 
 /**
- * Aviso de Inicio cuando hay cobros sin confirmar. No elige uno: abre Ventas
- * ya filtrado a ese estado.
+ * Aviso de Inicio cuando hay cobros sin confirmar de hoy. No elige uno:
+ * abre Ventas ya filtrado a ese estado, incluidos los de otros días.
  */
 export function UnconfirmedChargesNotice() {
   return (
@@ -26,7 +26,7 @@ export function UnconfirmedChargesNotice() {
         </Link>
       }
     >
-      Hay cobros de los que no sabemos si se crearon.
+      Hay cobros de hoy de los que no sabemos si se crearon.
     </Notice>
   );
 }

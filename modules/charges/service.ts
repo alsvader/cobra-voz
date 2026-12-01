@@ -1,4 +1,4 @@
-import { and, eq, gt, lte } from "drizzle-orm";
+import { and, eq, gt, gte, lt, lte, sql } from "drizzle-orm";
 import type { Database } from "@/adapters/db/create-db";
 import {
   charges,
@@ -16,6 +16,7 @@ import type {
   CreateQrOutcome,
   PeyAdapter,
 } from "@/adapters/pey/types";
+import { businessDayRange } from "@/modules/sales/business-day";
 import { normalizeConcept } from "./concept";
 import { paymentLinkReturnUrls } from "./return-urls";
 import { phoneHash } from "./phone-hash";
@@ -630,22 +631,47 @@ export async function hasPendingCharge(
   return row != null;
 }
 
-/** Hay al menos un cobro cuyo instrumento no se pudo confirmar. */
-export async function hasUnconfirmedCharge(
-  deps: Pick<ChargesDeps, "db">,
+export type UnconfirmedChargeWindow = {
+  /** Hay un sin confirmar creado en el día comercial actual. */
+  today: boolean;
+  /** Hay un sin confirmar creado antes de ese día. */
+  older: boolean;
+};
+
+/**
+ * Separa los cobros sin confirmar del día comercial y los anteriores.
+ * El día es el mismo del total de hoy, en la zona del comercio. Inicio
+ * muestra la card solo cuando `today` es verdadero.
+ */
+export async function unconfirmedChargeWindow(
+  deps: Pick<ChargesDeps, "db" | "now">,
   merchantId: string,
-): Promise<boolean> {
+): Promise<UnconfirmedChargeWindow> {
+  const now = (deps.now ?? (() => new Date()))();
+  const [merchant] = await deps.db
+    .select({ timezone: merchants.timezone })
+    .from(merchants)
+    .where(eq(merchants.id, merchantId))
+    .limit(1);
+  const { start, end } = businessDayRange(merchant?.timezone, now);
+
   const [row] = await deps.db
-    .select({ id: charges.id })
+    .select({
+      today: sql<number>`count(*) filter (where ${and(gte(charges.createdAt, start), lt(charges.createdAt, end))})::int`,
+      older: sql<number>`count(*) filter (where ${lt(charges.createdAt, start)})::int`,
+    })
     .from(charges)
     .where(
       and(
         eq(charges.merchantId, merchantId),
         eq(charges.status, "qr_uncertain"),
       ),
-    )
-    .limit(1);
-  return row != null;
+    );
+
+  return {
+    today: Number(row?.today ?? 0) > 0,
+    older: Number(row?.older ?? 0) > 0,
+  };
 }
 
 export type CloseChargeResult =

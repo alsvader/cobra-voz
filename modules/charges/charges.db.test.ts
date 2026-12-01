@@ -17,12 +17,13 @@ import {
   createMockPeyAdapter,
 } from "@/adapters/pey/mock";
 import type { CreateQrOutcome, PeyAdapter } from "@/adapters/pey/types";
+import { businessDayRange } from "@/modules/sales/business-day";
 import {
   STALE_CREATED_MS,
   closeCharge,
   createCharge,
   hasPendingCharge,
-  hasUnconfirmedCharge,
+  unconfirmedChargeWindow,
   getCharge,
 } from "./service";
 
@@ -1159,7 +1160,10 @@ describe("hasPendingCharge", () => {
     if (!created.ok) throw new Error("setup");
 
     expect(await hasPendingCharge({ db }, merchant.id)).toBe(false);
-    expect(await hasUnconfirmedCharge({ db }, merchant.id)).toBe(true);
+    expect(await unconfirmedChargeWindow({ db }, merchant.id)).toEqual({
+      today: true,
+      older: false,
+    });
   });
 
   it("un cobro en espera cuenta aunque haya otro sin confirmar", async () => {
@@ -1177,7 +1181,76 @@ describe("hasPendingCharge", () => {
 
     expect(await hasPendingCharge({ db }, merchant.id)).toBe(true);
     expect((await rowOf(waiting.charge.id)).status).toBe("waiting_payment");
-    expect(await hasUnconfirmedCharge({ db }, merchant.id)).toBe(true);
+    expect(await unconfirmedChargeWindow({ db }, merchant.id)).toEqual({
+      today: true,
+      older: false,
+    });
+  });
+});
+
+describe("unconfirmedChargeWindow", () => {
+  const now = new Date("2026-12-01T18:00:00.000Z");
+  const day = businessDayRange("America/Mexico_City", now);
+
+  async function uncertainAt(merchantId: string, createdAt: Date) {
+    const created = await createCharge(
+      { db, pey: createMockPeyAdapter() },
+      merchantId,
+      { amountCents: 1301, idempotencyKey: newKey() },
+    );
+    if (!created.ok) throw new Error("setup");
+    await db
+      .update(charges)
+      .set({ createdAt })
+      .where(eq(charges.id, created.charge.id));
+  }
+
+  it("un sin confirmar de ayer no enciende el día", async () => {
+    const merchant = await newMerchant();
+    await uncertainAt(merchant.id, new Date("2026-11-30T18:00:00.000Z"));
+
+    expect(
+      await unconfirmedChargeWindow({ db, now: () => now }, merchant.id),
+    ).toEqual({ today: false, older: true });
+  });
+
+  it("un sin confirmar de hoy enciende solo el día", async () => {
+    const merchant = await newMerchant();
+    await uncertainAt(merchant.id, now);
+
+    expect(
+      await unconfirmedChargeWindow({ db, now: () => now }, merchant.id),
+    ).toEqual({ today: true, older: false });
+  });
+
+  it("hoy y un día anterior se reportan por separado", async () => {
+    const merchant = await newMerchant();
+    await uncertainAt(merchant.id, new Date("2026-11-30T18:00:00.000Z"));
+    await uncertainAt(merchant.id, now);
+
+    expect(
+      await unconfirmedChargeWindow({ db, now: () => now }, merchant.id),
+    ).toEqual({ today: true, older: true });
+  });
+
+  it("la medianoche de México abre el día y la siguiente ya no es hoy", async () => {
+    const atStart = await newMerchant();
+    await uncertainAt(atStart.id, day.start);
+    expect(
+      await unconfirmedChargeWindow({ db, now: () => now }, atStart.id),
+    ).toEqual({ today: true, older: false });
+
+    const beforeStart = await newMerchant();
+    await uncertainAt(beforeStart.id, new Date(day.start.getTime() - 1));
+    expect(
+      await unconfirmedChargeWindow({ db, now: () => now }, beforeStart.id),
+    ).toEqual({ today: false, older: true });
+
+    const atEnd = await newMerchant();
+    await uncertainAt(atEnd.id, day.end);
+    expect(
+      await unconfirmedChargeWindow({ db, now: () => now }, atEnd.id),
+    ).toEqual({ today: false, older: false });
   });
 });
 

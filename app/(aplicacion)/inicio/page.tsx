@@ -6,6 +6,7 @@ import { getDb } from "@/adapters/db/client";
 import { AppShell } from "@/components/ui/app-shell";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { OlderUnconfirmedChargesLink } from "@/components/charge/older-unconfirmed-charges-link";
 import { PendingChargeNotice } from "@/components/charge/pending-charge-notice";
 import { UnconfirmedChargesNotice } from "@/components/charge/unconfirmed-charges-notice";
 import { VoiceCapture } from "@/components/charge/voice-capture";
@@ -16,7 +17,7 @@ import { MovementHistory } from "@/components/sales/movement-history";
 import { RefreshOnShow } from "@/components/sales/refresh-on-show";
 import {
   hasPendingCharge,
-  hasUnconfirmedCharge,
+  unconfirmedChargeWindow,
 } from "@/modules/charges/service";
 import { requireMerchantContext } from "@/modules/identity/guards";
 import { getMerchantProfile } from "@/modules/merchant/service";
@@ -49,7 +50,7 @@ async function HomeContent() {
     getDailySummary({ db }, merchantId),
     listRecentMovements({ db }, merchantId),
   ]);
-  const unconfirmed = await hasUnconfirmedCharge({ db }, merchantId);
+  const unconfirmed = await unconfirmedChargeWindow({ db }, merchantId);
 
   return (
     <>
@@ -96,7 +97,6 @@ async function HomeContent() {
           QR del mostrador
         </Link>
 
-        {unconfirmed ? <UnconfirmedChargesNotice /> : null}
         {pending ? <PendingChargeNotice /> : null}
       </section>
 
@@ -106,6 +106,10 @@ async function HomeContent() {
           totalCents={summary.totalCents}
           count={summary.count}
         />
+        {unconfirmed.today ? <UnconfirmedChargesNotice /> : null}
+        {!unconfirmed.today && unconfirmed.older ? (
+          <OlderUnconfirmedChargesLink />
+        ) : null}
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-base font-semibold text-foreground">
