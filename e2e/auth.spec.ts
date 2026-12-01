@@ -302,6 +302,34 @@ test.describe("Configuración (A02) y cierre de sesión", () => {
     ).not.toBeChecked();
   });
 
+  test("editar el nombre lo guarda y se ve en Inicio", async ({
+    page,
+    tenant,
+  }) => {
+    await signIn(page, tenant);
+    await page.getByRole("link", { name: "Configuración" }).click();
+    await expect(page).toHaveURL(/\/configuracion$/);
+    await expect(page.getByRole("textbox")).toHaveCount(0);
+
+    const nextName = `Comercio ${tenant.merchantName!.slice(-8)}`;
+    await page.getByRole("button", { name: "Editar" }).click();
+    const field = page.getByRole("textbox", { name: "Nombre" });
+    await field.fill(nextName);
+    await page.getByRole("button", { name: "Guardar" }).click();
+
+    await expect(field).toHaveCount(0);
+    await expect(page.locator("dd", { hasText: nextName })).toBeVisible();
+
+    await page.getByRole("link", { name: "Volver a Inicio" }).click();
+    await expect(page).toHaveURL(/\/inicio$/);
+    await expect(
+      page
+        .locator("header")
+        .filter({ hasNot: page.getByRole("heading") })
+        .getByText(nextName),
+    ).toBeVisible();
+  });
+
   test("si no se puede guardar, revierte el interruptor y avisa", async ({
     page,
     tenant,

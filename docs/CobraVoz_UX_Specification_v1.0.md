@@ -185,7 +185,7 @@ La corrección manual usa campo dentro de P02; validación visible y CTA deshabi
 ### A02 — Configuración (aprobado v1.0)
 
 - Volver a Inicio.
-- Nombre del negocio y cuenta receptora configurada en **solo lectura**, mostrando solo información no sensible.
+- Nombre del negocio editable desde esta pantalla (2 a 80 caracteres). La cuenta receptora sigue en **solo lectura** y solo muestra información no sensible.
 - Interruptor **Anunciar pagos** (habilitado por defecto; preferencia persistida).
 - Acción **Cerrar sesión**.
 - El comercio **no** puede reemplazar la cuenta receptora desde esta pantalla.

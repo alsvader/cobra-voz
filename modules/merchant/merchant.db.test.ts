@@ -1,10 +1,12 @@
+import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import {
   createTestDb,
   insertMerchant,
   withRollback,
 } from "@/adapters/db/testing";
-import { getMerchantProfile } from "./service";
+import { merchants } from "@/adapters/db/schema";
+import { getMerchantProfile, updateMerchantName } from "./service";
 
 const { db, close } = createTestDb();
 afterAll(close);
@@ -33,5 +35,62 @@ describe("getMerchantProfile", () => {
       );
 
       expect(profile).toBeNull();
+    }));
+});
+
+describe("updateMerchantName", () => {
+  it("guarda el nombre recortado sin tocar la cuenta ni otro comercio", () =>
+    withRollback(db, async (tx) => {
+      const merchant = await insertMerchant(tx);
+      const other = await insertMerchant(tx);
+
+      const result = await updateMerchantName(
+        tx as never,
+        merchant.id,
+        "  Café del centro  ",
+      );
+
+      expect(result).toEqual({
+        ok: true,
+        profile: {
+          name: "Café del centro",
+          receivingAccountLabel: null,
+          timezone: "America/Mexico_City",
+        },
+      });
+      expect(JSON.stringify(result)).not.toContain(merchant.peyBankAccountId);
+
+      const [stored] = await tx
+        .select({
+          name: merchants.name,
+          peyBankAccountId: merchants.peyBankAccountId,
+        })
+        .from(merchants)
+        .where(eq(merchants.id, merchant.id));
+      expect(stored).toEqual({
+        name: "Café del centro",
+        peyBankAccountId: merchant.peyBankAccountId,
+      });
+
+      const [untouched] = await tx
+        .select({ name: merchants.name })
+        .from(merchants)
+        .where(eq(merchants.id, other.id));
+      expect(untouched?.name).toBe(other.name);
+    }));
+
+  it("rechaza un nombre corto o largo y no lo guarda", () =>
+    withRollback(db, async (tx) => {
+      const merchant = await insertMerchant(tx);
+
+      expect(await updateMerchantName(tx as never, merchant.id, " A ")).toEqual(
+        { ok: false, error: "invalid_name" },
+      );
+      expect(
+        await updateMerchantName(tx as never, merchant.id, "a".repeat(81)),
+      ).toEqual({ ok: false, error: "invalid_name" });
+
+      const profile = await getMerchantProfile(tx as never, merchant.id);
+      expect(profile?.name).toBe(merchant.name);
     }));
 });

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { getDb } from "@/adapters/db/client";
 import { PeyNotConfiguredError, getPeyAdapter } from "@/adapters/pey";
 import { CounterScreen } from "@/components/counter/counter-screen";
+import { RefreshOnShow } from "@/components/sales/refresh-on-show";
 import { AppShell } from "@/components/ui/app-shell";
 import { Notice } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
@@ -59,6 +60,7 @@ async function MostradorContent() {
         </div>
       }
     >
+      <RefreshOnShow />
       {qr?.status === "ready" ? (
         <CounterScreen
           merchantName={profile?.name ?? "Tu comercio"}

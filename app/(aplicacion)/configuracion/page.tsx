@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { LogOut } from "lucide-react";
 import { getDb } from "@/adapters/db/client";
+import { MerchantNameField } from "@/components/settings/merchant-name-field";
 import { VoiceAnnouncementsSwitch } from "@/components/settings/voice-announcements-switch";
 import { AppShell } from "@/components/ui/app-shell";
 import { Button } from "@/components/ui/button";
@@ -56,12 +57,7 @@ async function SettingsContent() {
           Tu comercio
         </h2>
         <dl className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1">
-            <dt className="text-sm text-muted-foreground">Nombre</dt>
-            <dd className="text-base font-semibold text-foreground">
-              {profile?.name}
-            </dd>
-          </div>
+          <MerchantNameField name={profile?.name ?? ""} />
           <div className="flex flex-col gap-1">
             <dt className="text-sm text-muted-foreground">
               Cuenta que recibe los pagos
@@ -72,7 +68,8 @@ async function SettingsContent() {
           </div>
         </dl>
         <p className="text-sm text-muted-foreground">
-          Estos datos los configura CobraVoz y no se pueden cambiar desde aquí.
+          La cuenta que recibe los pagos la configura CobraVoz y no se puede
+          cambiar desde aquí.
         </p>
       </section>
 

@@ -278,7 +278,7 @@ Evitar sombras dramáticas, gradientes fuertes, blur/transparencias tipo glassmo
 | P03 CoDi | Estado actual; importe; QR real si existe, últimos 4 si es notificación, o URL copiable si es enlace; referencia/expiración; acciones por estado | Claridad bancaria, nada de QR falso |
 | P04 Ventas | Header; DailySummary; movimientos en TransactionRow; cargar más; BottomNav | Consulta simple sin gráficos |
 | A01 Acceso | Logo horizontal CobraVoz; slogan corto; correo/contraseña; CTA Iniciar sesión | Simpleza |
-| A02 Configuración | Volver; negocio/cuenta en solo lectura; switch anuncio de voz; Cerrar sesión | Sin cambiar banco |
+| A02 Configuración | Volver; nombre editable; cuenta en solo lectura; switch anuncio de voz; Cerrar sesión | Sin cambiar banco |
 | A03 Detalle | Volver; PaymentStatusCard; importe solicitado/recibido, fechas, método, referencias, explicaciones | Solo lectura |
 
 ## 11. Identidad de marca
