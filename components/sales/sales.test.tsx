@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { DailySummary } from "@/components/sales/daily-summary";
 import { MovementHistory } from "@/components/sales/movement-history";
+import { MovementPeriodFilter } from "@/components/sales/movement-period-filter";
 import { MovementStatusFilter } from "@/components/sales/movement-status-filter";
 import { TransactionRow } from "@/components/sales/transaction-row";
 import type { MovementDto } from "@/modules/sales/types";
@@ -114,6 +114,44 @@ describe("MovementStatusFilter", () => {
       "/ventas?estado=paid",
     );
   });
+
+  it("conserva el mes anterior al cambiar de estado", () => {
+    render(<MovementStatusFilter status="paid" period="mes" cut="anterior" />);
+
+    expect(screen.getByRole("link", { name: "Todos" })).toHaveAttribute(
+      "href",
+      "/ventas?periodo=mes&corte=anterior",
+    );
+    expect(screen.getByRole("link", { name: "Pagado" })).toHaveAttribute(
+      "href",
+      "/ventas?estado=paid&periodo=mes&corte=anterior",
+    );
+  });
+});
+
+describe("MovementPeriodFilter", () => {
+  it("muestra los cortes solo en Mes y volver a Hoy no arrastra el corte", () => {
+    render(
+      <MovementPeriodFilter
+        status="paid"
+        period="mes"
+        cut="anterior"
+        timeZone="America/Mexico_City"
+        now={new Date("2026-11-15T18:00:00.000Z")}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: "Hoy" })).toHaveAttribute(
+      "href",
+      "/ventas?estado=paid&periodo=hoy",
+    );
+    expect(
+      screen.getByRole("link", { name: "Anterior · octubre" }),
+    ).toHaveAttribute("aria-current", "page");
+    expect(
+      screen.getByRole("link", { name: "Previo · septiembre" }),
+    ).toHaveAttribute("href", "/ventas?estado=paid&periodo=mes&corte=previo");
+  });
 });
 
 describe("MovementHistory", () => {
@@ -124,7 +162,6 @@ describe("MovementHistory", () => {
         from="ventas"
         status="expired"
         initial={[]}
-        nextCursor={null}
       />,
     );
 
@@ -136,30 +173,57 @@ describe("MovementHistory", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("cargar más conserva el filtro", async () => {
-    const fetchMock = vi.fn(async () =>
-      Response.json({ movements: [], nextCursor: null }),
-    );
-    vi.stubGlobal("fetch", fetchMock);
-    const user = userEvent.setup();
+  it("un periodo vacío no dice que el comercio no tiene movimientos", () => {
     render(
+      <MovementHistory
+        variant="history"
+        from="ventas"
+        period="hoy"
+        initial={[]}
+      />,
+    );
+
+    expect(
+      screen.getByText("No hay movimientos en este periodo"),
+    ).toBeInTheDocument();
+  });
+
+  it("la página siguiente conserva estado y periodo, y se oculta si cabe en una", () => {
+    const { rerender } = render(
+      <MovementHistory
+        variant="history"
+        from="ventas"
+        status="paid"
+        period="mes"
+        cut="anterior"
+        initial={[pending]}
+        page={1}
+        pageSize={10}
+        total={11}
+      />,
+    );
+
+    expect(screen.getByText("Página 1 de 2")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Siguiente" })).toHaveAttribute(
+      "href",
+      "/ventas?estado=paid&periodo=mes&corte=anterior&pagina=2",
+    );
+    expect(
+      screen.queryByRole("link", { name: "Anterior" }),
+    ).not.toBeInTheDocument();
+
+    rerender(
       <MovementHistory
         variant="history"
         from="ventas"
         status="paid"
         initial={[pending]}
-        nextCursor="cursor-1"
+        page={1}
+        pageSize={10}
+        total={1}
       />,
     );
 
-    await user.click(
-      screen.getByRole("button", { name: "Cargar movimientos anteriores" }),
-    );
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      "/api/sales?cursor=cursor-1&estado=paid",
-      { cache: "no-store" },
-    );
-    vi.unstubAllGlobals();
+    expect(screen.queryByText(/Página/)).not.toBeInTheDocument();
   });
 });

@@ -16,6 +16,10 @@ export type MovementDto = {
 export type MovementPage = {
   movements: MovementDto[];
   nextCursor: string | null;
+  /** Presentes cuando la lista es una página de Ventas, no el recorte de Inicio. */
+  page?: number;
+  pageSize?: number;
+  total?: number;
 };
 
 /** A03. Solo lectura. `receivedCents` existe únicamente con un pago conciliado. */

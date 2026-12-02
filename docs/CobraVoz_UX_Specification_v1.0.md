@@ -102,8 +102,10 @@
 - Cada fila: importe, hora/fecha, estado en texto e ícono; selección abre `A03`.
 - Incluir pendientes e incidencias en historial, pero **solo pagos verificados y conciliados** suman al total.
 - Día comercial según zona horaria configurada del negocio; pagos tardíos pertenecen a la **fecha efectiva del pago** (`paid_at`).
-- Lista progresiva con «Cargar movimientos anteriores».
-- Sin gráficas, filtros avanzados, búsqueda, exportación ni reportes complejos.
+- El historial se parte en **Hoy**, **Semana** (lunes a domingo en curso), **Mes** y **Todos**. Mes incluye **Este mes**, **Anterior** y **Previo** (hace dos meses). Todos es el historial completo y el periodo por defecto.
+- Cada periodo muestra **10** movimientos por página, con **Anterior**, el número de página y **Siguiente**. Cambiar de página sustituye la lista. Si hay 10 o menos, no hay paginador.
+- El total de hoy no cambia al filtrar la lista. Un movimiento entra en el periodo por la misma fecha que lo ordena: `paid_at` si está conciliado y, si no, la creación.
+- Sin gráficas, búsqueda, exportación ni reportes complejos.
 
 ### UF-07 — Interrupción y recuperación
 
@@ -169,11 +171,11 @@ La corrección manual usa campo dentro de P02; validación visible y CTA deshabi
 **Orden visual:**
 1. Título «Ventas».
 2. Resumen **Total cobrado hoy** y **Pagos confirmados hoy**.
-3. Lista de movimientos descendente por fecha/hora con importe, estado e información temporal.
-4. Acción **Cargar movimientos anteriores** (paginación incremental).
+3. Periodo **Hoy**, **Semana**, **Mes** y **Todos**. En Mes, cortes **Este mes**, **Anterior** y **Previo**, con el nombre del mes.
+4. Lista de movimientos descendente por fecha/hora con importe, estado e información temporal. Diez por página, con **Anterior** y **Siguiente** cuando hay más.
 5. Navegación inferior Inicio/Ventas.
 
-**Estados:** sin movimientos, cargando, offline, incidente temporal, actualización manual; no introducir gráficos, búsqueda ni filtros avanzados.
+**Estados:** sin movimientos, sin movimientos en el periodo, cargando, offline, incidente temporal, actualización manual; no introducir gráficos, búsqueda ni reportes.
 
 ### A01 — Acceso (aprobado v1.0)
 
@@ -291,6 +293,6 @@ Los tokens y estilo concreto se detallan en `DESIGN.md` (guía nueva de implemen
 
 No añadir por iniciativa propia: onboarding largo, cuentas multiusuario, dashboards analíticos, filtros o gráficos, otras pasarelas, navegación adicional, asistente conversacional o anuncios con la PWA cerrada. La notificación CoDi al cliente forma parte de P02 y P03. Mantener **P01–P04 y A01–A03**, **UF-01–UF-07**.
 
-**Control de cambios:** esta UX Specification v1.0 está congelada. Cualquier cambio estructural debe proponerse por escrito y recibir aprobación explícita antes de implementarse. El cambio del 2026-11-18 agrega la forma de cobro en P02 y la espera sin código en P03.
+**Control de cambios:** esta UX Specification v1.0 está congelada. Cualquier cambio estructural debe proponerse por escrito y recibir aprobación explícita antes de implementarse. El cambio del 2026-11-18 agrega la forma de cobro en P02 y la espera sin código en P03. El cambio del 2026-12-02 sustituye «Cargar movimientos anteriores» por los periodos de P04 y páginas de 10.
 
 **Handoff:** el equipo/IA debe leer primero el PRD, después esta UX Specification, la Architecture Specification y finalmente `DESIGN.md` y `IMPLEMENTATION_PLAN.md`.

@@ -1,5 +1,6 @@
 import { ROUTES } from "@/lib/routes";
 import type { ChargeStatus } from "@/modules/charges/types";
+import { businessMonthRange } from "./business-day";
 
 /** Orden del filtro de Ventas. Las etiquetas salen de `movementStatus`. */
 export const MOVEMENT_FILTER_STATUSES = [
@@ -27,11 +28,102 @@ export function salesFilterPath(status: ChargeStatus | null): string {
   return `${ROUTES.sales}?${new URLSearchParams({ estado: status }).toString()}`;
 }
 
-export function salesApiPath(
-  cursor: string,
-  status: ChargeStatus | null,
-): string {
-  const params = new URLSearchParams({ cursor });
-  if (status) params.set("estado", status);
-  return `/api/sales?${params.toString()}`;
+/** Periodos de Ventas. `todos` es el historial completo y el valor por defecto. */
+export const MOVEMENT_PERIODS = ["hoy", "semana", "mes", "todos"] as const;
+
+export type MovementPeriod = (typeof MOVEMENT_PERIODS)[number];
+
+/** Cortes del mes. `actual` es el mes en curso y el valor por defecto. */
+export const MONTH_CUTS = ["actual", "anterior", "previo"] as const;
+
+export type MonthCut = (typeof MONTH_CUTS)[number];
+
+const PERIOD_LABELS: Record<MovementPeriod, string> = {
+  hoy: "Hoy",
+  semana: "Semana",
+  mes: "Mes",
+  todos: "Todos",
+};
+
+const MONTH_CUT_TITLES: Record<MonthCut, string> = {
+  actual: "Este mes",
+  anterior: "Anterior",
+  previo: "Previo",
+};
+
+const MONTHS_BACK: Record<MonthCut, 0 | 1 | 2> = {
+  actual: 0,
+  anterior: 1,
+  previo: 2,
+};
+
+export function periodLabel(period: MovementPeriod): string {
+  return PERIOD_LABELS[period];
+}
+
+export function parseMovementPeriod(
+  raw: string | null | undefined,
+): MovementPeriod {
+  if (raw && (MOVEMENT_PERIODS as readonly string[]).includes(raw)) {
+    return raw as MovementPeriod;
+  }
+  return "todos";
+}
+
+export function parseMonthCut(raw: string | null | undefined): MonthCut {
+  if (raw === "anterior" || raw === "previo") return raw;
+  return "actual";
+}
+
+/** Una página ausente o inválida es la primera. */
+export function parseSalesPage(raw: string | null | undefined): number {
+  if (!raw) return 1;
+  const parsed = Number(raw);
+  if (!Number.isInteger(parsed) || parsed < 1) return 1;
+  return parsed;
+}
+
+export function monthsBackForCut(cut: MonthCut): 0 | 1 | 2 {
+  return MONTHS_BACK[cut];
+}
+
+export function monthCutChoices(
+  timeZone: string,
+  now: Date,
+): { cut: MonthCut; label: string }[] {
+  return MONTH_CUTS.map((cut) => {
+    const range = businessMonthRange(timeZone, now, MONTHS_BACK[cut]);
+    return { cut, label: `${MONTH_CUT_TITLES[cut]} · ${range.monthLabel}` };
+  });
+}
+
+export type SalesListQuery = {
+  status?: ChargeStatus | null;
+  period?: MovementPeriod;
+  cut?: MonthCut;
+  page?: number;
+};
+
+function salesQuery(query: SalesListQuery): string {
+  const params = new URLSearchParams();
+  if (query.status) params.set("estado", query.status);
+  const period = query.period ?? "todos";
+  if (period !== "todos") params.set("periodo", period);
+  if (period === "mes" && query.cut && query.cut !== "actual") {
+    params.set("corte", query.cut);
+  }
+  if (query.page && query.page > 1) params.set("pagina", String(query.page));
+  return params.toString();
+}
+
+/** Enlace de la pantalla de Ventas. Omite los valores por defecto. */
+export function salesListPath(query: SalesListQuery = {}): string {
+  const search = salesQuery(query);
+  return search ? `${ROUTES.sales}?${search}` : ROUTES.sales;
+}
+
+/** Misma consulta que la pantalla, contra el API. */
+export function salesApiPath(query: SalesListQuery = {}): string {
+  const search = salesQuery(query);
+  return search ? `/api/sales?${search}` : "/api/sales";
 }

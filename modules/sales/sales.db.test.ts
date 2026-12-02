@@ -434,6 +434,75 @@ describe("listMovements", () => {
     expect(next.nextCursor).toBeNull();
   });
 
+  it("hoy usa la fecha del pago y la página de ventas trae diez", async () => {
+    const merchant = await newMerchant();
+    const late = await addCharge(merchant.id, {
+      createdAt: new Date("2026-11-14T18:00:00.000Z"),
+      paidAt: new Date("2026-11-15T18:00:00.000Z"),
+    });
+    await addCharge(merchant.id, {
+      createdAt: new Date("2026-11-14T18:00:00.000Z"),
+      status: "expired",
+      expiresAt: new Date("2026-11-14T20:00:00.000Z"),
+    });
+    const october = await addCharge(merchant.id, {
+      createdAt: new Date("2026-10-15T18:00:00.000Z"),
+      status: "expired",
+      expiresAt: new Date("2026-10-15T20:00:00.000Z"),
+    });
+    const november: string[] = [];
+    for (let second = 0; second < 11; second += 1) {
+      november.push(
+        await addCharge(merchant.id, {
+          createdAt: new Date(Date.UTC(2026, 10, 10, 18, 0, second)),
+          status: "expired",
+          expiresAt: new Date("2026-11-20T18:00:00.000Z"),
+        }),
+      );
+    }
+
+    const today = await listMovements({ db, now: () => NOON }, merchant.id, {
+      period: "hoy",
+      page: 1,
+    });
+    if (!today.ok) throw new Error("hoy");
+    expect(today.movements.map((row) => row.id)).toEqual([late]);
+    expect(today.total).toBe(1);
+
+    const month = await listMovements({ db, now: () => NOON }, merchant.id, {
+      period: "mes",
+      cut: "actual",
+      page: 1,
+    });
+    if (!month.ok) throw new Error("mes");
+    expect(month.total).toBe(13);
+    expect(month.movements).toHaveLength(10);
+    expect(month.movements.some((row) => row.id === october)).toBe(false);
+    expect(month.movements[0]?.id).toBe(late);
+
+    const next = await listMovements({ db, now: () => NOON }, merchant.id, {
+      period: "mes",
+      cut: "actual",
+      page: 9,
+    });
+    if (!next.ok) throw new Error("página");
+    expect(next.page).toBe(2);
+    expect(next.movements.map((row) => row.id)).toEqual([
+      november[2],
+      november[1],
+      november[0],
+    ]);
+
+    const previous = await listMovements({ db, now: () => NOON }, merchant.id, {
+      period: "mes",
+      cut: "anterior",
+      page: 1,
+    });
+    if (!previous.ok) throw new Error("anterior");
+    expect(previous.movements.map((row) => row.id)).toEqual([october]);
+    expect(previous.total).toBe(1);
+  });
+
   it("rechaza un cursor mal formado", async () => {
     const merchant = await newMerchant();
     const page = await listMovements({ db }, merchant.id, {

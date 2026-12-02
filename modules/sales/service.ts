@@ -13,7 +13,13 @@ import { chargeReference } from "@/modules/charges/reference";
 import { chargeIdSchema } from "@/modules/charges/schemas";
 import { loadSettledCharge } from "@/modules/charges/service";
 import type { ChargeStatus } from "@/modules/charges/types";
-import { businessDayRange, resolveTimeZone } from "./business-day";
+import {
+  businessDayRange,
+  businessMonthRange,
+  businessWeekRange,
+  resolveTimeZone,
+} from "./business-day";
+import { monthsBackForCut, type MonthCut, type MovementPeriod } from "./filter";
 import {
   formatOccurred,
   movementExplanation,
@@ -23,6 +29,8 @@ import type { DailySummary, MovementDetail, MovementPage } from "./types";
 
 const PAGE_LIMIT = 20;
 const RECENT_LIMIT = 5;
+/** Ventas muestra diez filas y cambia de página; no alarga la lista. */
+export const SALES_PAGE_SIZE = 10;
 
 type SalesDeps = { db: Database; now?: () => Date };
 
@@ -54,6 +62,13 @@ function decodeCursor(raw: string): { occurredAt: Date; id: string } | null {
   } catch {
     return null;
   }
+}
+
+export async function getMerchantTimeZone(
+  deps: SalesDeps,
+  merchantId: string,
+): Promise<string> {
+  return timeZoneOf(deps.db, merchantId);
 }
 
 async function timeZoneOf(db: Database, merchantId: string): Promise<string> {
@@ -124,10 +139,24 @@ export async function getDailySummary(
   };
 }
 
+function periodRange(
+  zone: string,
+  now: Date,
+  period: MovementPeriod,
+  cut: MonthCut,
+): { start: Date; end: Date } | null {
+  if (period === "hoy") return businessDayRange(zone, now);
+  if (period === "semana") return businessWeekRange(zone, now);
+  if (period === "mes")
+    return businessMonthRange(zone, now, monthsBackForCut(cut));
+  return null;
+}
+
 /**
  * Historial newest-first. Incluye pendientes e incidencias, pero el orden de
  * un pago conciliado usa `paid_at` (un pago tardío no se queda en el día del
- * QR). `limit` por defecto es la página de P04; Inicio pide menos.
+ * QR). Con `page`, Ventas recibe diez filas y el total. Sin `page`, el cursor
+ * sigue sirviendo a Inicio.
  */
 export async function listMovements(
   deps: SalesDeps,
@@ -136,19 +165,67 @@ export async function listMovements(
     limit?: number;
     cursor?: string | null;
     status?: ChargeStatus | null;
+    period?: MovementPeriod;
+    cut?: MonthCut;
+    page?: number;
   } = {},
 ): Promise<ListMovementsResult> {
   const now = (deps.now ?? (() => new Date()))();
   const zone = await timeZoneOf(deps.db, merchantId);
   await expireDue(deps.db, merchantId, now);
 
-  const cursor = options.cursor ? decodeCursor(options.cursor) : null;
-  if (options.cursor && !cursor) return { ok: false, error: "invalid_cursor" };
+  const paged = options.page != null;
+  const cursor = !paged && options.cursor ? decodeCursor(options.cursor) : null;
+  if (!paged && options.cursor && !cursor) {
+    return { ok: false, error: "invalid_cursor" };
+  }
 
-  const limit = Math.min(Math.max(options.limit ?? PAGE_LIMIT, 1), PAGE_LIMIT);
+  const range = periodRange(
+    zone,
+    now,
+    options.period ?? "todos",
+    options.cut ?? "actual",
+  );
   const reconciled = alias(payments, "reconciled_payment");
   const sortAt = () =>
     sql`coalesce(${reconciled.paidAt}, ${charges.createdAt})`;
+  const filters = and(
+    eq(charges.merchantId, merchantId),
+    options.status ? eq(charges.status, options.status) : undefined,
+    range
+      ? sql`${sortAt()} >= ${range.start.toISOString()}::timestamptz and ${sortAt()} < ${range.end.toISOString()}::timestamptz`
+      : undefined,
+    cursor
+      ? sql`(
+          ${sortAt()} < ${cursor.occurredAt.toISOString()}::timestamptz
+          or (
+            ${sortAt()} = ${cursor.occurredAt.toISOString()}::timestamptz
+            and ${charges.id} < ${cursor.id}::uuid
+          )
+        )`
+      : undefined,
+  );
+  const reconciledJoin = and(
+    eq(reconciled.id, charges.paidPaymentId),
+    eq(reconciled.reconciliationStatus, "reconciled"),
+  );
+
+  let offset = 0;
+  let limit = Math.min(Math.max(options.limit ?? PAGE_LIMIT, 1), PAGE_LIMIT);
+  let pageNumber: number | undefined;
+  let total: number | undefined;
+  if (paged) {
+    const [counted] = await deps.db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(charges)
+      .leftJoin(reconciled, reconciledJoin)
+      .where(filters);
+    total = asInt(counted?.total);
+    const pageCount = Math.max(1, Math.ceil(total / SALES_PAGE_SIZE));
+    pageNumber = Math.min(Math.max(options.page ?? 1, 1), pageCount);
+    offset = (pageNumber - 1) * SALES_PAGE_SIZE;
+    limit = SALES_PAGE_SIZE;
+  }
 
   const rows = await deps.db
     .select({
@@ -160,34 +237,15 @@ export async function listMovements(
       paidAt: reconciled.paidAt,
     })
     .from(charges)
-    .leftJoin(
-      reconciled,
-      and(
-        eq(reconciled.id, charges.paidPaymentId),
-        eq(reconciled.reconciliationStatus, "reconciled"),
-      ),
-    )
-    .where(
-      and(
-        eq(charges.merchantId, merchantId),
-        options.status ? eq(charges.status, options.status) : undefined,
-        cursor
-          ? sql`(
-              ${sortAt()} < ${cursor.occurredAt.toISOString()}::timestamptz
-              or (
-                ${sortAt()} = ${cursor.occurredAt.toISOString()}::timestamptz
-                and ${charges.id} < ${cursor.id}::uuid
-              )
-            )`
-          : undefined,
-      ),
-    )
+    .leftJoin(reconciled, reconciledJoin)
+    .where(filters)
     .orderBy(sql`${sortAt()} desc`, sql`${charges.id} desc`)
-    .limit(limit + 1);
+    .limit(paged ? limit : limit + 1)
+    .offset(offset);
 
-  const page = rows.slice(0, limit);
-  const hasMore = rows.length > limit;
-  const movements = page.map((row) => {
+  const visible = paged ? rows : rows.slice(0, limit);
+  const hasMore = !paged && rows.length > limit;
+  const movements = visible.map((row) => {
     const occurredAt = row.paidAt ?? row.createdAt;
     return {
       id: row.id,
@@ -200,13 +258,20 @@ export async function listMovements(
       occurredLabel: formatOccurred(occurredAt, zone),
     };
   });
-  const last = page.at(-1);
+  const last = visible.at(-1);
   const nextCursor =
     hasMore && last
       ? encodeCursor(last.paidAt ?? last.createdAt, last.id)
       : null;
 
-  return { ok: true, movements, nextCursor };
+  return {
+    ok: true,
+    movements,
+    nextCursor,
+    page: pageNumber,
+    pageSize: paged ? SALES_PAGE_SIZE : undefined,
+    total,
+  };
 }
 
 /** Los cinco movimientos más recientes de Inicio. */

@@ -3,7 +3,9 @@ import { movementStatus } from "@/components/sales/movement-status";
 import type { ChargeStatus } from "@/modules/charges/types";
 import {
   MOVEMENT_FILTER_STATUSES,
-  salesFilterPath,
+  salesListPath,
+  type MonthCut,
+  type MovementPeriod,
 } from "@/modules/sales/filter";
 import { cn } from "@/lib/utils";
 
@@ -15,8 +17,12 @@ const OPTIONS = [null, ...MOVEMENT_FILTER_STATUSES] as const;
  */
 export function MovementStatusFilter({
   status,
+  period = "todos",
+  cut = "actual",
 }: {
   status: ChargeStatus | null;
+  period?: MovementPeriod;
+  cut?: MonthCut;
 }) {
   return (
     <nav aria-label="Estado" className="flex flex-wrap gap-2">
@@ -26,7 +32,7 @@ export function MovementStatusFilter({
         return (
           <Link
             key={option ?? "todos"}
-            href={salesFilterPath(option)}
+            href={salesListPath({ status: option, period, cut })}
             aria-current={selected ? "page" : undefined}
             className={cn(
               "inline-flex h-11 items-center rounded-md border px-3 text-sm font-semibold",

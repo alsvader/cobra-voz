@@ -121,7 +121,6 @@ async function HomeContent() {
             variant="recent"
             from="inicio"
             initial={recent.movements}
-            nextCursor={recent.nextCursor}
           />
         </div>
       </section>

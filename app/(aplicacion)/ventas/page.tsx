@@ -4,20 +4,36 @@ import { getDb } from "@/adapters/db/client";
 import { AppNav } from "@/components/sales/app-nav";
 import { DailySummary } from "@/components/sales/daily-summary";
 import { MovementHistory } from "@/components/sales/movement-history";
+import { MovementPeriodFilter } from "@/components/sales/movement-period-filter";
 import { MovementStatusFilter } from "@/components/sales/movement-status-filter";
 import { RefreshOnShow } from "@/components/sales/refresh-on-show";
 import { AppShell } from "@/components/ui/app-shell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireMerchantContext } from "@/modules/identity/guards";
-import { parseMovementStatus } from "@/modules/sales/filter";
-import { getDailySummary, listMovements } from "@/modules/sales/service";
+import {
+  parseMonthCut,
+  parseMovementPeriod,
+  parseMovementStatus,
+  parseSalesPage,
+} from "@/modules/sales/filter";
+import {
+  getDailySummary,
+  getMerchantTimeZone,
+  listMovements,
+  SALES_PAGE_SIZE,
+} from "@/modules/sales/service";
 
 export const metadata: Metadata = {
   title: "Ventas",
   description: "Total de hoy e historial de movimientos.",
 };
 
-type Search = Promise<{ estado?: string }>;
+type Search = Promise<{
+  estado?: string;
+  periodo?: string;
+  corte?: string;
+  pagina?: string;
+}>;
 
 export default function VentasPage({ searchParams }: { searchParams: Search }) {
   return (
@@ -31,13 +47,31 @@ export default function VentasPage({ searchParams }: { searchParams: Search }) {
 
 async function SalesContent({ searchParams }: { searchParams: Search }) {
   const { merchantId } = await requireMerchantContext();
-  const status = parseMovementStatus((await searchParams).estado);
+  const params = await searchParams;
+  const status = parseMovementStatus(params.estado);
+  const period = parseMovementPeriod(params.periodo);
+  const cut = parseMonthCut(params.corte);
+  const requestedPage = parseSalesPage(params.pagina);
   const db = getDb();
-  const [summary, page] = await Promise.all([
-    getDailySummary({ db }, merchantId),
-    listMovements({ db }, merchantId, { status }),
+  const now = new Date();
+  const [summary, page, timeZone] = await Promise.all([
+    getDailySummary({ db, now: () => now }, merchantId),
+    listMovements({ db, now: () => now }, merchantId, {
+      status,
+      period,
+      cut,
+      page: requestedPage,
+    }),
+    getMerchantTimeZone({ db }, merchantId),
   ]);
-  const history = page.ok ? page : { movements: [], nextCursor: null };
+  const history = page.ok
+    ? page
+    : {
+        movements: [],
+        page: 1,
+        pageSize: SALES_PAGE_SIZE,
+        total: 0,
+      };
 
   return (
     <div className="flex flex-col gap-6 py-4">
@@ -50,14 +84,24 @@ async function SalesContent({ searchParams }: { searchParams: Search }) {
       />
       <section aria-label="Movimientos" className="flex flex-col gap-3">
         <h2 className="text-base font-semibold text-foreground">Movimientos</h2>
-        <MovementStatusFilter status={status} />
+        <MovementPeriodFilter
+          status={status}
+          period={period}
+          cut={cut}
+          timeZone={timeZone}
+          now={now}
+        />
+        <MovementStatusFilter status={status} period={period} cut={cut} />
         <MovementHistory
-          key={status ?? "todos"}
           variant="history"
           from="ventas"
           status={status}
+          period={period}
+          cut={cut}
           initial={history.movements}
-          nextCursor={history.nextCursor}
+          page={history.page}
+          pageSize={history.pageSize}
+          total={history.total}
         />
       </section>
     </div>

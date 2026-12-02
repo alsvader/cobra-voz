@@ -19,12 +19,7 @@ describe("MovementHistory", () => {
     const older = movement("11111111-0000-4000-8000-000000000001", 15_000);
     const paid = movement("22222222-0000-4000-8000-000000000002", 1_000);
     const { rerender } = render(
-      <MovementHistory
-        variant="recent"
-        from="inicio"
-        initial={[older]}
-        nextCursor={null}
-      />,
+      <MovementHistory variant="recent" from="inicio" initial={[older]} />,
     );
     expect(screen.getByText("$150.00")).toBeInTheDocument();
     expect(screen.queryByText("$10.00")).not.toBeInTheDocument();
@@ -34,7 +29,6 @@ describe("MovementHistory", () => {
         variant="recent"
         from="inicio"
         initial={[paid, older]}
-        nextCursor={null}
       />,
     );
 

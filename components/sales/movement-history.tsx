@@ -1,90 +1,103 @@
-"use client";
-
-import { useState } from "react";
+import Link from "next/link";
 import { ReceiptText } from "lucide-react";
 import { TransactionRow } from "@/components/sales/transaction-row";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Notice } from "@/components/ui/notice";
+import { cn } from "@/lib/utils";
 import type { SaleOrigin } from "@/lib/routes";
 import type { ChargeStatus } from "@/modules/charges/types";
-import { salesApiPath } from "@/modules/sales/filter";
+import {
+  salesListPath,
+  type MonthCut,
+  type MovementPeriod,
+} from "@/modules/sales/filter";
 import type { MovementDto } from "@/modules/sales/types";
 
 export type MovementHistoryProps = {
   initial: MovementDto[];
-  nextCursor: string | null;
   from: SaleOrigin;
-  /** P01 muestra un texto breve; P04, el estado vacío completo y «cargar más». */
+  /** P01 muestra un texto breve; P04, el estado vacío completo y las páginas. */
   variant: "recent" | "history";
   /** Estado elegido en Ventas. `null` es el historial completo. */
   status?: ChargeStatus | null;
+  period?: MovementPeriod;
+  cut?: MonthCut;
+  page?: number;
+  pageSize?: number;
+  total?: number;
 };
 
+function emptyHistory(status: ChargeStatus | null, period: MovementPeriod) {
+  const periodActive = period !== "todos";
+  if (status && periodActive) {
+    return {
+      title: "No hay cobros en este estado para este periodo",
+      description:
+        "Prueba con otro estado o periodo. El total de hoy solo suma los pagos confirmados.",
+    };
+  }
+  if (status) {
+    return {
+      title: "No hay cobros en este estado",
+      description:
+        "Prueba con otro estado. El total de hoy solo suma los pagos confirmados.",
+    };
+  }
+  if (periodActive) {
+    return {
+      title: "No hay movimientos en este periodo",
+      description:
+        "Prueba con otro periodo. El total de hoy solo suma los pagos confirmados.",
+    };
+  }
+  return {
+    title: "Aún no tienes movimientos",
+    description:
+      "Cuando cobres, el historial aparecerá aquí. Solo los pagos confirmados suman al total.",
+  };
+}
+
+function PageControl({
+  href,
+  children,
+}: {
+  href: string | null;
+  children: string;
+}) {
+  const className = cn(
+    buttonVariants({ variant: "outline", size: "md" }),
+    "px-3",
+  );
+  if (!href) {
+    return (
+      <span aria-disabled="true" className={className}>
+        {children}
+      </span>
+    );
+  }
+  return (
+    <Link href={href} className={className}>
+      {children}
+    </Link>
+  );
+}
+
 /**
- * Lista de movimientos. «Cargar movimientos anteriores» pide la página
- * siguiente al servidor; un fallo no borra lo que ya se ve.
+ * Lista de movimientos. En Ventas cada página sustituye a la anterior;
+ * Inicio solo muestra el recorte que ya llegó del servidor.
  */
 export function MovementHistory({
   initial,
-  nextCursor,
   from,
   variant,
   status = null,
+  period = "todos",
+  cut = "actual",
+  page = 1,
+  pageSize = 10,
+  total = initial.length,
 }: MovementHistoryProps) {
-  const [items, setItems] = useState(initial);
-  const [cursor, setCursor] = useState(nextCursor);
-  const [loading, setLoading] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const snapshot = initial
-    .map((movement) =>
-      [
-        movement.id,
-        movement.status,
-        movement.amountCents,
-        movement.occurredAt,
-      ].join(":"),
-    )
-    .join("|");
-  const [seen, setSeen] = useState(snapshot);
-  // Al volver a la ruta, el servidor manda otra lista. El estado local se
-  // reemplaza aquí, no en un efecto: si no, se queda el arreglo anterior.
-  if (seen !== snapshot) {
-    setSeen(snapshot);
-    setItems(initial);
-    setCursor(nextCursor);
-  }
-
-  async function loadMore() {
-    if (!cursor || loading) return;
-    setLoading(true);
-    setFailed(false);
-    try {
-      const response = await fetch(salesApiPath(cursor, status), {
-        cache: "no-store",
-      });
-      if (!response.ok) {
-        setFailed(true);
-        return;
-      }
-      const body = (await response.json()) as {
-        movements?: MovementDto[];
-        nextCursor?: string | null;
-      };
-      if (!body.movements) {
-        setFailed(true);
-        return;
-      }
-      setItems((current) => [...current, ...body.movements!]);
-      setCursor(body.nextCursor ?? null);
-    } catch {
-      setFailed(true);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  if (items.length === 0) {
+  if (initial.length === 0) {
     if (variant === "recent") {
       return (
         <p className="text-base text-muted-foreground">
@@ -92,46 +105,50 @@ export function MovementHistory({
         </p>
       );
     }
-    if (status) {
-      return (
-        <EmptyState
-          icon={ReceiptText}
-          title="No hay cobros en este estado"
-          description="Prueba con otro estado. El total de hoy solo suma los pagos confirmados."
-        />
-      );
-    }
+    const empty = emptyHistory(status, period);
     return (
       <EmptyState
         icon={ReceiptText}
-        title="Aún no tienes movimientos"
-        description="Cuando cobres, el historial aparecerá aquí. Solo los pagos confirmados suman al total."
+        title={empty.title}
+        description={empty.description}
       />
     );
   }
 
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const showPager = variant === "history" && total > pageSize;
+  const query = { status, period, cut };
+
   return (
     <div className="flex flex-col gap-3">
       <ul className="divide-y divide-border">
-        {items.map((movement) => (
+        {initial.map((movement) => (
           <TransactionRow key={movement.id} movement={movement} from={from} />
         ))}
       </ul>
-      {failed ? (
-        <Notice tone="warning" label="No se cargó el historial">
-          No pudimos cargar movimientos anteriores. Los que ya ves siguen aquí.
-        </Notice>
-      ) : null}
-      {variant === "history" && cursor ? (
-        <Button
-          variant="outline"
-          size="md"
-          className="w-full"
-          onClick={() => void loadMore()}
-          disabled={loading}
+      {showPager ? (
+        <nav
+          aria-label="Páginas"
+          className="grid grid-cols-[1fr_auto_1fr] items-center gap-2"
         >
-          {loading ? "Cargando…" : "Cargar movimientos anteriores"}
-        </Button>
+          <PageControl
+            href={page > 1 ? salesListPath({ ...query, page: page - 1 }) : null}
+          >
+            Anterior
+          </PageControl>
+          <p className="text-center text-sm font-semibold text-foreground">
+            Página {page} de {pageCount}
+          </p>
+          <PageControl
+            href={
+              page < pageCount
+                ? salesListPath({ ...query, page: page + 1 })
+                : null
+            }
+          >
+            Siguiente
+          </PageControl>
+        </nav>
       ) : null}
     </div>
   );

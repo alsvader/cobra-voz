@@ -1,21 +1,30 @@
 import { getDb } from "@/adapters/db/client";
 import { withMerchantApi } from "@/modules/identity/api";
-import { parseMovementStatus } from "@/modules/sales/filter";
-import { listMovements } from "@/modules/sales/service";
+import {
+  parseMonthCut,
+  parseMovementPeriod,
+  parseMovementStatus,
+  parseSalesPage,
+} from "@/modules/sales/filter";
+import { listMovements, SALES_PAGE_SIZE } from "@/modules/sales/service";
 import { errorJson, privateJson } from "@/lib/security/responses";
 
 /**
- * GET /api/sales — historial paginado del comercio de la sesión, del más
- * reciente al más antiguo. El cursor viene de la respuesta anterior.
+ * GET /api/sales — una página del historial del comercio de la sesión, del más
+ * reciente al más antiguo. `periodo`, `corte` y `pagina` coinciden con Ventas.
  */
 export const GET = withMerchantApi(async (request, { merchantId }) => {
   const url = new URL(request.url);
-  const cursor = url.searchParams.get("cursor");
   const status = parseMovementStatus(url.searchParams.get("estado"));
+  const period = parseMovementPeriod(url.searchParams.get("periodo"));
+  const cut = parseMonthCut(url.searchParams.get("corte"));
+  const pageNumber = parseSalesPage(url.searchParams.get("pagina"));
   try {
     const page = await listMovements({ db: getDb() }, merchantId, {
-      cursor,
       status,
+      period,
+      cut,
+      page: pageNumber,
     });
     if (!page.ok) {
       return errorJson(
@@ -26,7 +35,9 @@ export const GET = withMerchantApi(async (request, { merchantId }) => {
     }
     return privateJson({
       movements: page.movements,
-      nextCursor: page.nextCursor,
+      page: page.page ?? 1,
+      pageSize: page.pageSize ?? SALES_PAGE_SIZE,
+      total: page.total ?? page.movements.length,
     });
   } catch (error) {
     console.error(
