@@ -1,9 +1,12 @@
+import { eq } from "drizzle-orm";
 import type { Database } from "@/adapters/db/create-db";
 import {
   merchantPreferences,
   merchants,
   merchantUsers,
 } from "@/adapters/db/schema";
+import { merchantNameSchema } from "@/modules/merchant/name";
+import { merchantNameTaken } from "@/modules/merchant/service";
 import { z } from "zod";
 
 const WINDOW_MS = 60 * 60 * 1000;
@@ -162,7 +165,59 @@ export async function insertNewMerchant(
     await tx.insert(merchantUsers).values({
       userId: input.userId,
       merchantId: merchant.id,
+      isActive: true,
     });
     return { merchantId: merchant.id };
+  });
+}
+
+export type AdditionalMerchantError =
+  "invalid_name" | "name_taken" | "account_not_configured";
+
+/**
+ * Segundo comercio de una cuenta que ya existe. No crea usuario de Auth.
+ * El nuevo queda activo y los anteriores dejan de estarlo.
+ */
+export async function insertAdditionalMerchant(
+  db: Database,
+  input: { userId: string; name: string; bankAccountId: string | null },
+): Promise<
+  | { ok: true; merchantId: string }
+  | { ok: false; error: AdditionalMerchantError }
+> {
+  const parsed = merchantNameSchema.safeParse(input.name);
+  if (!parsed.success) return { ok: false, error: "invalid_name" };
+  if (!input.bankAccountId) {
+    return { ok: false, error: "account_not_configured" };
+  }
+  const bankAccountId = input.bankAccountId;
+
+  return db.transaction(async (tx) => {
+    if (await merchantNameTaken(tx as never, input.userId, parsed.data)) {
+      return { ok: false, error: "name_taken" };
+    }
+
+    const [merchant] = await tx
+      .insert(merchants)
+      .values({
+        name: parsed.data,
+        peyBankAccountId: bankAccountId,
+        timezone: "America/Mexico_City",
+      })
+      .returning({ id: merchants.id });
+    if (!merchant) {
+      throw new Error("No se pudo crear el comercio.");
+    }
+    await tx.insert(merchantPreferences).values({ merchantId: merchant.id });
+    await tx
+      .update(merchantUsers)
+      .set({ isActive: false, updatedAt: new Date() })
+      .where(eq(merchantUsers.userId, input.userId));
+    await tx.insert(merchantUsers).values({
+      userId: input.userId,
+      merchantId: merchant.id,
+      isActive: true,
+    });
+    return { ok: true, merchantId: merchant.id };
   });
 }

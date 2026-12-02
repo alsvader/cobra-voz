@@ -11,6 +11,9 @@ export const ROUTES = {
   sales: "/ventas",
   /** QR fijo del mostrador. El cliente escribe el importe. */
   counter: "/mostrador",
+  /** Lista de negocios de la cuenta y alta de otro. */
+  businesses: "/negocios",
+  newBusiness: "/negocios/nuevo",
   /** El cliente llega aquí después de pagar un enlace. No marca el cobro. */
   paymentLinkPaid: "/enlace/pago-completado",
   /** El cliente llega aquí si cancela o regresa del enlace. */
@@ -42,7 +45,44 @@ export const PRIVATE_PATH_PREFIXES: readonly string[] = [
   ROUTES.charge,
   ROUTES.sales,
   ROUTES.counter,
+  ROUTES.businesses,
 ];
+
+const SALE_DETAIL = /^\/ventas\/[^/]+$/;
+
+/**
+ * Pantalla a la que se vuelve después de activar un negocio. Un cobro abierto
+ * o el detalle de una venta no se quedan en pantalla: el cobro sigue en el
+ * negocio donde se creó.
+ */
+export function destinationAfterSwitch(raw: string | null | undefined): string {
+  const safe = sanitizeNextPath(raw);
+  if (!safe) return ROUTES.app;
+  const path = safe.split("?")[0] ?? safe;
+  if (path === ROUTES.charge || path.startsWith(`${ROUTES.charge}/`)) {
+    return ROUTES.app;
+  }
+  if (SALE_DETAIL.test(path)) return ROUTES.app;
+  return safe;
+}
+
+/** Lista de negocios, recordando desde dónde se abrió. */
+export function businessesPath(desde?: string | null): string {
+  const safe = sanitizeNextPath(desde);
+  if (!safe) return ROUTES.businesses;
+  return `${ROUTES.businesses}?desde=${encodeURIComponent(safe)}`;
+}
+
+export function newBusinessPath(desde?: string | null): string {
+  const safe = sanitizeNextPath(desde);
+  if (!safe) return ROUTES.newBusiness;
+  return `${ROUTES.newBusiness}?desde=${encodeURIComponent(safe)}`;
+}
+
+/** Destino del «Volver» mientras todavía no se cambia de negocio. */
+export function returnPath(raw: string | null | undefined): string {
+  return sanitizeNextPath(raw) ?? ROUTES.app;
+}
 
 export function isPrivatePath(pathname: string): boolean {
   return PRIVATE_PATH_PREFIXES.some(

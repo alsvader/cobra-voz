@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { Database } from "@/adapters/db/create-db";
-import { merchants } from "@/adapters/db/schema";
-import { merchantNameSchema } from "./name";
+import { merchants, merchantUsers } from "@/adapters/db/schema";
+import { merchantNameSchema, sameMerchantName } from "./name";
 
 /**
  * Datos del comercio que pueden llegar al cliente (A02, encabezado de P01).
@@ -33,19 +33,42 @@ export async function getMerchantProfile(
 
 export type UpdateMerchantNameResult =
   | { ok: true; profile: MerchantProfileDto }
-  | { ok: false; error: "invalid_name" | "not_found" };
+  | { ok: false; error: "invalid_name" | "name_taken" | "not_found" };
+
+/** Otros comercios de la misma cuenta ya usan ese nombre. */
+export async function merchantNameTaken(
+  db: Database,
+  userId: string,
+  name: string,
+  exceptMerchantId?: string,
+): Promise<boolean> {
+  const rows = await db
+    .select({ id: merchants.id, name: merchants.name })
+    .from(merchantUsers)
+    .innerJoin(merchants, eq(merchants.id, merchantUsers.merchantId))
+    .where(eq(merchantUsers.userId, userId));
+
+  return rows.some(
+    (row) => row.id !== exceptMerchantId && sameMerchantName(row.name, name),
+  );
+}
 
 /**
  * Cambia solo el nombre del comercio indicado. La cuenta Pey no se toca.
- * El nombre se recorta y debe quedar entre 2 y 80 caracteres.
+ * El nombre se recorta y debe quedar entre 2 y 80 caracteres, sin repetirse
+ * en otro comercio de la misma cuenta.
  */
 export async function updateMerchantName(
   db: Database,
   merchantId: string,
   name: string,
+  userId: string,
 ): Promise<UpdateMerchantNameResult> {
   const parsed = merchantNameSchema.safeParse(name);
   if (!parsed.success) return { ok: false, error: "invalid_name" };
+  if (await merchantNameTaken(db, userId, parsed.data, merchantId)) {
+    return { ok: false, error: "name_taken" };
+  }
 
   const [row] = await db
     .update(merchants)

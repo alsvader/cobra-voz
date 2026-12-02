@@ -1,4 +1,13 @@
-import { boolean, index, pgTable, text, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  index,
+  pgTable,
+  text,
+  unique,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { authUsers } from "drizzle-orm/supabase";
 import { timestamps } from "./columns";
 
@@ -18,21 +27,34 @@ export const merchants = pgTable("merchants", {
   ...timestamps,
 }).enableRLS();
 
-/** Vincula `auth.users` con un comercio. El alta pública vive en `/registro`. */
+/**
+ * Vincula `auth.users` con uno o más comercios. Solo una fila por usuario
+ * tiene `is_active`. El alta del primero vive en `/registro`.
+ */
 export const merchantUsers = pgTable(
   "merchant_users",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     userId: uuid("user_id")
       .notNull()
-      .unique("merchant_users_user_id_key")
       .references(() => authUsers.id, { onDelete: "cascade" }),
     merchantId: uuid("merchant_id")
       .notNull()
       .references(() => merchants.id, { onDelete: "restrict" }),
+    /** Comercio que la sesión opera. Como mucho uno por usuario. */
+    isActive: boolean("is_active").notNull().default(false),
     ...timestamps,
   },
-  (table) => [index("merchant_users_merchant_id_idx").on(table.merchantId)],
+  (table) => [
+    unique("merchant_users_user_id_merchant_id_key").on(
+      table.userId,
+      table.merchantId,
+    ),
+    index("merchant_users_merchant_id_idx").on(table.merchantId),
+    uniqueIndex("merchant_users_one_active_per_user")
+      .on(table.userId)
+      .where(sql`${table.isActive} = true`),
+  ],
 ).enableRLS();
 
 /** 1:1 con el comercio. */

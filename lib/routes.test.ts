@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  businessesPath,
+  destinationAfterSwitch,
   isPrivatePath,
   loginUrl,
+  newBusinessPath,
   saleOrigin,
   salePath,
   sanitizeNextPath,
@@ -28,6 +31,9 @@ describe("isPrivatePath", () => {
     expect(isPrivatePath("/ventas-falsas")).toBe(false);
     expect(isPrivatePath("/mostrador")).toBe(true);
     expect(isPrivatePath("/mostrador-falso")).toBe(false);
+    expect(isPrivatePath("/negocios")).toBe(true);
+    expect(isPrivatePath("/negocios/nuevo")).toBe(true);
+    expect(isPrivatePath("/negocios-falsos")).toBe(false);
   });
 
   it("deja públicas la landing y el acceso", () => {
@@ -75,6 +81,44 @@ describe("saleOrigin", () => {
   it("un origen desconocido vuelve a Ventas", () => {
     expect(saleOrigin("otro")).toBe("ventas");
     expect(saleOrigin(undefined)).toBe("ventas");
+  });
+});
+
+describe("destinationAfterSwitch", () => {
+  it("desde un cobro o un detalle abre Inicio", () => {
+    expect(destinationAfterSwitch("/cobro/confirmar")).toBe("/inicio");
+    expect(
+      destinationAfterSwitch("/cobro/3f2b8c1e-0000-4000-8000-000000000001"),
+    ).toBe("/inicio");
+    expect(
+      destinationAfterSwitch(
+        "/ventas/3f2b8c1e-0000-4000-8000-000000000001?desde=ventas",
+      ),
+    ).toBe("/inicio");
+  });
+
+  it("conserva Inicio, Ventas, Configuración y Mostrador", () => {
+    expect(destinationAfterSwitch("/ventas?estado=waiting_payment")).toBe(
+      "/ventas?estado=waiting_payment",
+    );
+    expect(destinationAfterSwitch("/configuracion")).toBe("/configuracion");
+    expect(destinationAfterSwitch("/mostrador")).toBe("/mostrador");
+    expect(destinationAfterSwitch("/inicio")).toBe("/inicio");
+  });
+
+  it("un destino ajeno abre Inicio", () => {
+    expect(destinationAfterSwitch("https://evil.example/inicio")).toBe(
+      "/inicio",
+    );
+    expect(destinationAfterSwitch(null)).toBe("/inicio");
+  });
+
+  it("la lista recuerda el origen solo si es una ruta privada", () => {
+    expect(businessesPath("/ventas")).toBe("/negocios?desde=%2Fventas");
+    expect(newBusinessPath("/configuracion")).toBe(
+      "/negocios/nuevo?desde=%2Fconfiguracion",
+    );
+    expect(businessesPath("https://evil.example")).toBe("/negocios");
   });
 });
 

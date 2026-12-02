@@ -10,6 +10,7 @@ import {
 } from "./schema";
 import {
   createTestDb,
+  insertAuthUser,
   insertCharge,
   insertMerchant,
   insertPayment,
@@ -342,6 +343,42 @@ describe("merchants y usuarios", () => {
           .values({ userId: randomUUID(), merchantId: merchant.id }),
       );
       expect(error.code).toBe(FK_VIOLATION);
+    }));
+
+  it("un usuario no puede activar dos comercios ni repetir el mismo vínculo", () =>
+    withRollback(db, async (tx) => {
+      const userId = await insertAuthUser(tx);
+      const first = await insertMerchant(tx);
+      const second = await insertMerchant(tx);
+      await tx.insert(merchantUsers).values({
+        userId,
+        merchantId: first.id,
+        isActive: true,
+      });
+
+      const twoActive = await pgErrorFrom(tx, (sp) =>
+        sp.insert(merchantUsers).values({
+          userId,
+          merchantId: second.id,
+          isActive: true,
+        }),
+      );
+      expect(twoActive).toMatchObject({
+        code: UNIQUE_VIOLATION,
+        constraint_name: "merchant_users_one_active_per_user",
+      });
+
+      const repeated = await pgErrorFrom(tx, (sp) =>
+        sp.insert(merchantUsers).values({
+          userId,
+          merchantId: first.id,
+          isActive: false,
+        }),
+      );
+      expect(repeated).toMatchObject({
+        code: UNIQUE_VIOLATION,
+        constraint_name: "merchant_users_user_id_merchant_id_key",
+      });
     }));
 
   it("el comercio usa America/Mexico_City por defecto y audio activado", () =>

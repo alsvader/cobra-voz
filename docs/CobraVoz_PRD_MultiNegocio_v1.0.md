@@ -149,7 +149,7 @@ No se agrega un onboarding largo ni una administración de usuarios.
 
 ## 12. Control de cambios
 
-Este PRD está propuesto. La implementación va en una rama propia, cuando se pida, y no en la rama de estos documentos.
+Este PRD está propuesto. La secuencia de implementación, los hitos y el registro de lo cerrado están en `CobraVoz_IMPLEMENTATION_PLAN_MultiNegocio_v1.0.md`. El código va en la rama `feat/multi-negocio`, cuando se pida, y no en la rama de estos documentos.
 
 `CobraVoz_PRD_v1.0.md` sigue congelado. La frase de ese archivo que excluye «múltiples negocios» queda sustituida, para el trabajo posterior, por este documento. La exclusión de «múltiples cuentas receptoras» sigue en pie.
 

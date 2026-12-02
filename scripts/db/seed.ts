@@ -79,8 +79,14 @@ async function main() {
 
       await tx
         .insert(merchantUsers)
-        .values({ userId: user.id, merchantId: DEMO_MERCHANT_ID })
-        .onConflictDoNothing();
+        .values({
+          userId: user.id,
+          merchantId: DEMO_MERCHANT_ID,
+          isActive: true,
+        })
+        .onConflictDoNothing({
+          target: [merchantUsers.userId, merchantUsers.merchantId],
+        });
     });
 
     console.log(`✓ Seed local listo. Usuario: ${DEMO_EMAIL}`);

@@ -76,9 +76,11 @@ export async function createTenant(
         receivingAccountLabel: `Cuenta ${suffix}`,
       })
       .returning({ id: merchants.id });
-    await db
-      .insert(merchantUsers)
-      .values({ userId: user.id, merchantId: merchant.id });
+    await db.insert(merchantUsers).values({
+      userId: user.id,
+      merchantId: merchant.id,
+      isActive: true,
+    });
     await db.insert(merchantPreferences).values({ merchantId: merchant.id });
 
     return {

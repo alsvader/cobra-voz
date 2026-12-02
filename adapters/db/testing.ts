@@ -86,11 +86,11 @@ export async function insertAuthUser(tx: Tx): Promise<string> {
   return id;
 }
 
-export async function insertMerchant(tx: Tx) {
+export async function insertMerchant(tx: Tx, name = "Comercio de prueba") {
   const [merchant] = await tx
     .insert(merchants)
     .values({
-      name: "Comercio de prueba",
+      name,
       peyBankAccountId: `acct-${randomUUID()}`,
     })
     .returning();

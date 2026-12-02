@@ -73,7 +73,10 @@ export function MerchantNameField({ name }: { name: string }) {
         const body = (await response.json().catch(() => null)) as {
           error?: { message?: string };
         } | null;
-        if (response.status === 400 && body?.error?.message) {
+        if (
+          (response.status === 400 || response.status === 409) &&
+          body?.error?.message
+        ) {
           setError(body.error.message);
         } else {
           setNetworkError(true);

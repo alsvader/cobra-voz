@@ -7,9 +7,11 @@ import { MovementHistory } from "@/components/sales/movement-history";
 import { MovementPeriodFilter } from "@/components/sales/movement-period-filter";
 import { MovementStatusFilter } from "@/components/sales/movement-status-filter";
 import { RefreshOnShow } from "@/components/sales/refresh-on-show";
+import { MerchantNameControl } from "@/components/merchant/merchant-name-control";
 import { AppShell } from "@/components/ui/app-shell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireMerchantContext } from "@/modules/identity/guards";
+import { listMerchantsForUser } from "@/modules/identity/merchant-access";
 import {
   parseMonthCut,
   parseMovementPeriod,
@@ -22,6 +24,7 @@ import {
   listMovements,
   SALES_PAGE_SIZE,
 } from "@/modules/sales/service";
+import { ROUTES } from "@/lib/routes";
 
 export const metadata: Metadata = {
   title: "Ventas",
@@ -46,7 +49,7 @@ export default function VentasPage({ searchParams }: { searchParams: Search }) {
 }
 
 async function SalesContent({ searchParams }: { searchParams: Search }) {
-  const { merchantId } = await requireMerchantContext();
+  const { merchantId, userId } = await requireMerchantContext();
   const params = await searchParams;
   const status = parseMovementStatus(params.estado);
   const period = parseMovementPeriod(params.periodo);
@@ -54,7 +57,8 @@ async function SalesContent({ searchParams }: { searchParams: Search }) {
   const requestedPage = parseSalesPage(params.pagina);
   const db = getDb();
   const now = new Date();
-  const [summary, page, timeZone] = await Promise.all([
+  const [memberships, summary, page, timeZone] = await Promise.all([
+    listMerchantsForUser(db, userId),
     getDailySummary({ db, now: () => now }, merchantId),
     listMovements({ db, now: () => now }, merchantId, {
       status,
@@ -76,7 +80,17 @@ async function SalesContent({ searchParams }: { searchParams: Search }) {
   return (
     <div className="flex flex-col gap-6 py-4">
       <RefreshOnShow />
-      <h1 className="text-xl font-bold text-foreground">Ventas</h1>
+      <div className="flex flex-col gap-1">
+        <MerchantNameControl
+          name={
+            memberships.find((merchant) => merchant.id === merchantId)?.name ??
+            "Tu comercio"
+          }
+          merchantCount={memberships.length}
+          desde={ROUTES.sales}
+        />
+        <h1 className="text-xl font-bold text-foreground">Ventas</h1>
+      </div>
       <DailySummary
         variant="full"
         totalCents={summary.totalCents}

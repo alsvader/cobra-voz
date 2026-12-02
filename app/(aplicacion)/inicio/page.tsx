@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { Keyboard, QrCode, Settings } from "lucide-react";
 import { getDb } from "@/adapters/db/client";
+import { MerchantNameControl } from "@/components/merchant/merchant-name-control";
 import { AppShell } from "@/components/ui/app-shell";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -20,7 +21,7 @@ import {
   unconfirmedChargeWindow,
 } from "@/modules/charges/service";
 import { requireMerchantContext } from "@/modules/identity/guards";
-import { getMerchantProfile } from "@/modules/merchant/service";
+import { listMerchantsForUser } from "@/modules/identity/merchant-access";
 import { getDailySummary, listRecentMovements } from "@/modules/sales/service";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -42,23 +43,28 @@ export default function InicioPage() {
 }
 
 async function HomeContent() {
-  const { merchantId } = await requireMerchantContext();
+  const { merchantId, userId } = await requireMerchantContext();
   const db = getDb();
-  const [profile, pending, summary, recent] = await Promise.all([
-    getMerchantProfile(db, merchantId),
+  const [memberships, pending, summary, recent] = await Promise.all([
+    listMerchantsForUser(db, userId),
     hasPendingCharge({ db }, merchantId),
     getDailySummary({ db }, merchantId),
     listRecentMovements({ db }, merchantId),
   ]);
+  const active = memberships.find((merchant) => merchant.id === merchantId);
   const unconfirmed = await unconfirmedChargeWindow({ db }, merchantId);
 
   return (
     <>
       <RefreshOnShow />
       <header className="-mx-4 flex min-h-16 items-center justify-between gap-2 px-4 min-[360px]:-mx-5 min-[360px]:px-5">
-        <p className="truncate text-xl font-bold text-foreground">
-          {profile?.name}
-        </p>
+        <div className="min-w-0 flex-1">
+          <MerchantNameControl
+            name={active?.name ?? "Tu comercio"}
+            merchantCount={memberships.length}
+            desde={ROUTES.app}
+          />
+        </div>
         <Link
           href={ROUTES.settings}
           aria-label="Configuración"

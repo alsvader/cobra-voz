@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import Link from "next/link";
 import { LogOut } from "lucide-react";
 import { getDb } from "@/adapters/db/client";
+import { MerchantNameControl } from "@/components/merchant/merchant-name-control";
 import { MerchantNameField } from "@/components/settings/merchant-name-field";
 import { VoiceAnnouncementsSwitch } from "@/components/settings/voice-announcements-switch";
 import { AppShell } from "@/components/ui/app-shell";
@@ -9,9 +11,10 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireMerchantContext } from "@/modules/identity/guards";
+import { listMerchantsForUser } from "@/modules/identity/merchant-access";
 import { getMerchantProfile } from "@/modules/merchant/service";
 import { getPreferences } from "@/modules/preferences/service";
-import { ROUTES } from "@/lib/routes";
+import { newBusinessPath, ROUTES } from "@/lib/routes";
 import { logoutAction } from "./actions";
 
 export const metadata: Metadata = {
@@ -40,15 +43,21 @@ export default function ConfiguracionPage() {
 
 async function SettingsContent() {
   // Autoriza junto a los datos: el comercio sale de la sesión, no de la URL.
-  const { merchantId } = await requireMerchantContext();
+  const { merchantId, userId } = await requireMerchantContext();
   const db = getDb();
-  const [profile, preferences] = await Promise.all([
+  const [profile, preferences, memberships] = await Promise.all([
     getMerchantProfile(db, merchantId),
     getPreferences(db, merchantId),
+    listMerchantsForUser(db, userId),
   ]);
 
   return (
     <div className="flex flex-col gap-8 py-4">
+      <MerchantNameControl
+        name={profile?.name ?? "Tu comercio"}
+        merchantCount={memberships.length}
+        desde={ROUTES.settings}
+      />
       <section
         aria-labelledby="comercio"
         className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5 shadow-card"
@@ -71,6 +80,12 @@ async function SettingsContent() {
           La cuenta que recibe los pagos la configura CobraVoz y no se puede
           cambiar desde aquí.
         </p>
+        <Link
+          href={newBusinessPath(ROUTES.settings)}
+          className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-teal-700 underline-offset-4 hover:underline"
+        >
+          Agregar negocio
+        </Link>
       </section>
 
       <section
