@@ -165,3 +165,7 @@ Cada hito empieza en Pendiente. Al cerrarlo, la fila pasa a Hecho y se anota el 
 ## 7. Control de cambios
 
 Este plan no reabre la fase 1. `CobraVoz_IMPLEMENTATION_PLAN_MultiNegocio_v1.0.md` sigue siendo el registro de varios negocios. `IMPLEMENTATION_PLAN.md` sigue siendo el roadmap del MVP.
+
+## 8. Posterior al cierre
+
+COBRAVOZ-10, en `main` (`bbcde9c`), agregó editar el nombre desde la lista y deshabilitar una sucursal sin borrarla. La inicial se marca con `is_initial` y deja de identificarse por el texto «Principal». Si la deshabilitada es la activa, la sesión pasa a la habilitada más antigua. Con una habilitada y otra deshabilitada, el encabezado sigue abriendo `/sucursales`. El corte de todo el negocio sigue contando solo las habilitadas. Los hitos de la tabla no se reabren.

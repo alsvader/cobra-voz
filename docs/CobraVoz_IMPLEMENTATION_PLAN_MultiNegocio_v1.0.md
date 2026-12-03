@@ -170,3 +170,7 @@ Cada hito empieza en Pendiente. Al cerrarlo, la fila pasa a Hecho y se anota el 
 ## 7. Control de cambios
 
 Este plan no abre la fase 2. `CobraVoz_PRD_Sucursales_v1.0.md` espera a que el comercio activo de esta fase exista. `IMPLEMENTATION_PLAN.md` sigue siendo el roadmap del MVP.
+
+## 8. Posterior al cierre
+
+COBRAVOZ-10, en `main` (`bbcde9c`), agregó editar el nombre desde la lista y deshabilitar un negocio sin borrarlo. Si el deshabilitado es el activo, la sesión pasa al habilitado más antiguo. Con uno habilitado y otro deshabilitado, el encabezado sigue abriendo `/negocios`. Los hitos de la tabla no se reabren.

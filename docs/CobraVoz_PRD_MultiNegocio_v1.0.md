@@ -8,6 +8,8 @@
 **Idioma:** Español de México (`es-MX`)  
 **Relación:** este documento abre la exclusión «múltiples negocios» del PRD v1. No modifica ese archivo. La fase 2 está en `CobraVoz_PRD_Sucursales_v1.0.md` y no se construye antes que esta.
 
+> **Nota de estado 2026-12-03.** Esta fase ya está en el código. El estado de los hitos está en `docs/CobraVoz_IMPLEMENTATION_PLAN_MultiNegocio_v1.0.md`. Este PRD no se reescribe.
+
 ## 1. Decisión de orden
 
 Se construye primero esta fase. El comercio ya separa ventas, QR, nombre, zona horaria y audio. Un segundo negocio reutiliza esa frontera: la sesión elige un comercio activo y el resto de las consultas sigue filtrando por `merchant_id`.

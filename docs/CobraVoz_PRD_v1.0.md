@@ -10,6 +10,8 @@
 
 > **Nota de consolidación:** este archivo organiza en formato ejecutable para un equipo de desarrollo las decisiones funcionales aprobadas. Los identificadores de requisitos se presentan de forma normalizada para facilitar su rastreo. No amplía el alcance.
 
+> **Nota de estado 2026-12-03.** El MVP descrito aquí está en el código hasta la voz y el cobro Pey. Varios negocios y sucursales quedaron encima, en sus propios planes. Lo que sigue abierto —el webhook real en el Supabase alojado, el cron, el hardening y la demo de lanzamiento— está en `docs/IMPLEMENTATION_PLAN.md`. Este PRD no se reescribe.
+
 > **Cambio 2026-11-18.** Al confirmar el importe el comerciante elige «Código QR» o «Notificación». El QR sigue siendo el default. La notificación pide un celular de 10 dígitos, sin lada; CobraVoz no guarda el número completo. Pey envía el aviso, el cliente lo paga en su app y el mismo webhook y la misma conciliación cierran el cobro. El banco sigue moviendo $0.01. El total del día incluye ese pago conciliado y suma el dinero recibido. El anuncio al comerciante con la PWA cerrada sigue fuera de alcance: no es esta notificación.
 
 > **Cambio 2026-11-18, enlace.** La tercera forma es «Enlace». No pide celular. En el MVP Pey crea el enlace por $0.01, igual que el QR y la notificación; la app sigue mostrando el importe capturado. Un 400 cierra la intención porque el enlace no existe. Un 500 o un corte dejan la creación incierta y no se reintentan. El cliente regresa a páginas públicas que no marcan el cobro. El mismo webhook y la misma conciliación cierran el pago cuando llega el centavo. El total del día suma el dinero liquidado. El anuncio con la PWA cerrada sigue fuera de alcance.

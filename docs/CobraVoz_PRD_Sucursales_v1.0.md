@@ -8,6 +8,8 @@
 **Idioma:** Español de México (`es-MX`)  
 **Relación:** depende de `CobraVoz_PRD_MultiNegocio_v1.0.md`. No se implementa antes. No modifica el PRD v1 ni el de varios negocios.
 
+> **Nota de estado 2026-12-03.** Esta fase ya está en el código. El estado de los hitos está en `docs/CobraVoz_IMPLEMENTATION_PLAN_Sucursales_v1.0.md`. Este PRD no se reescribe.
+
 ## 1. Por qué va después
 
 La fase 1 deja un comercio activo en la sesión. Esta fase agrega sucursales debajo de ese comercio.

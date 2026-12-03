@@ -7,6 +7,8 @@
 
 > **Instrucción para el agente de desarrollo:** implementa el MVP por hitos pequeños y verificables. Antes de cada hito lee `CobraVoz_PRD_v1.0.md`, `CobraVoz_UX_Specification_v1.0.md`, `CobraVoz_Architecture_Specification_v1.0.md` y `DESIGN.md`. No agregues funcionalidades fuera del PRD. No cambies decisiones congeladas silenciosamente. Produce pruebas y evidencia en cada entrega. Nunca uses un QR ficticio como si fuese real ni des por confirmado un pago sin evidencia bancaria.
 
+> **Contraste 2026-12-03 (COBRAVOZ-3).** H0 a H4 están en `main` (PR-01 a PR-09, más notificación, enlace y QR de mostrador). H5 y H6 están en el código salvo la prueba del webhook real, repetir el cobro real y el teléfono. H7, el cron en el Supabase alojado (COBRAVOZ-8) y la demo de lanzamiento siguen abiertos. El detalle está en las casillas.
+
 ## 1. Jerarquía y alcance
 
 | Documento | Fuente de verdad de |
@@ -51,13 +53,13 @@
 **Meta:** proyecto ejecutable localmente y listo para añadir módulos con los contratos congelados.
 
 **Tareas**
-- [ ] Crear Next.js 16 App Router + React + TypeScript estricto; configurar alias y estructura del monolito.
-- [ ] Configurar Tailwind CSS 4, shadcn/ui, Lucide, fuentes y tokens de `DESIGN.md`.
-- [ ] Definir carpetas por dominio: `identity`, `merchant`, `voice`, `charges`, `payments`, `sales`, `preferences`; adaptadores externos separados.
-- [ ] Configurar lint, typecheck, test runner, E2E y CI básicos.
-- [ ] Documentar `.env.example` **sin** secretos e interfaces públicas de configuración.
-- [ ] Implementar shell PWA, manifest mínimo, HTTPS en Preview/Production y fallback offline informativo (sin crear cobros offline).
-- [ ] Preparar estados base y componentes genéricos de UI, sin agregar pantallas nuevas.
+- [x] Crear Next.js 16 App Router + React + TypeScript estricto; configurar alias y estructura del monolito.
+- [x] Configurar Tailwind CSS 4, shadcn/ui, Lucide, fuentes y tokens de `DESIGN.md`.
+- [x] Definir carpetas por dominio: `identity`, `merchant`, `voice`, `charges`, `payments`, `sales`, `preferences`; adaptadores externos separados.
+- [x] Configurar lint, typecheck, test runner, E2E y CI básicos.
+- [x] Documentar `.env.example` **sin** secretos e interfaces públicas de configuración.
+- [x] Implementar shell PWA, manifest mínimo, HTTPS en Preview/Production y fallback offline informativo (sin crear cobros offline).
+- [x] Preparar estados base y componentes genéricos de UI, sin agregar pantallas nuevas.
 
 **Gate:** `lint`, `typecheck`, tests de ejemplo y build pasan; tokens de `DESIGN.md` están integrados; PWA abre en un teléfono de pruebas.
 
@@ -66,13 +68,13 @@
 **Meta:** un comerciante autenticado con datos y permisos consistentes.
 
 **Tareas**
-- [ ] Crear esquema Drizzle/migraciones para `merchants`, `merchant_users`, `merchant_preferences`, `charges`, `codi_qrs`, `payments`, `payment_events`, `payment_incidents` conforme a la arquitectura congelada.
-- [ ] Definir claves primarias UUID, FKs, índices, restricciones de unicidad y centavos enteros; documentar el mapeo de estados.
-- [ ] Configurar Supabase Auth SSR. El seed local crea el comercio demo; los comercios nuevos se crean en `/registro`.
-- [ ] Proteger endpoints con verificación de identidad y pertenencia al `merchant_id`.
-- [ ] Crear A01 Acceso, A02 Configuración y cierre de sesión con las pantallas UX aprobadas.
-- [ ] Configurar conexión pooled en runtime y conexión apropiada para migraciones.
-- [ ] Agregar pruebas de acceso a negocio ajeno, sesión expirada y secretos ausentes.
+- [x] Crear esquema Drizzle/migraciones para `merchants`, `merchant_users`, `merchant_preferences`, `charges`, `codi_qrs`, `payments`, `payment_events`, `payment_incidents` conforme a la arquitectura congelada.
+- [x] Definir claves primarias UUID, FKs, índices, restricciones de unicidad y centavos enteros; documentar el mapeo de estados.
+- [x] Configurar Supabase Auth SSR. El seed local crea el comercio demo; los comercios nuevos se crean en `/registro`.
+- [x] Proteger endpoints con verificación de identidad y pertenencia al `merchant_id`.
+- [x] Crear A01 Acceso, A02 Configuración y cierre de sesión con las pantallas UX aprobadas.
+- [x] Configurar conexión pooled en runtime y conexión apropiada para migraciones.
+- [x] Agregar pruebas de acceso a negocio ajeno, sesión expirada y secretos ausentes.
 
 **Gate:** migración limpia y repetible; usuario autorizado inicia sesión; otra sesión no puede consultar ni alterar recursos de otro comerciante; claves privadas no llegan al cliente.
 
@@ -81,14 +83,14 @@
 **Meta:** completar la ruta financiera principal sin depender todavía de la disponibilidad bancaria.
 
 **Tareas**
-- [ ] Construir P01 Inicio y entrada manual → P02 Confirmación de importe.
-- [ ] Validar monto positivo, máximo dos decimales, conversión exacta a centavos y confirmación explícita.
-- [ ] Crear servicio `Charges` y `POST /api/charges` con clave de idempotencia por intención y persistencia previa a proveedor.
-- [ ] Desarrollar interfaz de adaptador para QR/Pey y su implementación simulada **exclusiva de entornos no productivos**.
-- [ ] Implementar P03, variantes `generando`, `esperando`, `pagado`, `expirado`, `cerrado localmente`, `incidencia`, `verificación no disponible`.
-- [ ] Implementar temporizador/expiración visibles y cierre local sin borrar pagos ni impedir conciliación tardía.
-- [ ] Implementar manejo conservador de respuesta incierta: no repetir automáticamente `POST /codi/qr`.
-- [ ] Asegurar que toda confirmación visual provenga de estado persistido en backend y no de una acción manual de UI.
+- [x] Construir P01 Inicio y entrada manual → P02 Confirmación de importe.
+- [x] Validar monto positivo, máximo dos decimales, conversión exacta a centavos y confirmación explícita.
+- [x] Crear servicio `Charges` y `POST /api/charges` con clave de idempotencia por intención y persistencia previa a proveedor.
+- [x] Desarrollar interfaz de adaptador para QR/Pey y su implementación simulada **exclusiva de entornos no productivos**.
+- [x] Implementar P03, variantes `generando`, `esperando`, `pagado`, `expirado`, `cerrado localmente`, `incidencia`, `verificación no disponible`.
+- [x] Implementar temporizador/expiración visibles y cierre local sin borrar pagos ni impedir conciliación tardía.
+- [x] Implementar manejo conservador de respuesta incierta: no repetir automáticamente `POST /codi/qr`.
+- [x] Asegurar que toda confirmación visual provenga de estado persistido en backend y no de una acción manual de UI.
 
 **Gate:** recorrido manual simulado sin dobles cobros al repetir clics/peticiones; estados distinguidos por texto; fallas y respuestas inciertas tratadas sin falso éxito; QR simulado rotulado solo como prueba en desarrollo.
 
@@ -97,13 +99,13 @@
 **Meta:** demostrar robustez de registro financiero antes de activar Pey real.
 
 **Tareas**
-- [ ] Crear `POST /api/webhooks/pey`: cuerpo original, verificación de firma y deduplicación de entrega.
-- [ ] Persistir eventos, pagos y actualización de cobro en una transacción DB atómica.
-- [ ] Verificar QR, cuenta, importe, referencia y transacción; generar `payment_incidents` ante inconsistencias.
-- [ ] Implementar consultas a pagos, conciliación manual y worker/job de conciliación idempotente.
-- [ ] Separar la validación del webhook de la validación del comerciante; endpoint público **solo** con autenticación criptográfica del emisor.
-- [ ] Implementar polling controlado en P03, recuperación de estado desde P01 y consulta de pagos al reabrir.
-- [ ] Cubrir duplicados de `webhook-id`, misma transacción con diferentes entregas, pago posterior al vencimiento/cierre, DB temporalmente fallida y orden no determinista.
+- [x] Crear `POST /api/webhooks/pey`: cuerpo original, verificación de firma y deduplicación de entrega.
+- [x] Persistir eventos, pagos y actualización de cobro en una transacción DB atómica.
+- [x] Verificar QR, cuenta, importe, referencia y transacción; generar `payment_incidents` ante inconsistencias.
+- [x] Implementar consultas a pagos, conciliación manual y worker/job de conciliación idempotente.
+- [x] Separar la validación del webhook de la validación del comerciante; endpoint público **solo** con autenticación criptográfica del emisor.
+- [x] Implementar polling controlado en P03, recuperación de estado desde P01 y consulta de pagos al reabrir.
+- [x] Cubrir duplicados de `webhook-id`, misma transacción con diferentes entregas, pago posterior al vencimiento/cierre, DB temporalmente fallida y orden no determinista.
 
 **Gate:** cada transacción bancaria simulada se registra **una sola vez**; firma inválida no acredita; incidentes no se cuentan como venta confirmada; reabrir la app preserva el estado real.
 
@@ -112,13 +114,13 @@
 **Meta:** cerrar los siete flujos de UX con persistencia real en la aplicación.
 
 **Tareas**
-- [ ] Construir P04 Ventas con total y número de pagos del día y listado newest-first paginado.
-- [ ] Construir A03 Detalle de transacción, solo lectura, con referencias, importe solicitado/recibido, fechas y estado.
-- [ ] Mostrar resumen y movimientos recientes en P01; aviso condicional para retomar cobro.
-- [ ] Aplicar zona horaria configurada del comercio y fecha **efectiva** del pago (`paid_at`) para totales diarios.
-- [ ] No sumar cobros pendientes, expirados o incidentes hasta que exista pago verificado correctamente conciliado.
-- [ ] Añadir estados sin datos, carga, offline, errores de consulta y actualización.
-- [ ] Revisar UF-01–UF-07 con datos simulados de punta a punta.
+- [x] Construir P04 Ventas con total y número de pagos del día y listado newest-first paginado.
+- [x] Construir A03 Detalle de transacción, solo lectura, con referencias, importe solicitado/recibido, fechas y estado.
+- [x] Mostrar resumen y movimientos recientes en P01; aviso condicional para retomar cobro.
+- [x] Aplicar zona horaria configurada del comercio y fecha **efectiva** del pago (`paid_at`) para totales diarios.
+- [x] No sumar cobros pendientes, expirados o incidentes hasta que exista pago verificado correctamente conciliado.
+- [x] Añadir estados sin datos, carga, offline, errores de consulta y actualización.
+- [ ] Revisar UF-01–UF-07 con datos simulados de punta a punta. Sigue abierto: no hay un registro de ese recorrido formal.
 
 **Gate:** los totales concuerdan con pagos conciliados; P01/P04/A03 muestran una sola versión consistente de la transacción; sesiones interrumpidas pueden recuperarse.
 
@@ -129,14 +131,14 @@
 **Regla del hackathon:** el QR que se envía a Pey es siempre $0.01 (1 centavo), tanto si el importe se capturó a mano como por voz. El importe confirmado en la app se guarda en el cobro y se muestra como la venta de ejemplo. El banco solo mueve $0.01; ese es el importe recibido. Un pago bancario de exactamente 1 centavo concilia el cobro y no se trata como diferencia de importe.
 
 **Tareas**
-- [ ] Configurar API key Pey privada, cuenta receptora preconfigurada y webhook HTTPS estable.
+- [ ] Configurar API key Pey privada, cuenta receptora preconfigurada y webhook HTTPS estable. Sigue abierto: las credenciales de producción no se contrastaron aquí.
 - [x] Integrar `POST /codi/qr` (`amount` fijo `0.01`, `numRef` numérico ≤7 caracteres, `expiration` inicial 600 s, `metadata` con referencia interna, `generateImage=false`). El importe capturado no se sustituye en `charges.amount_cents`.
 - [x] Persistir `pey_qr_id`, `qrString`, metadatos y vencimiento; generar QR escaneable real con zona quieta.
 - [x] Implementar `GET /transaction/codi/qr/:id` con paginación y, cuando exista ID, `GET /transaction/:id`.
 - [x] Confrontar payloads reales de Pey contra contratos antes de inferir nombres, estados o campos opcionales.
-- [ ] Probar webhook firmado real y consulta de respaldo; conservar procesamiento igual de idempotente que en H3.
+- [ ] Probar webhook firmado real y consulta de respaldo; conservar procesamiento igual de idempotente que en H3. Sigue abierto: la pasada en el Supabase alojado está en COBRAVOZ-8.
 - [x] Documentar comportamiento bajo timeout sin `pey_qr_id`; **bloquear reintento ciego** mientras Pey no confirme recuperación/idempotencia.
-- [ ] Hacer un cobro real controlado: el QR es de $0.01 y el cobro guardado conserva el importe capturado en la app.
+- [ ] Hacer un cobro real controlado: el QR es de $0.01 y el cobro guardado conserva el importe capturado en la app. Sigue abierto: el 2026-11-19 se liquidó una notificación de $0.01 y este contraste no repitió el cobro.
 
 **Gate:** al menos un pago CoDi de $0.01 llega, se verifica una sola vez, el movimiento muestra el importe capturado y el detalle muestra $0.01 recibido; se recupera tras cerrar/reabrir la PWA. El total del día suma el dinero recibido, no el importe de ejemplo.
 
@@ -159,6 +161,8 @@
 ### H7 — Hardening, infraestructura y demo
 
 **Meta:** producto estable para la demostración de CobraVoz.
+
+Sigue abierto. Este contraste no verificó el despliegue, el cron alojado, el hardening ni la demo. El cron está en COBRAVOZ-8.
 
 **Tareas**
 - [ ] Configurar Vercel Production, Preview aislado, Supabase productivo y rotación/gestión de secretos.
@@ -236,20 +240,22 @@ Mantener PR pequeños y verificables. Cada PR debe incluir descripción, evidenc
 
 ## 7. Checklist de lanzamiento MVP
 
-- [ ] PRD, UX y arquitectura congelados respetados.
-- [ ] Login, P01–P04 y A01–A03 funcionales.
-- [ ] Flujo manual real (fallback) funciona sin voz.
-- [ ] QR real de Pey generado por backend, escaneable, con referencia guardada.
-- [ ] Webhook de pago real verificado y transacción persistida exactamente una vez.
-- [ ] Conciliación manual y cron probados para IDs conocidos.
-- [ ] Ningún pago pendiente se muestra como «Pagado».
-- [ ] Voz reconoce importe o solicita corrección; sin auto-cobro.
-- [ ] Audio opcional anuncia pago nuevo verificado una sola vez cuando navegador lo permite.
-- [ ] Historial y total diario corresponden al registro bancario conciliado.
-- [ ] Los secretos no se exponen; logs no incluyen contenido sensible.
-- [ ] Pruebas básicas de Android e iOS y recuperación de sesión pasan.
-- [ ] Incertidumbre de QR sin respuesta queda contenida/documentada y sin reintentos ciegos.
-- [ ] Demo documentada con un pago real pequeño.
+Lo que ya está en el código se marca. La prueba bancaria real, el cron alojado, el pase en teléfonos y la demo de lanzamiento siguen abiertos.
+
+- [ ] PRD, UX y arquitectura congelados respetados. Sigue abierto: este contraste no releyó esos tres documentos línea por línea.
+- [x] Login, P01–P04 y A01–A03 funcionales.
+- [x] Flujo manual real (fallback) funciona sin voz.
+- [x] QR real de Pey generado por backend, escaneable, con referencia guardada.
+- [ ] Webhook de pago real verificado y transacción persistida exactamente una vez. Sigue abierto: COBRAVOZ-8.
+- [ ] Conciliación manual y cron probados para IDs conocidos. Sigue abierto: COBRAVOZ-8.
+- [x] Ningún pago pendiente se muestra como «Pagado».
+- [x] Voz reconoce importe o solicita corrección; sin auto-cobro.
+- [x] Audio opcional anuncia pago nuevo verificado una sola vez cuando navegador lo permite.
+- [x] Historial y total diario corresponden al registro bancario conciliado.
+- [x] Los secretos no se exponen; logs no incluyen contenido sensible.
+- [ ] Pruebas básicas de Android e iOS y recuperación de sesión pasan. Sigue abierto: no hay registro de ese pase.
+- [x] Incertidumbre de QR sin respuesta queda contenida/documentada y sin reintentos ciegos.
+- [ ] Demo documentada con un pago real pequeño. Sigue abierto: el 2026-11-19 quedó anotado arriba y no hay un paquete de demo de lanzamiento.
 
 ## 8. Primer encargo sugerido a Claude Code u otro agente
 
