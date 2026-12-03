@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "plane": {
+      "command": "sh",
+      "args": ["${workspaceFolder}/scripts/plane-mcp.sh"],
+      "env": {
+        "PLANE_WORKSPACE_SLUG": "villadev",
+        "PLANE_BASE_URL": "https://plane.jemartinez.dev"
+      }
+    }
+  }
+}
