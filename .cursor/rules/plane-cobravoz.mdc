@@ -1,0 +1,22 @@
+---
+description: Crear work items y modules de Plane solo en el proyecto CobraVoz
+alwaysApply: true
+---
+
+# Plane: proyecto CobraVoz
+
+Workspace `villadev` en `https://plane.jemartinez.dev`. Todo work item o module que se cree para este repositorio va en el proyecto **CobraVoz**.
+
+- `project_id`: `0f890072-b066-4102-b12a-8ab0ebf6acdc`
+- identifier: `COBRAVOZ`
+
+Pasa ese `project_id` en cada alta, edición, listado o búsqueda de work items y modules. Lo mismo para cycles, pages y cualquier otro recurso de Plane que pertenezca a un proyecto.
+
+No uses `VILLA` (`57b13d48-81ff-4ad8-8f51-60ee21f4ee06`) ni `LEALTAB` (`143eebdf-d498-413c-b168-8bf6294fd5fb`).
+
+```
+workitem(action="create", project_id="0f890072-b066-4102-b12a-8ab0ebf6acdc", name="...")
+module(action="create", project_id="0f890072-b066-4102-b12a-8ab0ebf6acdc", name="...")
+```
+
+Si el id no resuelve a CobraVoz, detente y confirma en Plane antes de crear nada.
