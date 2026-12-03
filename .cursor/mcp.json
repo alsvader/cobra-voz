@@ -2,7 +2,10 @@
   "mcpServers": {
     "plane": {
       "command": "sh",
-      "args": ["${workspaceFolder}/scripts/plane-mcp.sh"],
+      "args": [
+        "-c",
+        "root=$PWD; while [ \"$root\" != / ]; do if [ -f \"$root/scripts/plane-mcp.sh\" ]; then exec sh \"$root/scripts/plane-mcp.sh\"; fi; root=$(dirname \"$root\"); done; fallback=\"$HOME/Documents/Github/cobra-voz/scripts/plane-mcp.sh\"; if [ -f \"$fallback\" ]; then exec sh \"$fallback\"; fi; echo \"No se encontró scripts/plane-mcp.sh\" >&2; exit 1"
+      ],
       "env": {
         "PLANE_WORKSPACE_SLUG": "villadev",
         "PLANE_BASE_URL": "https://plane.jemartinez.dev"
