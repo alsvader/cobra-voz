@@ -14,7 +14,7 @@ La fase 1 deja un comercio activo en la sesión. Esta fase agrega sucursales deb
 
 Un usuario con un solo negocio también puede usar sucursales: le basta el comercio activo de la fase 1. No necesita haber creado un segundo negocio.
 
-Hacer sucursales primero no resolvería Negocio A y Negocio B. Seguirían haciendo falta dos cuentas, porque el vínculo de usuario a comercio es único y no existe la entidad sucursal.
+Por eso esta fase va después. Al decidir el orden, Negocio A y Negocio B todavía exigían dos cuentas. La fase 1 ya permite varios negocios en la misma cuenta. Esta fase no los reemplaza: agrega sucursales debajo del negocio activo.
 
 ## 2. Qué hace el producto hoy
 
@@ -54,6 +54,8 @@ Dentro del negocio activo, el comerciante crea sucursales, trabaja en una y cons
 
 El nombre de la sucursal usa la misma regla que el nombre del comercio: entre 2 y 80 caracteres, sin espacios de sobra. Dentro de un comercio no se repite, comparando sin mayúsculas y sin espacios de sobra. Dos comercios distintos pueden tener una sucursal con el mismo nombre.
 
+La sucursal inicial de cada comercio se llama «Principal». Mientras sea la única, la app no muestra ese nombre. Al existir la segunda, «Principal» aparece en la lista junto con las demás.
+
 Al crear una sucursal, esa queda activa. Al entrar, se restaura la última sucursal activa del comercio activo. Cambiar de negocio en la fase 1 restaura la sucursal activa de ese otro comercio, no la del que se dejó.
 
 ## 6. Fuera de alcance
@@ -71,8 +73,8 @@ Al crear una sucursal, esa queda activa. Al entrar, se restaura la última sucur
 ### CU-SU-01 — Agregar una sucursal
 
 **Actor:** comerciante en el negocio activo.  
-**Secuencia:** abre el cambio de sucursal, elige agregar, escribe el nombre y confirma.  
-**Resultado:** la sucursal existe solo en ese comercio, queda activa y su historial empieza vacío. El QR de mostrador de esa sucursal aún no está generado: se pide al abrirlo, igual que hoy se pide el del comercio.
+**Secuencia:** en Configuración elige «Agregar sucursal». Si el negocio ya tiene dos o más, también puede abrir el cambio de sucursal y elegir agregar. Escribe el nombre y confirma.  
+**Resultado:** la sucursal existe solo en ese comercio, queda activa y su historial empieza vacío. El QR de mostrador de esa sucursal aún no está generado: se pide al abrirlo, igual que hoy se pide el del comercio. «Principal», si era la única, pasa a verse en la lista.
 
 ### CU-SU-02 — Cobrar en la sucursal activa
 
@@ -103,7 +105,7 @@ Con una sola sucursal, la vista del negocio y la de la sucursal coinciden. No se
 | ID | Regla |
 |---|---|
 | RN-SU-01 | Una sucursal pertenece a un solo comercio. Un comercio tiene una o más sucursales. |
-| RN-SU-02 | Todo comercio existente recibe una sucursal inicial. Sus cobros y su QR de mostrador quedan en esa sucursal. |
+| RN-SU-02 | Todo comercio existente recibe una sucursal inicial llamada «Principal». Sus cobros y su QR de mostrador quedan en esa sucursal. Mientras sea la única, la interfaz no muestra su nombre ni un selector. |
 | RN-SU-03 | La sucursal activa está guardada en el servidor, es una por comercio y por usuario, y tiene que pertenecer al comercio activo. Si el guardado no corresponde, se usa la sucursal inicial de ese comercio. |
 | RN-SU-04 | Un cobro nuevo guarda la sucursal activa. Esa asociación no cambia después. |
 | RN-SU-05 | El QR de mostrador es uno por sucursal. Deja de ser uno por comercio. |
@@ -121,7 +123,7 @@ Cambios previstos para la implementación, sin hacerlos en este documento:
 - Cada cobro referencia una sucursal de su mismo comercio.
 - La unicidad del QR de mostrador pasa de `merchant_id` a la sucursal.
 - Preferencias, zona horaria y `pey_bank_account_id` se quedan en el comercio.
-- Migración: una sucursal inicial por comercio ya existente, y los cobros y el QR de mostrador de ese comercio apuntan a ella.
+- Migración: una sucursal inicial llamada «Principal» por comercio ya existente, y los cobros y el QR de mostrador de ese comercio apuntan a ella.
 
 El contexto de sesión de la fase 1 aporta el comercio activo. Esta fase le agrega la sucursal activa, resuelta en el servidor. El cliente no la impone en el cuerpo de un cobro ni de una consulta.
 
@@ -129,29 +131,35 @@ El contexto de sesión de la fase 1 aporta el comercio activo. Esta fase le agre
 
 | ID | Dónde | Qué se agrega |
 |---|---|---|
-| SU-P01 | Inicio, Ventas y Mostrador | Con dos o más sucursales, el nombre de la sucursal activa abre el cambio. Con una sola, no hay selector. |
-| SU-P02 | Cambio de sucursal | Lista de las sucursales del comercio activo, la activa marcada, y la acción de agregar. |
+| SU-P01 | Inicio, Ventas y Mostrador | El nombre del negocio sigue arriba y no cambia de oficio. Debajo, solo si el negocio activo tiene dos o más sucursales, el nombre de la sucursal activa abre su lista. Con una sola, esa línea no está. |
+| SU-P02 | Cambio de sucursal | Lista de las sucursales del comercio activo, la activa marcada, y la acción de agregar. No incluye sucursales de otro comercio de la cuenta. |
 | SU-P03 | Alta de sucursal | Un campo de nombre y confirmar. |
-| SU-P04 | Inicio y Ventas | El total y el historial de la sucursal activa, y una vía a los del negocio completo. Los periodos y el tamaño de página de Ventas no cambian. |
+| SU-P04 | Inicio y Ventas | El total y el historial de la sucursal activa, y una vía a los del negocio completo. Los periodos y el tamaño de página de Ventas no cambian. Con una sola sucursal, esa vía no se muestra: las dos vistas coinciden. |
+| A02 | Configuración | Sigue editando el nombre, el audio y la cuenta receptora del comercio. Agrega el enlace «Agregar sucursal», visible aunque haya una sola. El alta queda en el negocio activo. |
 | Mostrador | QR fijo | El código es el de la sucursal activa. |
 
-El encabezado sigue mostrando el nombre del comercio. La sucursal no lo reemplaza. Configuración sigue editando el nombre, el audio y la cuenta receptora del comercio, no de la sucursal.
+El nombre del negocio conserva el cambio de negocio de la fase 1. Con un solo negocio es texto. Con dos o más abre la lista de negocios.
+
+El nombre de la sucursal es otra línea, debajo. No sustituye al nombre del negocio ni abre la lista de negocios. Solo lista las sucursales del negocio que está activo.
 
 ## 11. Aceptación
 
-1. Un comercio que ya opera aparece con una sucursal inicial. Sus cobros y su QR de mostrador siguen ahí. El total del día no cambia por la migración.
-2. Con una sola sucursal no aparece el selector, y la vista del negocio coincide con la de la sucursal.
+1. Un comercio que ya opera aparece con una sucursal inicial llamada «Principal». Sus cobros y su QR de mostrador siguen ahí. El total del día no cambia por la migración. El encabezado sigue mostrando solo el nombre del negocio, y «Principal» no se ve.
+2. Con una sola sucursal no aparece el selector de sucursal, y la vista del negocio coincide con la de la sucursal. Configuración sí muestra «Agregar sucursal».
 3. Al crear la segunda, queda activa, su historial está vacío y el QR de mostrador es otro.
 4. Un cobro en la segunda no sale en la primera. El total del negocio suma las dos cuando el pago está conciliado.
 5. Cambiar de sucursal con un cobro en pantalla abre el Inicio de la elegida. El cobro sigue en la sucursal de origen.
 6. Si la cuenta tiene dos negocios, las sucursales y los totales de uno no aparecen en el otro.
 7. Una petición con la sucursal de otro comercio, o con una sucursal que no está activa cuando el cuerpo pretende imponerla, no crea el cobro ahí.
 8. La cuenta Pey y la zona horaria siguen siendo las del comercio.
+9. Con dos negocios, el nombre del negocio sigue abriendo el cambio de negocio. La línea de sucursal solo aparece en el negocio que tiene dos o más, y su lista no incluye sucursales del otro.
 
 ## 12. Control de cambios
 
-Este PRD está propuesto. Su implementación va en una rama propia, distinta de la fase 1 y distinta de la rama donde se escriben estos documentos, y solo cuando se pida.
+Este PRD está propuesto. La secuencia de implementación, los hitos y el registro de lo cerrado están en `CobraVoz_IMPLEMENTATION_PLAN_Sucursales_v1.0.md`. El código va en la rama `feat/sucursales`, cuando se pida, y no en la rama de estos documentos.
 
 No se empieza hasta que la fase 1 tenga comercio activo en la sesión. Una cuenta de un solo negocio es suficiente para probar esta fase.
 
 `CobraVoz_PRD_v1.0.md` sigue congelado. Este documento no reabre cuentas receptoras, roles ni equipos.
+
+**Ajuste 2026-12-02.** La sucursal inicial se llama «Principal» y no se muestra mientras sea la única. El cambio de negocio y el de sucursal son dos controles. «Agregar sucursal» vive en Configuración para poder crear la segunda cuando todavía no hay selector.

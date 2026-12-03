@@ -17,6 +17,7 @@
 | `DESIGN.md` | Tokens, tipografía, layouts y componentes, sin crear pantallas adicionales |
 | `IMPLEMENTATION_PLAN.md` | Secuencia de implementación del MVP; no redefine las reglas anteriores |
 | `CobraVoz_IMPLEMENTATION_PLAN_MultiNegocio_v1.0.md` | Secuencia de la fase de varios negocios. No altera este roadmap |
+| `CobraVoz_IMPLEMENTATION_PLAN_Sucursales_v1.0.md` | Secuencia de la fase de sucursales. No altera este roadmap |
 
 **Incluido:** registro de comercios con correo y contraseña (sin verificación de correo), una cuenta receptora Pey compartida vía `PEY_BANK_ACCOUNT_ID`, voz con entrada manual, importe confirmado, QR Pey real, webhook, conciliación, ventas y preferencias de audio. Desde el 2026-11-18 también está incluida la notificación CoDi al celular, como alternativa al QR, y el enlace de pago. En el MVP los tres mueven $0.01. El 2026-11-19 el enlace de $0.01 llegó a la app Banamex en iPhone y el banco rechazó el pago; la notificación directa sí liquidó. El contrato vive en `adapters/pey/README.md`. **Excluido:** inventario, catálogo de productos, carrito, NFC, varias cuentas receptoras, pagos manualmente acreditados, POS completo, exportación, panel admin, pagos offline, tiempo real vía sockets, reconocimiento de voz continuo, verificación de correo y recuperación de contraseña. El aviso CoDi no es un anuncio al comerciante con la PWA cerrada: eso sigue excluido.
 
