@@ -19,10 +19,12 @@ export function MovementStatusFilter({
   status,
   period = "todos",
   cut = "actual",
+  scope,
 }: {
   status: ChargeStatus | null;
   period?: MovementPeriod;
   cut?: MonthCut;
+  scope?: "sucursal" | "negocio";
 }) {
   return (
     <nav aria-label="Estado" className="flex flex-wrap gap-2">
@@ -32,7 +34,7 @@ export function MovementStatusFilter({
         return (
           <Link
             key={option ?? "todos"}
-            href={salesListPath({ status: option, period, cut })}
+            href={salesListPath({ status: option, period, cut, scope })}
             aria-current={selected ? "page" : undefined}
             className={cn(
               "inline-flex h-11 items-center rounded-md border px-3 text-sm font-semibold",

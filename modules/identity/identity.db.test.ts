@@ -6,11 +6,23 @@ import {
   insertAuthUser,
   insertMerchant,
   withRollback,
+  type Tx,
 } from "@/adapters/db/testing";
+import { ensurePrincipalBranch } from "@/modules/branches/service";
 import {
   activateMerchantForUser,
   findMerchantIdForUser,
 } from "./merchant-access";
+
+async function member(
+  tx: Tx,
+  userId: string,
+  merchantId: string,
+  extra: Record<string, unknown> = {},
+) {
+  const branchId = await ensurePrincipalBranch(tx as never, merchantId);
+  return { userId, merchantId, branchId, ...extra };
+}
 
 const { db, close } = createTestDb();
 afterAll(close);
@@ -20,11 +32,9 @@ describe("findMerchantIdForUser", () => {
     withRollback(db, async (tx) => {
       const merchant = await insertMerchant(tx);
       const userId = await insertAuthUser(tx);
-      await tx.insert(merchantUsers).values({
-        userId,
-        merchantId: merchant.id,
-        isActive: true,
-      });
+      await tx.insert(merchantUsers).values(
+        await member(tx, userId, merchant.id, { isActive: true }),
+      );
 
       expect(await findMerchantIdForUser(tx as never, userId)).toBe(
         merchant.id,
@@ -52,8 +62,8 @@ describe("findMerchantIdForUser", () => {
       const userA = await insertAuthUser(tx);
       const userB = await insertAuthUser(tx);
       await tx.insert(merchantUsers).values([
-        { userId: userA, merchantId: merchantA.id, isActive: true },
-        { userId: userB, merchantId: merchantB.id, isActive: true },
+        await member(tx, userA, merchantA.id, { isActive: true }),
+        await member(tx, userB, merchantB.id, { isActive: true }),
       ]);
 
       expect(await findMerchantIdForUser(tx as never, userA)).toBe(
@@ -70,18 +80,14 @@ describe("findMerchantIdForUser", () => {
       const older = await insertMerchant(tx);
       const current = await insertMerchant(tx);
       await tx.insert(merchantUsers).values([
-        {
-          userId,
-          merchantId: older.id,
+        await member(tx, userId, older.id, {
           isActive: false,
           createdAt: new Date("2020-01-01T00:00:00.000Z"),
-        },
-        {
-          userId,
-          merchantId: current.id,
+        }),
+        await member(tx, userId, current.id, {
           isActive: true,
           createdAt: new Date("2024-01-01T00:00:00.000Z"),
-        },
+        }),
       ]);
 
       expect(await findMerchantIdForUser(tx as never, userId)).toBe(current.id);
@@ -93,18 +99,14 @@ describe("findMerchantIdForUser", () => {
       const older = await insertMerchant(tx);
       const newer = await insertMerchant(tx);
       await tx.insert(merchantUsers).values([
-        {
-          userId,
-          merchantId: newer.id,
+        await member(tx, userId, newer.id, {
           isActive: false,
           createdAt: new Date("2024-06-01T00:00:00.000Z"),
-        },
-        {
-          userId,
-          merchantId: older.id,
+        }),
+        await member(tx, userId, older.id, {
           isActive: false,
           createdAt: new Date("2020-01-01T00:00:00.000Z"),
-        },
+        }),
       ]);
 
       expect(await findMerchantIdForUser(tx as never, userId)).toBe(older.id);
@@ -123,8 +125,8 @@ describe("findMerchantIdForUser", () => {
       const own = await insertMerchant(tx);
       const other = await insertMerchant(tx);
       await tx.insert(merchantUsers).values([
-        { userId: owner, merchantId: own.id, isActive: true },
-        { userId: stranger, merchantId: other.id, isActive: true },
+        await member(tx, owner, own.id, { isActive: true }),
+        await member(tx, stranger, other.id, { isActive: true }),
       ]);
 
       expect(await activateMerchantForUser(tx as never, owner, other.id)).toBe(

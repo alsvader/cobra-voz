@@ -23,12 +23,14 @@ export function MovementPeriodFilter({
   cut,
   timeZone,
   now,
+  scope,
 }: {
   status: ChargeStatus | null;
   period: MovementPeriod;
   cut: MonthCut;
   timeZone: string;
   now: Date;
+  scope?: "sucursal" | "negocio";
 }) {
   const cuts = monthCutChoices(timeZone, now);
   return (
@@ -39,7 +41,7 @@ export function MovementPeriodFilter({
           return (
             <Link
               key={option}
-              href={salesListPath({ status, period: option })}
+              href={salesListPath({ status, period: option, scope })}
               aria-current={selected ? "page" : undefined}
               className={cn(
                 chip,
@@ -60,7 +62,12 @@ export function MovementPeriodFilter({
             return (
               <Link
                 key={option.cut}
-                href={salesListPath({ status, period: "mes", cut: option.cut })}
+                href={salesListPath({
+                  status,
+                  period: "mes",
+                  cut: option.cut,
+                  scope,
+                })}
                 aria-current={selected ? "page" : undefined}
                 className={cn(
                   chip,

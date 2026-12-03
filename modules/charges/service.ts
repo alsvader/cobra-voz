@@ -16,6 +16,7 @@ import type {
   CreateQrOutcome,
   PeyAdapter,
 } from "@/adapters/pey/types";
+import { branchForMerchant } from "@/modules/branches/service";
 import { businessDayRange } from "@/modules/sales/business-day";
 import { normalizeConcept } from "./concept";
 import { paymentLinkReturnUrls } from "./return-urls";
@@ -344,6 +345,7 @@ export async function createCharge(
   deps: ChargesDeps,
   merchantId: string,
   input: ChargeRequest,
+  branchId?: string,
 ): Promise<CreateChargeResult> {
   const { db, pey } = deps;
   const now = (deps.now ?? (() => new Date()))();
@@ -365,6 +367,11 @@ export async function createCharge(
     .where(eq(merchants.id, merchantId))
     .limit(1);
   if (!merchant) return { ok: false, error: "merchant_not_found" };
+  const resolvedBranchId = await branchForMerchant(
+    db,
+    merchantId,
+    branchId ?? "",
+  );
 
   if (requestedNumRef !== null) {
     const prior = await loadCharge(
@@ -381,6 +388,7 @@ export async function createCharge(
     .insert(charges)
     .values({
       merchantId,
+      branchId: resolvedBranchId,
       amountCents: input.amountCents,
       idempotencyKey: input.idempotencyKey,
       collectionMethod: method,

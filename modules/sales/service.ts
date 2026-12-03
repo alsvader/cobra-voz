@@ -103,6 +103,7 @@ async function expireDue(db: Database, merchantId: string, now: Date) {
 export async function getDailySummary(
   deps: SalesDeps,
   merchantId: string,
+  branchId?: string,
 ): Promise<DailySummary> {
   const now = (deps.now ?? (() => new Date()))();
   const zone = await timeZoneOf(deps.db, merchantId);
@@ -127,6 +128,7 @@ export async function getDailySummary(
     .where(
       and(
         eq(charges.merchantId, merchantId),
+        branchId ? eq(charges.branchId, branchId) : undefined,
         eq(payments.reconciliationStatus, "reconciled"),
         gte(payments.paidAt, day.start),
         lt(payments.paidAt, day.end),
@@ -168,6 +170,7 @@ export async function listMovements(
     period?: MovementPeriod;
     cut?: MonthCut;
     page?: number;
+    branchId?: string;
   } = {},
 ): Promise<ListMovementsResult> {
   const now = (deps.now ?? (() => new Date()))();
@@ -191,6 +194,7 @@ export async function listMovements(
     sql`coalesce(${reconciled.paidAt}, ${charges.createdAt})`;
   const filters = and(
     eq(charges.merchantId, merchantId),
+    options.branchId ? eq(charges.branchId, options.branchId) : undefined,
     options.status ? eq(charges.status, options.status) : undefined,
     range
       ? sql`${sortAt()} >= ${range.start.toISOString()}::timestamptz and ${sortAt()} < ${range.end.toISOString()}::timestamptz`
@@ -278,8 +282,12 @@ export async function listMovements(
 export async function listRecentMovements(
   deps: SalesDeps,
   merchantId: string,
+  branchId?: string,
 ): Promise<MovementPage> {
-  const page = await listMovements(deps, merchantId, { limit: RECENT_LIMIT });
+  const page = await listMovements(deps, merchantId, {
+    limit: RECENT_LIMIT,
+    branchId,
+  });
   if (!page.ok) return { movements: [], nextCursor: null };
   return { movements: page.movements, nextCursor: page.nextCursor };
 }

@@ -285,6 +285,7 @@ type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type CounterRow = {
   id: string;
   merchantId: string;
+  branchId: string;
   numRef: number;
   bankAccountId: string;
 };
@@ -297,6 +298,7 @@ async function findReadyCounter(
     .select({
       id: counterQrs.id,
       merchantId: counterQrs.merchantId,
+      branchId: counterQrs.branchId,
       numRef: counterQrs.numRef,
       bankAccountId: merchants.peyBankAccountId,
     })
@@ -370,6 +372,7 @@ async function settleCounterQr(
     .insert(charges)
     .values({
       merchantId: counter.merchantId,
+      branchId: counter.branchId,
       amountCents: notice.amountCents,
       status: "created",
       idempotencyKey,

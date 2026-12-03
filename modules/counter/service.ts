@@ -4,6 +4,7 @@ import type { Database } from "@/adapters/db/create-db";
 import { charges, counterQrs, merchants, payments } from "@/adapters/db/schema";
 import { isSimulatedQr, type MockPeyAdapter } from "@/adapters/pey/mock";
 import type { PeyAdapter } from "@/adapters/pey/types";
+import { branchForMerchant } from "@/modules/branches/service";
 import { chargeReference } from "@/modules/charges/reference";
 import { recordPeyPayment } from "@/modules/payments/service";
 import { formatOccurred } from "@/modules/sales/presentation";
@@ -36,8 +37,14 @@ type Deps = { db: Database; pey: Pick<PeyAdapter, "createCounterQr"> };
 export async function ensureCounterQr(
   deps: Deps,
   merchantId: string,
+  branchId?: string,
 ): Promise<CounterQrView> {
-  const existing = await readCounterQr(deps.db, merchantId);
+  const resolvedBranchId = await branchForMerchant(
+    deps.db,
+    merchantId,
+    branchId ?? "",
+  );
+  const existing = await readCounterQr(deps.db, resolvedBranchId);
   if (existing) return existing;
 
   const [merchant] = await deps.db
@@ -51,15 +58,18 @@ export async function ensureCounterQr(
     .insert(counterQrs)
     .values({
       merchantId,
+      branchId: resolvedBranchId,
       status: "pending",
       numRef: COUNTER_QR_NUM_REF,
       concept: COUNTER_QR_CONCEPT,
     })
-    .onConflictDoNothing({ target: counterQrs.merchantId })
+    .onConflictDoNothing({ target: counterQrs.branchId })
     .returning({ id: counterQrs.id });
 
   if (!inserted) {
-    return (await readCounterQr(deps.db, merchantId)) ?? { status: "pending" };
+    return (
+      (await readCounterQr(deps.db, resolvedBranchId)) ?? { status: "pending" }
+    );
   }
 
   let outcome;
@@ -118,10 +128,16 @@ export type SimulatedCounterPayment =
 export async function simulateCounterPayment(
   deps: { db: Database; pey: PeyAdapter },
   merchantId: string,
+  branchId?: string,
 ): Promise<SimulatedCounterPayment> {
   if (deps.pey.kind !== "mock") return { status: "unavailable" };
   const mock = deps.pey as MockPeyAdapter;
 
+  const resolvedBranchId = await branchForMerchant(
+    deps.db,
+    merchantId,
+    branchId ?? "",
+  );
   const [row] = await deps.db
     .select({
       peyQrId: counterQrs.peyQrId,
@@ -134,7 +150,7 @@ export async function simulateCounterPayment(
     .innerJoin(merchants, eq(merchants.id, counterQrs.merchantId))
     .where(
       and(
-        eq(counterQrs.merchantId, merchantId),
+        eq(counterQrs.branchId, resolvedBranchId),
         eq(counterQrs.status, "ready"),
       ),
     )
@@ -206,6 +222,7 @@ export async function listCounterPayments(
   db: Database,
   merchantId: string,
   limit = COUNTER_RECENT_LIMIT,
+  branchId?: string,
 ): Promise<CounterPaymentDto[]> {
   const [merchant] = await db
     .select({ timezone: merchants.timezone })
@@ -223,6 +240,7 @@ export async function listCounterPayments(
     .where(
       and(
         eq(charges.merchantId, merchantId),
+        branchId ? eq(charges.branchId, branchId) : undefined,
         eq(charges.collectionMethod, "counter"),
         eq(charges.status, "paid"),
         eq(payments.reconciliationStatus, "reconciled"),
@@ -251,7 +269,7 @@ function presentCounterPayment(
 
 async function readCounterQr(
   db: Database,
-  merchantId: string,
+  branchId: string,
 ): Promise<CounterQrView | null> {
   const [row] = await db
     .select({
@@ -259,7 +277,7 @@ async function readCounterQr(
       qrPayload: counterQrs.qrPayload,
     })
     .from(counterQrs)
-    .where(eq(counterQrs.merchantId, merchantId))
+    .where(eq(counterQrs.branchId, branchId))
     .limit(1);
   if (!row) return null;
   if (row.status === "ready" && row.qrPayload) {

@@ -2,6 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { ensurePrincipalBranch } from "@/modules/branches/service";
 import {
   charges,
   merchantUsers,
@@ -337,10 +338,13 @@ describe("merchants y usuarios", () => {
   it("un usuario solo puede vincularse si existe en auth.users", () =>
     withRollback(db, async (tx) => {
       const merchant = await insertMerchant(tx);
+      const branchId = await ensurePrincipalBranch(tx as never, merchant.id);
       const error = await pgErrorFrom(tx, (sp) =>
-        sp
-          .insert(merchantUsers)
-          .values({ userId: randomUUID(), merchantId: merchant.id }),
+        sp.insert(merchantUsers).values({
+          userId: randomUUID(),
+          merchantId: merchant.id,
+          branchId,
+        }),
       );
       expect(error.code).toBe(FK_VIOLATION);
     }));
@@ -350,10 +354,13 @@ describe("merchants y usuarios", () => {
       const userId = await insertAuthUser(tx);
       const first = await insertMerchant(tx);
       const second = await insertMerchant(tx);
+      const firstBranch = await ensurePrincipalBranch(tx as never, first.id);
+      const secondBranch = await ensurePrincipalBranch(tx as never, second.id);
       await tx.insert(merchantUsers).values({
         userId,
         merchantId: first.id,
         isActive: true,
+        branchId: firstBranch,
       });
 
       const twoActive = await pgErrorFrom(tx, (sp) =>
@@ -361,6 +368,7 @@ describe("merchants y usuarios", () => {
           userId,
           merchantId: second.id,
           isActive: true,
+          branchId: secondBranch,
         }),
       );
       expect(twoActive).toMatchObject({
@@ -373,6 +381,7 @@ describe("merchants y usuarios", () => {
           userId,
           merchantId: first.id,
           isActive: false,
+          branchId: firstBranch,
         }),
       );
       expect(repeated).toMatchObject({
@@ -398,6 +407,7 @@ describe("merchants y usuarios", () => {
 describe("seguridad de acceso por la API de Supabase", () => {
   const TABLES = [
     "merchants",
+    "branches",
     "merchant_users",
     "merchant_preferences",
     "charges",

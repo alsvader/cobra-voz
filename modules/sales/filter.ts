@@ -97,11 +97,19 @@ export function monthCutChoices(
   });
 }
 
+export type SalesScope = "sucursal" | "negocio";
+
+/** Sin parámetro, o con un valor desconocido, el historial es el de la sucursal. */
+export function parseSalesScope(raw: string | null | undefined): SalesScope {
+  return raw === "negocio" ? "negocio" : "sucursal";
+}
+
 export type SalesListQuery = {
   status?: ChargeStatus | null;
   period?: MovementPeriod;
   cut?: MonthCut;
   page?: number;
+  scope?: SalesScope;
 };
 
 function salesQuery(query: SalesListQuery): string {
@@ -113,6 +121,7 @@ function salesQuery(query: SalesListQuery): string {
     params.set("corte", query.cut);
   }
   if (query.page && query.page > 1) params.set("pagina", String(query.page));
+  if (query.scope === "negocio") params.set("alcance", "negocio");
   return params.toString();
 }
 

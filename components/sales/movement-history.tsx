@@ -10,6 +10,7 @@ import {
   salesListPath,
   type MonthCut,
   type MovementPeriod,
+  type SalesScope,
 } from "@/modules/sales/filter";
 import type { MovementDto } from "@/modules/sales/types";
 
@@ -22,6 +23,7 @@ export type MovementHistoryProps = {
   status?: ChargeStatus | null;
   period?: MovementPeriod;
   cut?: MonthCut;
+  scope?: SalesScope;
   page?: number;
   pageSize?: number;
   total?: number;
@@ -93,6 +95,7 @@ export function MovementHistory({
   status = null,
   period = "todos",
   cut = "actual",
+  scope,
   page = 1,
   pageSize = 10,
   total = initial.length,
@@ -117,7 +120,7 @@ export function MovementHistory({
 
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const showPager = variant === "history" && total > pageSize;
-  const query = { status, period, cut };
+  const query = { status, period, cut, scope };
 
   return (
     <div className="flex flex-col gap-3">

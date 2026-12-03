@@ -1,6 +1,8 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
+  foreignKey,
   index,
   pgTable,
   text,
@@ -28,8 +30,35 @@ export const merchants = pgTable("merchants", {
 }).enableRLS();
 
 /**
+ * Local de un comercio. «Principal» es la sucursal inicial y no se muestra
+ * mientras sea la única.
+ */
+export const branches = pgTable(
+  "branches",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    merchantId: uuid("merchant_id")
+      .notNull()
+      .references(() => merchants.id, { onDelete: "restrict" }),
+    name: text("name").notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    unique("branches_id_merchant_id_key").on(table.id, table.merchantId),
+    uniqueIndex("branches_merchant_name_key").on(
+      table.merchantId,
+      sql`lower(btrim(${table.name}))`,
+    ),
+    check(
+      "branches_name_length",
+      sql`char_length(btrim(${table.name})) between 2 and 80`,
+    ),
+  ],
+).enableRLS();
+
+/**
  * Vincula `auth.users` con uno o más comercios. Solo una fila por usuario
- * tiene `is_active`. El alta del primero vive en `/registro`.
+ * tiene `is_active`. `branch_id` es la sucursal activa en ese comercio.
  */
 export const merchantUsers = pgTable(
   "merchant_users",
@@ -43,6 +72,8 @@ export const merchantUsers = pgTable(
       .references(() => merchants.id, { onDelete: "restrict" }),
     /** Comercio que la sesión opera. Como mucho uno por usuario. */
     isActive: boolean("is_active").notNull().default(false),
+    /** Sucursal activa de este usuario en este comercio. */
+    branchId: uuid("branch_id").notNull(),
     ...timestamps,
   },
   (table) => [
@@ -54,6 +85,11 @@ export const merchantUsers = pgTable(
     uniqueIndex("merchant_users_one_active_per_user")
       .on(table.userId)
       .where(sql`${table.isActive} = true`),
+    foreignKey({
+      columns: [table.branchId, table.merchantId],
+      foreignColumns: [branches.id, branches.merchantId],
+      name: "merchant_users_branch_merchant_fkey",
+    }).onDelete("restrict"),
   ],
 ).enableRLS();
 

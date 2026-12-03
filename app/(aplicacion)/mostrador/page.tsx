@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getDb } from "@/adapters/db/client";
 import { PeyNotConfiguredError, getPeyAdapter } from "@/adapters/pey";
+import { BranchNameControl } from "@/components/merchant/branch-name-control";
+import { MerchantNameControl } from "@/components/merchant/merchant-name-control";
 import { CounterScreen } from "@/components/counter/counter-screen";
 import { RefreshOnShow } from "@/components/sales/refresh-on-show";
 import { AppShell } from "@/components/ui/app-shell";
@@ -14,7 +16,12 @@ import {
   ensureCounterQr,
   listCounterPayments,
 } from "@/modules/counter/service";
+import {
+  findActiveBranchForUser,
+  listBranchesForMerchant,
+} from "@/modules/branches/service";
 import { requireMerchantContext } from "@/modules/identity/guards";
+import { listMerchantsForUser } from "@/modules/identity/merchant-access";
 import { getMerchantProfile } from "@/modules/merchant/service";
 
 export const metadata: Metadata = {
@@ -31,13 +38,22 @@ export default function MostradorPage() {
 }
 
 async function MostradorContent() {
-  const { merchantId } = await requireMerchantContext();
+  const { merchantId, userId } = await requireMerchantContext();
   const db = getDb();
   const profile = await getMerchantProfile(db, merchantId);
+  const activeBranch = await findActiveBranchForUser(db, userId, merchantId);
+  const [memberships, branchList] = await Promise.all([
+    listMerchantsForUser(db, userId),
+    listBranchesForMerchant(db, merchantId, activeBranch.id),
+  ]);
 
   let qr;
   try {
-    qr = await ensureCounterQr({ db, pey: getPeyAdapter() }, merchantId);
+    qr = await ensureCounterQr(
+      { db, pey: getPeyAdapter() },
+      merchantId,
+      activeBranch.id,
+    );
   } catch (error) {
     qr =
       error instanceof PeyNotConfiguredError
@@ -46,7 +62,9 @@ async function MostradorContent() {
   }
 
   const payments =
-    qr?.status === "ready" ? await listCounterPayments(db, merchantId) : [];
+    qr?.status === "ready"
+      ? await listCounterPayments(db, merchantId, undefined, activeBranch.id)
+      : [];
 
   return (
     <AppShell
@@ -61,6 +79,18 @@ async function MostradorContent() {
       }
     >
       <RefreshOnShow />
+      <div className="pt-4">
+        <MerchantNameControl
+          name={profile?.name ?? "Tu comercio"}
+          merchantCount={memberships.length}
+          desde={ROUTES.counter}
+        />
+        <BranchNameControl
+          name={activeBranch.name}
+          branchCount={branchList.length}
+          desde={ROUTES.counter}
+        />
+      </div>
       {qr?.status === "ready" ? (
         <CounterScreen
           merchantName={profile?.name ?? "Tu comercio"}

@@ -34,6 +34,9 @@ describe("isPrivatePath", () => {
     expect(isPrivatePath("/negocios")).toBe(true);
     expect(isPrivatePath("/negocios/nuevo")).toBe(true);
     expect(isPrivatePath("/negocios-falsos")).toBe(false);
+    expect(isPrivatePath("/sucursales")).toBe(true);
+    expect(isPrivatePath("/sucursales/nuevo")).toBe(true);
+    expect(isPrivatePath("/sucursales-falsas")).toBe(false);
   });
 
   it("deja públicas la landing y el acceso", () => {

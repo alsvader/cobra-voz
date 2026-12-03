@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
   check,
+  foreignKey,
   index,
   integer,
   pgTable,
@@ -19,7 +20,7 @@ import {
   paymentIncidentType,
   paymentReconciliationStatus,
 } from "./enums";
-import { merchants } from "./merchants";
+import { branches, merchants } from "./merchants";
 
 /**
  * Intención de cobro. Se persiste ANTES de llamar a Pey (Architecture §7).
@@ -32,6 +33,7 @@ export const charges = pgTable(
     merchantId: uuid("merchant_id")
       .notNull()
       .references(() => merchants.id, { onDelete: "restrict" }),
+    branchId: uuid("branch_id").notNull(),
     amountCents: integer("amount_cents").notNull(),
     currency: text("currency").notNull().default("MXN"),
     status: chargeStatus("status").notNull().default("created"),
@@ -88,6 +90,11 @@ export const charges = pgTable(
       table.merchantId,
       table.idempotencyKey,
     ),
+    foreignKey({
+      columns: [table.branchId, table.merchantId],
+      foreignColumns: [branches.id, branches.merchantId],
+      name: "charges_branch_merchant_fkey",
+    }).onDelete("restrict"),
     index("charges_merchant_created_idx").on(table.merchantId, table.createdAt),
     index("charges_merchant_status_idx").on(table.merchantId, table.status),
     index("charges_expires_at_idx").on(table.expiresAt),
@@ -236,7 +243,7 @@ export const paymentLinks = pgTable(
 ).enableRLS();
 
 /**
- * QR CoDi fijo del mostrador. Uno por comercio. `ready` guarda el `qrString`
+ * QR CoDi fijo del mostrador. Uno por sucursal. `ready` guarda el `qrString`
  * que devolvió Pey. `pending` y `uncertain` no tienen código: no se vuelve a
  * pedir otro, porque un timeout puede haberlo creado.
  */
@@ -246,8 +253,8 @@ export const counterQrs = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     merchantId: uuid("merchant_id")
       .notNull()
-      .unique("counter_qrs_merchant_id_key")
       .references(() => merchants.id, { onDelete: "restrict" }),
+    branchId: uuid("branch_id").notNull().unique("counter_qrs_branch_id_key"),
     /** `pending` mientras se llama a Pey. `ready` o `uncertain` después. */
     status: text("status").notNull(),
     peyQrId: text("pey_qr_id").unique("counter_qrs_pey_qr_id_key"),
@@ -258,6 +265,11 @@ export const counterQrs = pgTable(
     ...timestamps,
   },
   (table) => [
+    foreignKey({
+      columns: [table.branchId, table.merchantId],
+      foreignColumns: [branches.id, branches.merchantId],
+      name: "counter_qrs_branch_merchant_fkey",
+    }).onDelete("restrict"),
     check(
       "counter_qrs_status",
       sql`${table.status} in ('pending', 'ready', 'uncertain')`,

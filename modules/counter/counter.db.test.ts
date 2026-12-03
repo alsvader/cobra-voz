@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { eq, inArray } from "drizzle-orm";
 import {
+  branches,
   charges,
   counterQrs,
   merchants,
@@ -96,6 +97,7 @@ afterEach(async () => {
   await db
     .delete(counterQrs)
     .where(inArray(counterQrs.merchantId, merchantIds));
+  await db.delete(branches).where(inArray(branches.merchantId, merchantIds));
   await db.delete(merchants).where(inArray(merchants.id, merchantIds));
   merchantIds.length = 0;
 });

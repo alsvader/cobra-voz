@@ -7,6 +7,7 @@ import {
   withRollback,
 } from "@/adapters/db/testing";
 import { merchants, merchantUsers } from "@/adapters/db/schema";
+import { ensurePrincipalBranch } from "@/modules/branches/service";
 import { getMerchantProfile, updateMerchantName } from "./service";
 
 const { db, close } = createTestDb();
@@ -109,8 +110,18 @@ describe("updateMerchantName", () => {
       const merchant = await insertMerchant(tx, "Kiosko norte");
       const sibling = await insertMerchant(tx, "Kiosko sur");
       await tx.insert(merchantUsers).values([
-        { userId, merchantId: merchant.id, isActive: true },
-        { userId, merchantId: sibling.id, isActive: false },
+        {
+          userId,
+          merchantId: merchant.id,
+          isActive: true,
+          branchId: await ensurePrincipalBranch(tx as never, merchant.id),
+        },
+        {
+          userId,
+          merchantId: sibling.id,
+          isActive: false,
+          branchId: await ensurePrincipalBranch(tx as never, sibling.id),
+        },
       ]);
 
       expect(
@@ -133,8 +144,18 @@ describe("updateMerchantName", () => {
       const merchant = await insertMerchant(tx, "La esquina");
       const foreign = await insertMerchant(tx, "La esquina");
       await tx.insert(merchantUsers).values([
-        { userId, merchantId: merchant.id, isActive: true },
-        { userId: otherUser, merchantId: foreign.id, isActive: true },
+        {
+          userId,
+          merchantId: merchant.id,
+          isActive: true,
+          branchId: await ensurePrincipalBranch(tx as never, merchant.id),
+        },
+        {
+          userId: otherUser,
+          merchantId: foreign.id,
+          isActive: true,
+          branchId: await ensurePrincipalBranch(tx as never, foreign.id),
+        },
       ]);
 
       const result = await updateMerchantName(

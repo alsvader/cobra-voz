@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { assertLocalDatabase } from "../../scripts/db/local-guard";
 import { createDb, type Database } from "./create-db";
+import { ensurePrincipalBranch } from "@/modules/branches/service";
 import { codiQrs, charges, merchants, payments } from "./schema";
 
 export type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -94,6 +95,7 @@ export async function insertMerchant(tx: Tx, name = "Comercio de prueba") {
       peyBankAccountId: `acct-${randomUUID()}`,
     })
     .returning();
+  await ensurePrincipalBranch(tx as never, merchant.id);
   return merchant;
 }
 
@@ -102,10 +104,13 @@ export async function insertCharge(
   merchantId: string,
   overrides: Partial<typeof charges.$inferInsert> = {},
 ) {
+  const branchId =
+    overrides.branchId ?? (await ensurePrincipalBranch(tx as never, merchantId));
   const [charge] = await tx
     .insert(charges)
     .values({
       merchantId,
+      branchId,
       amountCents: 15000,
       idempotencyKey: randomUUID(),
       ...overrides,

@@ -14,7 +14,7 @@ import { requireMerchantContext } from "@/modules/identity/guards";
 import { listMerchantsForUser } from "@/modules/identity/merchant-access";
 import { getMerchantProfile } from "@/modules/merchant/service";
 import { getPreferences } from "@/modules/preferences/service";
-import { newBusinessPath, ROUTES } from "@/lib/routes";
+import { newBranchPath, newBusinessPath, ROUTES } from "@/lib/routes";
 import { logoutAction } from "./actions";
 
 export const metadata: Metadata = {
@@ -85,6 +85,12 @@ async function SettingsContent() {
           className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-teal-700 underline-offset-4 hover:underline"
         >
           Agregar negocio
+        </Link>
+        <Link
+          href={newBranchPath(ROUTES.settings)}
+          className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-teal-700 underline-offset-4 hover:underline"
+        >
+          Agregar sucursal
         </Link>
       </section>
 

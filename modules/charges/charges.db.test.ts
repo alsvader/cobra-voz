@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { eq, inArray } from "drizzle-orm";
 import {
+  branches,
   charges,
   codiNotifications,
   codiQrs,
@@ -17,6 +18,7 @@ import {
   createMockPeyAdapter,
 } from "@/adapters/pey/mock";
 import type { CreateQrOutcome, PeyAdapter } from "@/adapters/pey/types";
+import { ensurePrincipalBranch } from "@/modules/branches/service";
 import { businessDayRange } from "@/modules/sales/business-day";
 import {
   STALE_CREATED_MS,
@@ -158,6 +160,7 @@ afterEach(async () => {
     }
     await db.delete(charges).where(inArray(charges.id, chargeIds));
   }
+  await db.delete(branches).where(inArray(branches.merchantId, merchantIds));
   await db.delete(merchants).where(inArray(merchants.id, merchantIds));
   merchantIds.length = 0;
 });
@@ -758,6 +761,7 @@ describe("getCharge — alcance por comercio y cobros sin resolver", () => {
       .insert(charges)
       .values({
         merchantId: merchant.id,
+        branchId: await ensurePrincipalBranch(db, merchant.id),
         amountCents: 15000,
         idempotencyKey: newKey(),
       })
@@ -774,6 +778,7 @@ describe("getCharge — alcance por comercio y cobros sin resolver", () => {
       .insert(charges)
       .values({
         merchantId: merchant.id,
+        branchId: await ensurePrincipalBranch(db, merchant.id),
         amountCents: 15000,
         idempotencyKey: newKey(),
       })
@@ -801,7 +806,8 @@ describe("getCharge — alcance por comercio y cobros sin resolver", () => {
     const idempotencyKey = newKey();
     const [row] = await db
       .insert(charges)
-      .values({ merchantId: merchant.id, amountCents: 15000, idempotencyKey })
+      .values({ merchantId: merchant.id,
+        branchId: await ensurePrincipalBranch(db, merchant.id), amountCents: 15000, idempotencyKey })
       .returning();
     const later = new Date(row.createdAt.getTime() + STALE_CREATED_MS + 1000);
     const pey = createMockPeyAdapter();
@@ -943,6 +949,7 @@ describe("vencimiento por tiempo (lo decide el servidor al leer)", () => {
       .insert(charges)
       .values({
         merchantId: merchant.id,
+        branchId: await ensurePrincipalBranch(db, merchant.id),
         amountCents: 1301,
         idempotencyKey: newKey(),
         status: "qr_uncertain",
@@ -1075,6 +1082,7 @@ describe("closeCharge — cierre LOCAL", () => {
       .insert(charges)
       .values({
         merchantId: merchant.id,
+        branchId: await ensurePrincipalBranch(db, merchant.id),
         amountCents: 100,
         idempotencyKey: newKey(),
       })
@@ -1083,6 +1091,7 @@ describe("closeCharge — cierre LOCAL", () => {
       .insert(charges)
       .values({
         merchantId: merchant.id,
+        branchId: await ensurePrincipalBranch(db, merchant.id),
         amountCents: 1301,
         idempotencyKey: newKey(),
         status: "qr_uncertain",

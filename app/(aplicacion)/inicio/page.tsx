@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { Keyboard, QrCode, Settings } from "lucide-react";
 import { getDb } from "@/adapters/db/client";
+import { BranchNameControl } from "@/components/merchant/branch-name-control";
+import { BranchScopeLink } from "@/components/merchant/branch-scope-link";
 import { MerchantNameControl } from "@/components/merchant/merchant-name-control";
 import { AppShell } from "@/components/ui/app-shell";
 import { buttonVariants } from "@/components/ui/button";
@@ -20,10 +22,15 @@ import {
   hasPendingCharge,
   unconfirmedChargeWindow,
 } from "@/modules/charges/service";
+import {
+  findActiveBranchForUser,
+  listBranchesForMerchant,
+} from "@/modules/branches/service";
 import { requireMerchantContext } from "@/modules/identity/guards";
 import { listMerchantsForUser } from "@/modules/identity/merchant-access";
 import { getDailySummary, listRecentMovements } from "@/modules/sales/service";
 import { ROUTES } from "@/lib/routes";
+import { parseSalesScope } from "@/modules/sales/filter";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -31,25 +38,37 @@ export const metadata: Metadata = {
   description: "Cobra con la voz y consulta tus ventas.",
 };
 
-export default function InicioPage() {
+type Search = Promise<{ alcance?: string }>;
+
+export default function InicioPage({ searchParams }: { searchParams: Search }) {
   return (
     <AppShell bottomNav={<AppNav current="inicio" />}>
       {/* El contenido depende de la sesión: se resuelve en la petición, tras Suspense. */}
       <Suspense fallback={<HomeSkeleton />}>
-        <HomeContent />
+        <HomeContent searchParams={searchParams} />
       </Suspense>
     </AppShell>
   );
 }
 
-async function HomeContent() {
+async function HomeContent({ searchParams }: { searchParams: Search }) {
+  const params = await searchParams;
   const { merchantId, userId } = await requireMerchantContext();
   const db = getDb();
+  const activeBranch = await findActiveBranchForUser(db, userId, merchantId);
+  const branchList = await listBranchesForMerchant(
+    db,
+    merchantId,
+    activeBranch.id,
+  );
+  const scope =
+    branchList.length < 2 ? "sucursal" : parseSalesScope(params.alcance);
+  const branchFilter = scope === "negocio" ? undefined : activeBranch.id;
   const [memberships, pending, summary, recent] = await Promise.all([
     listMerchantsForUser(db, userId),
     hasPendingCharge({ db }, merchantId),
-    getDailySummary({ db }, merchantId),
-    listRecentMovements({ db }, merchantId),
+    getDailySummary({ db }, merchantId, branchFilter),
+    listRecentMovements({ db }, merchantId, branchFilter),
   ]);
   const active = memberships.find((merchant) => merchant.id === merchantId);
   const unconfirmed = await unconfirmedChargeWindow({ db }, merchantId);
@@ -62,6 +81,11 @@ async function HomeContent() {
           <MerchantNameControl
             name={active?.name ?? "Tu comercio"}
             merchantCount={memberships.length}
+            desde={ROUTES.app}
+          />
+          <BranchNameControl
+            name={activeBranch.name}
+            branchCount={branchList.length}
             desde={ROUTES.app}
           />
         </div>
@@ -111,6 +135,11 @@ async function HomeContent() {
           variant="compact"
           totalCents={summary.totalCents}
           count={summary.count}
+        />
+        <BranchScopeLink
+          branchCount={branchList.length}
+          scope={scope}
+          surface="inicio"
         />
         {unconfirmed.today ? <UnconfirmedChargesNotice /> : null}
         {!unconfirmed.today && unconfirmed.older ? (

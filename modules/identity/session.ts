@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { cache } from "react";
 import { getDb } from "@/adapters/db/client";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { findActiveBranchForUser } from "@/modules/branches/service";
 import { findMerchantIdForUser } from "./merchant-access";
 import type { MerchantContextResult } from "./types";
 
@@ -25,10 +26,12 @@ export const resolveMerchantContext = cache(
       return { status: "unauthenticated" };
     }
 
-    const merchantId = await findMerchantIdForUser(getDb(), data.user.id);
+    const db = getDb();
+    const merchantId = await findMerchantIdForUser(db, data.user.id);
     if (!merchantId) {
       return { status: "no_merchant" };
     }
+    const branch = await findActiveBranchForUser(db, data.user.id, merchantId);
 
     return {
       status: "ok",
@@ -36,6 +39,7 @@ export const resolveMerchantContext = cache(
         userId: data.user.id,
         email: data.user.email ?? null,
         merchantId,
+        branchId: branch.id,
       },
     };
   },

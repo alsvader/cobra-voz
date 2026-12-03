@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { eq, inArray } from "drizzle-orm";
 import {
+  branches,
   charges,
   codiNotifications,
   codiQrs,
@@ -11,6 +12,7 @@ import {
   payments,
 } from "@/adapters/db/schema";
 import { createTestDb } from "@/adapters/db/testing";
+import { ensurePrincipalBranch } from "@/modules/branches/service";
 import { getDailySummary, getMovementDetail, listMovements } from "./service";
 
 const { db, close } = createTestDb();
@@ -49,10 +51,12 @@ async function addCharge(
   const amountCents = options.amountCents ?? 15050;
   const createdAt = options.createdAt ?? NOON;
   const method = options.method ?? "qr";
+  const branchId = await ensurePrincipalBranch(db, merchantId);
   const [charge] = await db
     .insert(charges)
     .values({
       merchantId,
+      branchId,
       amountCents,
       idempotencyKey: randomUUID(),
       status: "waiting_payment",
@@ -77,13 +81,14 @@ async function addCharge(
             .insert(counterQrs)
             .values({
               merchantId,
+              branchId,
               status: "ready",
               peyQrId: `counter-${randomUUID()}`,
               numRef: 0,
               qrPayload: `COBRAVOZ-MOCK|counter|${merchantId}|${charge.id}`,
               concept: "Transferencia",
             })
-            .onConflictDoNothing({ target: counterQrs.merchantId })
+            .onConflictDoNothing({ target: counterQrs.branchId })
             .returning()
             .then(async (rows) => {
               if (rows[0]) return rows[0];
@@ -224,6 +229,7 @@ afterEach(async () => {
   await db
     .delete(counterQrs)
     .where(inArray(counterQrs.merchantId, merchantIds));
+  await db.delete(branches).where(inArray(branches.merchantId, merchantIds));
   await db.delete(merchants).where(inArray(merchants.id, merchantIds));
   merchantIds.length = 0;
 });

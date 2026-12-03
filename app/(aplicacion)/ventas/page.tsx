@@ -7,16 +7,23 @@ import { MovementHistory } from "@/components/sales/movement-history";
 import { MovementPeriodFilter } from "@/components/sales/movement-period-filter";
 import { MovementStatusFilter } from "@/components/sales/movement-status-filter";
 import { RefreshOnShow } from "@/components/sales/refresh-on-show";
+import { BranchNameControl } from "@/components/merchant/branch-name-control";
+import { BranchScopeLink } from "@/components/merchant/branch-scope-link";
 import { MerchantNameControl } from "@/components/merchant/merchant-name-control";
 import { AppShell } from "@/components/ui/app-shell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireMerchantContext } from "@/modules/identity/guards";
 import { listMerchantsForUser } from "@/modules/identity/merchant-access";
 import {
+  findActiveBranchForUser,
+  listBranchesForMerchant,
+} from "@/modules/branches/service";
+import {
   parseMonthCut,
   parseMovementPeriod,
   parseMovementStatus,
   parseSalesPage,
+  parseSalesScope,
 } from "@/modules/sales/filter";
 import {
   getDailySummary,
@@ -36,6 +43,7 @@ type Search = Promise<{
   periodo?: string;
   corte?: string;
   pagina?: string;
+  alcance?: string;
 }>;
 
 export default function VentasPage({ searchParams }: { searchParams: Search }) {
@@ -57,10 +65,20 @@ async function SalesContent({ searchParams }: { searchParams: Search }) {
   const requestedPage = parseSalesPage(params.pagina);
   const db = getDb();
   const now = new Date();
+  const activeBranch = await findActiveBranchForUser(db, userId, merchantId);
+  const branchList = await listBranchesForMerchant(
+    db,
+    merchantId,
+    activeBranch.id,
+  );
+  const scope =
+    branchList.length < 2 ? "sucursal" : parseSalesScope(params.alcance);
+  const branchFilter = scope === "negocio" ? undefined : activeBranch.id;
   const [memberships, summary, page, timeZone] = await Promise.all([
     listMerchantsForUser(db, userId),
-    getDailySummary({ db, now: () => now }, merchantId),
+    getDailySummary({ db, now: () => now }, merchantId, branchFilter),
     listMovements({ db, now: () => now }, merchantId, {
+      branchId: branchFilter,
       status,
       period,
       cut,
@@ -89,6 +107,11 @@ async function SalesContent({ searchParams }: { searchParams: Search }) {
           merchantCount={memberships.length}
           desde={ROUTES.sales}
         />
+        <BranchNameControl
+          name={activeBranch.name}
+          branchCount={branchList.length}
+          desde={ROUTES.sales}
+        />
         <h1 className="text-xl font-bold text-foreground">Ventas</h1>
       </div>
       <DailySummary
@@ -98,20 +121,35 @@ async function SalesContent({ searchParams }: { searchParams: Search }) {
       />
       <section aria-label="Movimientos" className="flex flex-col gap-3">
         <h2 className="text-base font-semibold text-foreground">Movimientos</h2>
+        <BranchScopeLink
+          branchCount={branchList.length}
+          scope={scope}
+          surface="ventas"
+          status={status}
+          period={period}
+          cut={cut}
+        />
         <MovementPeriodFilter
           status={status}
           period={period}
           cut={cut}
           timeZone={timeZone}
           now={now}
+          scope={scope}
         />
-        <MovementStatusFilter status={status} period={period} cut={cut} />
+        <MovementStatusFilter
+          status={status}
+          period={period}
+          cut={cut}
+          scope={scope}
+        />
         <MovementHistory
           variant="history"
           from="ventas"
           status={status}
           period={period}
           cut={cut}
+          scope={scope}
           initial={history.movements}
           page={history.page}
           pageSize={history.pageSize}

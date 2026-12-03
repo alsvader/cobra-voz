@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { eq, inArray } from "drizzle-orm";
 import {
+  branches,
   charges,
   codiNotifications,
   codiQrs,
@@ -13,6 +14,7 @@ import {
   payments,
 } from "@/adapters/db/schema";
 import { createTestDb } from "@/adapters/db/testing";
+import { ensurePrincipalBranch } from "@/modules/branches/service";
 import { createMockPeyAdapter } from "@/adapters/pey/mock";
 import { closeCharge, createCharge } from "@/modules/charges/service";
 import { recordPeyPayment } from "./service";
@@ -146,6 +148,7 @@ afterEach(async () => {
   await db
     .delete(counterQrs)
     .where(inArray(counterQrs.merchantId, merchantIds));
+  await db.delete(branches).where(inArray(branches.merchantId, merchantIds));
   await db.delete(merchants).where(inArray(merchants.id, merchantIds));
   merchantIds.length = 0;
 });
@@ -357,6 +360,7 @@ describe("recordPeyPayment", () => {
       .insert(counterQrs)
       .values({
         merchantId: merchant.id,
+        branchId: await ensurePrincipalBranch(db, merchant.id),
         status: "ready",
         peyQrId: `counter-${randomUUID()}`,
         numRef: 0,
@@ -412,6 +416,7 @@ describe("recordPeyPayment", () => {
       .insert(counterQrs)
       .values({
         merchantId: merchant.id,
+        branchId: await ensurePrincipalBranch(db, merchant.id),
         status: "ready",
         peyQrId: `counter-${randomUUID()}`,
         numRef: 0,

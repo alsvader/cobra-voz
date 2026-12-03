@@ -15,6 +15,7 @@ import {
   merchants,
   merchantUsers,
 } from "../../adapters/db/schema";
+import { ensurePrincipalBranch } from "../../modules/branches/service";
 import { ensureAuthUser, readAuthAdminConfig } from "./auth-admin";
 import { assertLocalDatabase } from "./local-guard";
 
@@ -77,12 +78,14 @@ async function main() {
         .values({ merchantId: DEMO_MERCHANT_ID })
         .onConflictDoNothing();
 
+      const branchId = await ensurePrincipalBranch(tx as never, DEMO_MERCHANT_ID);
       await tx
         .insert(merchantUsers)
         .values({
           userId: user.id,
           merchantId: DEMO_MERCHANT_ID,
           isActive: true,
+          branchId,
         })
         .onConflictDoNothing({
           target: [merchantUsers.userId, merchantUsers.merchantId],

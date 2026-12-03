@@ -5,6 +5,7 @@ import {
   merchants,
   merchantUsers,
 } from "@/adapters/db/schema";
+import { ensurePrincipalBranch } from "@/modules/branches/service";
 import { merchantNameSchema } from "@/modules/merchant/name";
 import { merchantNameTaken } from "@/modules/merchant/service";
 import { z } from "zod";
@@ -162,10 +163,12 @@ export async function insertNewMerchant(
       throw new Error("No se pudo crear el comercio.");
     }
     await tx.insert(merchantPreferences).values({ merchantId: merchant.id });
+    const branchId = await ensurePrincipalBranch(tx as never, merchant.id);
     await tx.insert(merchantUsers).values({
       userId: input.userId,
       merchantId: merchant.id,
       isActive: true,
+      branchId,
     });
     return { merchantId: merchant.id };
   });
@@ -209,6 +212,7 @@ export async function insertAdditionalMerchant(
       throw new Error("No se pudo crear el comercio.");
     }
     await tx.insert(merchantPreferences).values({ merchantId: merchant.id });
+    const branchId = await ensurePrincipalBranch(tx as never, merchant.id);
     await tx
       .update(merchantUsers)
       .set({ isActive: false, updatedAt: new Date() })
@@ -217,6 +221,7 @@ export async function insertAdditionalMerchant(
       userId: input.userId,
       merchantId: merchant.id,
       isActive: true,
+      branchId,
     });
     return { ok: true, merchantId: merchant.id };
   });

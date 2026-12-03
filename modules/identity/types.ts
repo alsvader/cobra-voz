@@ -3,6 +3,8 @@ export type MerchantContext = {
   userId: string;
   email: string | null;
   merchantId: string;
+  /** Sucursal activa del comercio. El cliente no la elige. */
+  branchId: string;
 };
 
 export type MerchantContextResult =

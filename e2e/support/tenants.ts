@@ -18,6 +18,7 @@ import {
   paymentLinks,
   payments,
 } from "../../adapters/db/schema";
+import { ensurePrincipalBranch } from "../../modules/branches/service";
 import { assertLocalDatabase } from "../../scripts/db/local-guard";
 import {
   createAuthUser,
@@ -76,10 +77,12 @@ export async function createTenant(
         receivingAccountLabel: `Cuenta ${suffix}`,
       })
       .returning({ id: merchants.id });
+    const branchId = await ensurePrincipalBranch(db, merchant.id);
     await db.insert(merchantUsers).values({
       userId: user.id,
       merchantId: merchant.id,
       isActive: true,
+      branchId,
     });
     await db.insert(merchantPreferences).values({ merchantId: merchant.id });
 
@@ -254,10 +257,12 @@ export async function insertCreatedCharge(
 ): Promise<string> {
   const { db, close } = connect();
   try {
+    const branchId = await ensurePrincipalBranch(db, merchantId);
     const [row] = await db
       .insert(charges)
       .values({
         merchantId,
+        branchId,
         amountCents: 9900,
         idempotencyKey: randomUUID(),
         ...(options.createdAt ? { createdAt: options.createdAt } : {}),
