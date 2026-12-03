@@ -21,3 +21,7 @@ Work items, modules y el resto de recursos de un proyecto van en CobraVoz (`COBR
 ## Triage de bugs
 
 Las viñetas de `docs/bugs.md` se trian y se crean en el módulo Bugs de Plane con la skill `.cursor/skills/bug-triage/SKILL.md`. Léela cuando pidan importar ese archivo, hacer triage o crear esos work items. No la ejecutes en otras tareas.
+
+## Entrega de un work item
+
+Al tomar, planear o implementar un work item de Plane, o al cerrar su revisión, lee `.cursor/skills/workitem-delivery/SKILL.md`. Las tareas del plan se crean como hijas después de aprobarlo, terminan en In QA y pasan a Done solo cuando la revisión se acepta. No la uses para importar `docs/bugs.md`.
