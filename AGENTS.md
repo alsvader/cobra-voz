@@ -17,3 +17,7 @@ El proyecto de Engram de este repo es `cobra-voz` (`.engram/config.json`). Busca
 ## Plane
 
 Work items, modules y el resto de recursos de un proyecto van en CobraVoz (`COBRAVOZ`, `0f890072-b066-4102-b12a-8ab0ebf6acdc`) del workspace `villadev`. La regla completa está en `.cursor/rules/plane-cobravoz.mdc`.
+
+## Triage de bugs
+
+Las viñetas de `docs/bugs.md` se trian y se crean en el módulo Bugs de Plane con la skill `.cursor/skills/bug-triage/SKILL.md`. Léela cuando pidan importar ese archivo, hacer triage o crear esos work items. No la ejecutes en otras tareas.
