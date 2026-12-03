@@ -15,9 +15,12 @@ import {
 } from "@/adapters/db/testing";
 import {
   activateBranchForUser,
+  ensurePrincipalBranch,
   findActiveBranchForUser,
   insertAdditionalBranch,
   PRINCIPAL_BRANCH_NAME,
+  renameBranch,
+  setBranchEnabled,
 } from "./service";
 
 const { db, close } = createTestDb();
@@ -161,5 +164,140 @@ describe("insertAdditionalBranch", () => {
           name: " principal ",
         }),
       ).toEqual({ ok: false, error: "name_taken" });
+    }));
+});
+
+describe("renameBranch", () => {
+  it("renombra la inicial sin crear otra Principal", () =>
+    withRollback(db, async (tx) => {
+      const merchant = await insertMerchant(tx);
+      const [principal] = await tx
+        .select()
+        .from(branches)
+        .where(eq(branches.merchantId, merchant.id));
+
+      expect(
+        await renameBranch(tx as never, merchant.id, principal.id, " Centro "),
+      ).toEqual({ ok: true, name: "Centro" });
+      expect(await ensurePrincipalBranch(tx as never, merchant.id)).toBe(
+        principal.id,
+      );
+
+      const rows = await tx
+        .select()
+        .from(branches)
+        .where(eq(branches.merchantId, merchant.id));
+      expect(rows).toHaveLength(1);
+      expect(rows[0]?.name).toBe("Centro");
+      expect(rows[0]?.isInitial).toBe(true);
+    }));
+
+  it("rechaza un nombre repetido en el mismo comercio", () =>
+    withRollback(db, async (tx) => {
+      const merchant = await insertMerchant(tx);
+      const userId = await insertAuthUser(tx);
+      const created = await insertAdditionalBranch(tx as never, {
+        userId,
+        merchantId: merchant.id,
+        name: "Norte",
+      });
+      if (!created.ok) throw new Error("alta");
+      const [principal] = await tx
+        .select()
+        .from(branches)
+        .where(eq(branches.merchantId, merchant.id));
+
+      expect(
+        await renameBranch(tx as never, merchant.id, principal.id, " norte "),
+      ).toEqual({ ok: false, error: "name_taken" });
+    }));
+});
+
+describe("setBranchEnabled", () => {
+  it("no deshabilita la única sucursal y conserva el cobro", () =>
+    withRollback(db, async (tx) => {
+      const merchant = await insertMerchant(tx);
+      const userId = await insertAuthUser(tx);
+      const [principal] = await tx
+        .select()
+        .from(branches)
+        .where(eq(branches.merchantId, merchant.id));
+      await tx.insert(merchantUsers).values({
+        userId,
+        merchantId: merchant.id,
+        isActive: true,
+        branchId: principal.id,
+      });
+      const charge = await insertCharge(tx, merchant.id);
+
+      expect(
+        await setBranchEnabled(tx as never, {
+          userId,
+          merchantId: merchant.id,
+          branchId: principal.id,
+          enabled: false,
+        }),
+      ).toEqual({ ok: false, error: "last_enabled" });
+
+      const [stored] = await tx
+        .select({ disabledAt: branches.disabledAt })
+        .from(branches)
+        .where(eq(branches.id, principal.id));
+      expect(stored?.disabledAt).toBeNull();
+      const [still] = await tx
+        .select({ id: charges.id })
+        .from(charges)
+        .where(eq(charges.id, charge.id));
+      expect(still?.id).toBe(charge.id);
+    }));
+
+  it("al deshabilitar la activa pasa a la más antigua que queda, y habilitar no la vuelve a elegir", () =>
+    withRollback(db, async (tx) => {
+      const merchant = await insertMerchant(tx);
+      const userId = await insertAuthUser(tx);
+      const [principal] = await tx
+        .select()
+        .from(branches)
+        .where(eq(branches.merchantId, merchant.id));
+      await tx.insert(merchantUsers).values({
+        userId,
+        merchantId: merchant.id,
+        isActive: true,
+        branchId: principal.id,
+      });
+      const created = await insertAdditionalBranch(tx as never, {
+        userId,
+        merchantId: merchant.id,
+        name: "Norte",
+      });
+      if (!created.ok) throw new Error("alta");
+      await tx
+        .update(merchantUsers)
+        .set({ branchId: created.branchId })
+        .where(eq(merchantUsers.userId, userId));
+
+      expect(
+        await setBranchEnabled(tx as never, {
+          userId,
+          merchantId: merchant.id,
+          branchId: created.branchId,
+          enabled: false,
+        }),
+      ).toEqual({ ok: true, switched: true });
+      expect(
+        await findActiveBranchForUser(tx as never, userId, merchant.id),
+      ).toEqual({ id: principal.id, name: PRINCIPAL_BRANCH_NAME });
+
+      expect(
+        await setBranchEnabled(tx as never, {
+          userId,
+          merchantId: merchant.id,
+          branchId: created.branchId,
+          enabled: true,
+        }),
+      ).toEqual({ ok: true, switched: false });
+      expect(
+        (await findActiveBranchForUser(tx as never, userId, merchant.id)).id,
+      ).toBe(principal.id);
     }));
 });

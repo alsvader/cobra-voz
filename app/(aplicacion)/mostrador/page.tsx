@@ -43,8 +43,10 @@ async function MostradorContent() {
   const profile = await getMerchantProfile(db, merchantId);
   const activeBranch = await findActiveBranchForUser(db, userId, merchantId);
   const [memberships, branchList] = await Promise.all([
-    listMerchantsForUser(db, userId),
-    listBranchesForMerchant(db, merchantId, activeBranch.id),
+    listMerchantsForUser(db, userId, { includeDisabled: true }),
+    listBranchesForMerchant(db, merchantId, activeBranch.id, {
+      includeDisabled: true,
+    }),
   ]);
 
   let qr;

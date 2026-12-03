@@ -48,7 +48,7 @@ async function SettingsContent() {
   const [profile, preferences, memberships] = await Promise.all([
     getMerchantProfile(db, merchantId),
     getPreferences(db, merchantId),
-    listMerchantsForUser(db, userId),
+    listMerchantsForUser(db, userId, { includeDisabled: true }),
   ]);
 
   return (

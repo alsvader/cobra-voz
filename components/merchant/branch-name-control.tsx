@@ -2,8 +2,8 @@ import Link from "next/link";
 import { branchesPath } from "@/lib/routes";
 
 /**
- * Sucursal activa. Con una sola no se muestra: el encabezado sigue siendo
- * solo el nombre del negocio.
+ * Sucursal activa. Con una sola en total no se muestra. Si hay otra,
+ * aunque esté deshabilitada, el nombre abre la lista para volver a habilitarla.
  */
 export function BranchNameControl({
   name,
@@ -11,6 +11,7 @@ export function BranchNameControl({
   desde,
 }: {
   name: string;
+  /** Habilitadas y deshabilitadas. */
   branchCount: number;
   desde: string;
 }) {

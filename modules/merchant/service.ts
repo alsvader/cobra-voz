@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { Database } from "@/adapters/db/create-db";
 import { merchants, merchantUsers } from "@/adapters/db/schema";
 import { merchantNameSchema, sameMerchantName } from "./name";
@@ -82,4 +82,31 @@ export async function updateMerchantName(
 
   if (!row) return { ok: false, error: "not_found" };
   return { ok: true, profile: row };
+}
+
+/** Renombra un comercio de la cuenta. Un id ajeno no cambia nada. */
+export async function renameMerchantForMember(
+  db: Database,
+  userId: string,
+  merchantId: string,
+  name: string,
+): Promise<
+  | { ok: true; name: string }
+  | { ok: false; error: "invalid_name" | "name_taken" | "not_found" }
+> {
+  const [member] = await db
+    .select({ id: merchantUsers.id })
+    .from(merchantUsers)
+    .where(
+      and(
+        eq(merchantUsers.userId, userId),
+        eq(merchantUsers.merchantId, merchantId),
+      ),
+    )
+    .limit(1);
+  if (!member) return { ok: false, error: "not_found" };
+
+  const result = await updateMerchantName(db, merchantId, name, userId);
+  if (!result.ok) return result;
+  return { ok: true, name: result.profile.name };
 }

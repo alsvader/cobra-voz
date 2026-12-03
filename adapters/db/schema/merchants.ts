@@ -11,7 +11,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { authUsers } from "drizzle-orm/supabase";
-import { timestamps } from "./columns";
+import { timestamps, timestamptz } from "./columns";
 
 /**
  * Comercio del piloto. Solo guarda datos públicos no sensibles: las
@@ -26,6 +26,8 @@ export const merchants = pgTable("merchants", {
   peyBankAccountId: text("pey_bank_account_id").notNull(),
   /** Etiqueta no sensible para A02, p. ej. «Cuenta terminación 1234». */
   receivingAccountLabel: text("receiving_account_label"),
+  /** Vacío mientras el comercio se puede usar. Los cobros históricos se quedan. */
+  disabledAt: timestamptz("disabled_at"),
   ...timestamps,
 }).enableRLS();
 
@@ -41,6 +43,10 @@ export const branches = pgTable(
       .notNull()
       .references(() => merchants.id, { onDelete: "restrict" }),
     name: text("name").notNull(),
+    /** La sucursal con la que nació el comercio. No depende del texto del nombre. */
+    isInitial: boolean("is_initial").notNull().default(false),
+    /** Vacío mientras la sucursal se puede usar. Los cobros históricos se quedan. */
+    disabledAt: timestamptz("disabled_at"),
     ...timestamps,
   },
   (table) => [
@@ -49,6 +55,9 @@ export const branches = pgTable(
       table.merchantId,
       sql`lower(btrim(${table.name}))`,
     ),
+    uniqueIndex("branches_one_initial_per_merchant")
+      .on(table.merchantId)
+      .where(sql`${table.isInitial} = true`),
     check(
       "branches_name_length",
       sql`char_length(btrim(${table.name})) between 2 and 80`,

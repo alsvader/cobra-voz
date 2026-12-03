@@ -10,7 +10,11 @@ import {
   sanitizeNextPath,
 } from "@/lib/routes";
 import { resolveMerchantContext } from "@/modules/identity/session";
-import { activateMerchantForUser } from "@/modules/identity/merchant-access";
+import {
+  activateMerchantForUser,
+  setMerchantEnabledForUser,
+} from "@/modules/identity/merchant-access";
+import { renameMerchantForMember } from "@/modules/merchant/service";
 import {
   insertAdditionalMerchant,
   type AdditionalMerchantError,
@@ -82,4 +86,23 @@ export async function createMerchantAction(formData: FormData) {
 
   if (failure) retryNewBusiness({ desde, name, error: failure });
   redirect(ROUTES.app);
+}
+
+export async function renameMerchantAction(formData: FormData) {
+  const context = await requireUser();
+  return renameMerchantForMember(
+    getDb(),
+    context.userId,
+    String(formData.get("merchantId") ?? ""),
+    String(formData.get("name") ?? ""),
+  );
+}
+
+export async function setMerchantEnabledAction(formData: FormData) {
+  const context = await requireUser();
+  return setMerchantEnabledForUser(getDb(), {
+    userId: context.userId,
+    merchantId: String(formData.get("merchantId") ?? ""),
+    enabled: formData.get("enabled") === "true",
+  });
 }

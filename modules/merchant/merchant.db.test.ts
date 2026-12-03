@@ -8,7 +8,16 @@ import {
 } from "@/adapters/db/testing";
 import { merchants, merchantUsers } from "@/adapters/db/schema";
 import { ensurePrincipalBranch } from "@/modules/branches/service";
-import { getMerchantProfile, updateMerchantName } from "./service";
+import {
+  getMerchantProfile,
+  renameMerchantForMember,
+  updateMerchantName,
+} from "./service";
+import {
+  findMerchantIdForUser,
+  listMerchantsForUser,
+  setMerchantEnabledForUser,
+} from "@/modules/identity/merchant-access";
 
 const { db, close } = createTestDb();
 afterAll(close);
@@ -165,5 +174,125 @@ describe("updateMerchantName", () => {
         userId,
       );
       expect(result.ok).toBe(true);
+    }));
+});
+
+describe("renameMerchantForMember", () => {
+  it("cambia un negocio que no está activo y deja el activo como estaba", () =>
+    withRollback(db, async (tx) => {
+      const userId = await insertAuthUser(tx);
+      const active = await insertMerchant(tx, "Activo");
+      const other = await insertMerchant(tx, "Otro");
+      await tx.insert(merchantUsers).values([
+        {
+          userId,
+          merchantId: active.id,
+          isActive: true,
+          branchId: await ensurePrincipalBranch(tx as never, active.id),
+        },
+        {
+          userId,
+          merchantId: other.id,
+          isActive: false,
+          branchId: await ensurePrincipalBranch(tx as never, other.id),
+        },
+      ]);
+
+      expect(
+        await renameMerchantForMember(tx as never, userId, other.id, " Local "),
+      ).toEqual({ ok: true, name: "Local" });
+      expect((await getMerchantProfile(tx as never, active.id))?.name).toBe(
+        "Activo",
+      );
+    }));
+
+  it("no renombra un comercio de otra cuenta", () =>
+    withRollback(db, async (tx) => {
+      const userId = await insertAuthUser(tx);
+      const foreign = await insertMerchant(tx, "Ajeno");
+
+      expect(
+        await renameMerchantForMember(tx as never, userId, foreign.id, "Nuevo"),
+      ).toEqual({ ok: false, error: "not_found" });
+      expect((await getMerchantProfile(tx as never, foreign.id))?.name).toBe(
+        "Ajeno",
+      );
+    }));
+});
+
+describe("setMerchantEnabledForUser", () => {
+  it("no deshabilita el único negocio", () =>
+    withRollback(db, async (tx) => {
+      const userId = await insertAuthUser(tx);
+      const merchant = await insertMerchant(tx, "Único");
+      await tx.insert(merchantUsers).values({
+        userId,
+        merchantId: merchant.id,
+        isActive: true,
+        branchId: await ensurePrincipalBranch(tx as never, merchant.id),
+      });
+
+      expect(
+        await setMerchantEnabledForUser(tx as never, {
+          userId,
+          merchantId: merchant.id,
+          enabled: false,
+        }),
+      ).toEqual({ ok: false, error: "last_enabled" });
+      const [stored] = await tx
+        .select({ disabledAt: merchants.disabledAt })
+        .from(merchants)
+        .where(eq(merchants.id, merchant.id));
+      expect(stored?.disabledAt).toBeNull();
+    }));
+
+  it("al deshabilitar el activo pasa al más antiguo que queda, y habilitar no lo vuelve a elegir", () =>
+    withRollback(db, async (tx) => {
+      const userId = await insertAuthUser(tx);
+      const older = await insertMerchant(tx, "Viejo");
+      const newer = await insertMerchant(tx, "Nuevo");
+      await tx.insert(merchantUsers).values([
+        {
+          userId,
+          merchantId: older.id,
+          isActive: false,
+          branchId: await ensurePrincipalBranch(tx as never, older.id),
+          createdAt: new Date("2020-01-01T00:00:00.000Z"),
+          updatedAt: new Date("2020-01-01T00:00:00.000Z"),
+        },
+        {
+          userId,
+          merchantId: newer.id,
+          isActive: true,
+          branchId: await ensurePrincipalBranch(tx as never, newer.id),
+          createdAt: new Date("2020-01-02T00:00:00.000Z"),
+          updatedAt: new Date("2020-01-02T00:00:00.000Z"),
+        },
+      ]);
+
+      expect(
+        await setMerchantEnabledForUser(tx as never, {
+          userId,
+          merchantId: newer.id,
+          enabled: false,
+        }),
+      ).toEqual({ ok: true, switched: true });
+      expect(await findMerchantIdForUser(tx as never, userId)).toBe(older.id);
+      expect(await listMerchantsForUser(tx as never, userId)).toEqual([
+        expect.objectContaining({ id: older.id, name: "Viejo" }),
+      ]);
+
+      expect(
+        await setMerchantEnabledForUser(tx as never, {
+          userId,
+          merchantId: newer.id,
+          enabled: true,
+        }),
+      ).toEqual({ ok: true, switched: false });
+      expect(await findMerchantIdForUser(tx as never, userId)).toBe(older.id);
+      const visible = await listMerchantsForUser(tx as never, userId, {
+        includeDisabled: true,
+      });
+      expect(visible.map((row) => row.id)).toEqual([older.id, newer.id]);
     }));
 });

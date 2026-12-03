@@ -70,12 +70,16 @@ async function SalesContent({ searchParams }: { searchParams: Search }) {
     db,
     merchantId,
     activeBranch.id,
+    { includeDisabled: true },
   );
+  const enabledBranchCount = branchList.filter(
+    (branch) => branch.disabledAt == null,
+  ).length;
   const scope =
-    branchList.length < 2 ? "sucursal" : parseSalesScope(params.alcance);
+    enabledBranchCount < 2 ? "sucursal" : parseSalesScope(params.alcance);
   const branchFilter = scope === "negocio" ? undefined : activeBranch.id;
   const [memberships, summary, page, timeZone] = await Promise.all([
-    listMerchantsForUser(db, userId),
+    listMerchantsForUser(db, userId, { includeDisabled: true }),
     getDailySummary({ db, now: () => now }, merchantId, branchFilter),
     listMovements({ db, now: () => now }, merchantId, {
       branchId: branchFilter,
@@ -122,7 +126,7 @@ async function SalesContent({ searchParams }: { searchParams: Search }) {
       <section aria-label="Movimientos" className="flex flex-col gap-3">
         <h2 className="text-base font-semibold text-foreground">Movimientos</h2>
         <BranchScopeLink
-          branchCount={branchList.length}
+          branchCount={enabledBranchCount}
           scope={scope}
           surface="ventas"
           status={status}

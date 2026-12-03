@@ -12,6 +12,8 @@ import {
 import {
   activateBranchForUser,
   insertAdditionalBranch,
+  renameBranch,
+  setBranchEnabled,
   type AdditionalBranchError,
 } from "@/modules/branches/service";
 import { resolveMerchantContext } from "@/modules/identity/session";
@@ -78,4 +80,24 @@ export async function createBranchAction(formData: FormData) {
   }
   if (failure) retryNewBranch({ desde, name, error: failure });
   redirect(ROUTES.app);
+}
+
+export async function renameBranchAction(formData: FormData) {
+  const context = await requireUser();
+  return renameBranch(
+    getDb(),
+    context.merchantId,
+    String(formData.get("branchId") ?? ""),
+    String(formData.get("name") ?? ""),
+  );
+}
+
+export async function setBranchEnabledAction(formData: FormData) {
+  const context = await requireUser();
+  return setBranchEnabled(getDb(), {
+    userId: context.userId,
+    merchantId: context.merchantId,
+    branchId: String(formData.get("branchId") ?? ""),
+    enabled: formData.get("enabled") === "true",
+  });
 }

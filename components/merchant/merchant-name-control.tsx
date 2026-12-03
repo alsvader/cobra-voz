@@ -2,8 +2,8 @@ import Link from "next/link";
 import { businessesPath } from "@/lib/routes";
 
 /**
- * Nombre del negocio activo. Con uno solo es texto. Con dos o más abre
- * el cambio de negocio.
+ * Nombre del negocio activo. Con uno solo es texto. Con dos o más, contando
+ * los deshabilitados, abre la lista para volver a habilitar otro.
  */
 export function MerchantNameControl({
   name,
@@ -11,6 +11,7 @@ export function MerchantNameControl({
   desde,
 }: {
   name: string;
+  /** Habilitados y deshabilitados. */
   merchantCount: number;
   desde: string;
 }) {

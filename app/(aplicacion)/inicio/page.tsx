@@ -60,12 +60,16 @@ async function HomeContent({ searchParams }: { searchParams: Search }) {
     db,
     merchantId,
     activeBranch.id,
+    { includeDisabled: true },
   );
+  const enabledBranchCount = branchList.filter(
+    (branch) => branch.disabledAt == null,
+  ).length;
   const scope =
-    branchList.length < 2 ? "sucursal" : parseSalesScope(params.alcance);
+    enabledBranchCount < 2 ? "sucursal" : parseSalesScope(params.alcance);
   const branchFilter = scope === "negocio" ? undefined : activeBranch.id;
   const [memberships, pending, summary, recent] = await Promise.all([
-    listMerchantsForUser(db, userId),
+    listMerchantsForUser(db, userId, { includeDisabled: true }),
     hasPendingCharge({ db }, merchantId),
     getDailySummary({ db }, merchantId, branchFilter),
     listRecentMovements({ db }, merchantId, branchFilter),
@@ -137,7 +141,7 @@ async function HomeContent({ searchParams }: { searchParams: Search }) {
           count={summary.count}
         />
         <BranchScopeLink
-          branchCount={branchList.length}
+          branchCount={enabledBranchCount}
           scope={scope}
           surface="inicio"
         />

@@ -2,7 +2,12 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { getDb } from "@/adapters/db/client";
-import { switchMerchantAction } from "@/app/(aplicacion)/negocios/actions";
+import {
+  renameMerchantAction,
+  setMerchantEnabledAction,
+  switchMerchantAction,
+} from "@/app/(aplicacion)/negocios/actions";
+import { ManagedEntityRow } from "@/components/merchant/managed-entity-row";
 import { AppShell } from "@/components/ui/app-shell";
 import { buttonVariants } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
@@ -10,10 +15,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { requireMerchantContext } from "@/modules/identity/guards";
 import { listMerchantsForUser } from "@/modules/identity/merchant-access";
 import { newBusinessPath, returnPath } from "@/lib/routes";
+import {
+  MERCHANT_NAME_MESSAGE,
+  MERCHANT_NAME_TAKEN_MESSAGE,
+} from "@/modules/merchant/name";
 
 export const metadata: Metadata = {
   title: "Tus negocios",
-  description: "Elige el negocio activo o agrega otro.",
+  description: "Elige, edita o deshabilita un negocio.",
 };
 
 type Search = Promise<{ desde?: string }>;
@@ -34,7 +43,9 @@ async function ListContent({ searchParams }: { searchParams: Search }) {
   const params = await searchParams;
   const desde = params.desde ?? "";
   const { userId } = await requireMerchantContext();
-  const memberships = await listMerchantsForUser(getDb(), userId);
+  const memberships = await listMerchantsForUser(getDb(), userId, {
+    includeDisabled: true,
+  });
 
   return (
     <AppShell
@@ -49,33 +60,29 @@ async function ListContent({ searchParams }: { searchParams: Search }) {
       <div className="flex flex-col gap-6 py-4">
         <ul className="flex flex-col gap-3">
           {memberships.map((merchant) => (
-            <li
+            <ManagedEntityRow
               key={merchant.id}
-              className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface p-4 shadow-card"
-            >
-              <p className="min-w-0 truncate text-base font-semibold text-foreground">
-                {merchant.name}
-              </p>
-              {merchant.isActive ? (
-                <span className="shrink-0 text-sm font-semibold text-teal-700">
-                  Activo
-                </span>
-              ) : (
-                <form action={switchMerchantAction}>
-                  <input type="hidden" name="merchantId" value={merchant.id} />
-                  <input type="hidden" name="desde" value={desde} />
-                  <button
-                    type="submit"
-                    className={buttonVariants({
-                      variant: "outline",
-                      size: "md",
-                    })}
-                  >
-                    Usar este negocio
-                  </button>
-                </form>
-              )}
-            </li>
+              id={merchant.id}
+              name={merchant.name}
+              isActive={merchant.isActive}
+              disabled={merchant.disabledAt != null}
+              idField="merchantId"
+              desde={desde}
+              activeLabel="Activo"
+              disabledLabel="Deshabilitado"
+              useLabel="Usar este negocio"
+              nameLabel="Nombre del negocio"
+              invalidNameMessage={MERCHANT_NAME_MESSAGE}
+              nameTakenMessage={MERCHANT_NAME_TAKEN_MESSAGE}
+              missingMessage="No encontramos ese negocio."
+              lastEnabledMessage="Es el único negocio que puedes usar."
+              disableTitle="Deshabilitar este negocio"
+              disableDescription="Deja de usarse para cobrar. Los cobros que ya tiene se quedan. Puedes volver a habilitarlo."
+              disableActiveDescription="Vas a pasar al negocio habilitado más antiguo."
+              switchAction={switchMerchantAction}
+              renameAction={renameMerchantAction}
+              setEnabledAction={setMerchantEnabledAction}
+            />
           ))}
         </ul>
         <Link
