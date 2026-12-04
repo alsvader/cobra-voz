@@ -104,9 +104,50 @@ describe("parsePeyPaymentNotice", () => {
     expect(parsed.notice.amountCents).toBe(1);
     expect(parsed.notice.baseCents).toBe(1);
     expect(parsed.notice.paidAt).toEqual(new Date(1796416211 * 1000));
-    expect(parsed.notice.chargeId).toBe(
-      "83fa31df-5454-4f19-87f8-dd7153c4205d",
-    );
+    expect(parsed.notice.chargeId).toBe("83fa31df-5454-4f19-87f8-dd7153c4205d");
+  });
+
+  it("normaliza el estado del enlace sin depender de mayúsculas ni espacios", () => {
+    const base = {
+      type: "payment_link.status_updated",
+      paymentLinkId: "01LINK",
+      clientReferenceId: "5f0d9f0e-8c3a-4e0e-9d7e-0c1f7c8c2a11",
+      transactions: [
+        {
+          transactionId: "01TX",
+          amount: 0.01,
+          datePaid: 1790724818,
+          amountBreakdown: { base: 0.01, tip: 0 },
+        },
+      ],
+    };
+
+    for (const status of ["PAID", "paid", "Paid", " PAID "]) {
+      const parsed = parsePeyPaymentNotice({ ...base, status });
+      expect(parsed.ok, status).toBe(true);
+      if (!parsed.ok || parsed.notice.kind !== "link") return;
+      expect(parsed.notice.settles, status).toBe(true);
+      expect(parsed.notice.amountCents, status).toBe(1);
+    }
+
+    for (const status of ["PENDING", "pending", "Processing"]) {
+      const parsed = parsePeyPaymentNotice({ ...base, status });
+      expect(parsed.ok, status).toBe(true);
+      if (!parsed.ok || parsed.notice.kind !== "link") return;
+      expect(parsed.notice.settles, status).toBe(false);
+      expect(parsed.notice.amountCents, status).toBe(0);
+    }
+  });
+
+  it("sigue rechazando un estado que Pey no documenta", () => {
+    for (const status of ["REFUNDED", "cancelled", "", 42, null]) {
+      const parsed = parsePeyPaymentNotice({
+        type: "payment_link.status_updated",
+        paymentLinkId: "01LINK",
+        status,
+      });
+      expect(parsed.ok, String(status)).toBe(false);
+    }
   });
 
   it("un enlace pagado usa la base para el cobro y el total liquidado", () => {

@@ -72,20 +72,17 @@ export type PeyPaymentNotice =
     };
 
 /**
- * Estado del enlace. Pey lo documenta en MAYÚSCULAS (`PENDING`, `PROCESSING`,
- * `PAID`, `PARTIAL`) y así llega en el webhook real. Se aceptan también en
- * minúsculas porque las pruebas locales y el simulador las usan.
+ * Estado del enlace, normalizado a minúsculas. Pey no es consistente: el
+ * ejemplo del webhook trae `PAID` y el OpenAPI del 2026-10-20 documenta
+ * `PENDING|PROCESSING|PAID|PARTIAL`, pero la página del webhook describe
+ * `paid`, `pending` y `processing`. En vez de enumerar cada forma, se recorta
+ * y se pasa a minúsculas antes de validar. Un estado nuevo sigue rechazándose.
  */
-const linkStatusSchema = z.enum([
-  "PENDING",
-  "PROCESSING",
-  "PAID",
-  "PARTIAL",
-  "pending",
-  "processing",
-  "paid",
-  "partial",
-]);
+const linkStatusSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.enum(["pending", "processing", "paid", "partial"]));
 
 const linkNoticeSchema = z.object({
   type: z.literal("payment_link.status_updated"),
@@ -136,7 +133,7 @@ function linkNoticeOf(
   data: z.infer<typeof linkNoticeSchema>,
   body: unknown,
 ): Extract<PeyPaymentNotice, { kind: "link" }> {
-  const settles = data.status.toUpperCase() === "PAID";
+  const settles = data.status === "paid";
   const transaction = settles
     ? readSettledTransaction(data.transactions?.[0])
     : null;

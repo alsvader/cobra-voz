@@ -168,6 +168,31 @@ describe("cliente Pey real", () => {
     expect(outcome.status).toBe("uncertain");
   });
 
+  it("acepta el estado pagado en minúsculas en el listado de un QR", async () => {
+    const pey = createRealPeyAdapter({
+      apiKey: "pey-live-key",
+      fetch: async () =>
+        jsonResponse({
+          items: [
+            {
+              id: "tx-paid",
+              status: "paid",
+              amount: 0.01,
+              currency: "MXN",
+              datePaid: 1790724818,
+            },
+          ],
+          nextToken: null,
+        }),
+    });
+
+    const outcome = await pey.queryCodiQrPayments("AB12CD34EF");
+    expect(outcome).toMatchObject({
+      status: "ok",
+      payments: [{ transactionId: "tx-paid", amountCents: 1 }],
+    });
+  });
+
   it("sigue nextToken y convierte el importe a centavos enteros", async () => {
     const urls: string[] = [];
     const pey = createRealPeyAdapter({
@@ -408,6 +433,29 @@ describe("cliente Pey real", () => {
       status: "created",
       transactionId: "01J5KXYZ1234567890ABCD",
       codiId: "12345678901234567890",
+    });
+  });
+
+  it("acepta el estado pagado en minúsculas al consultar la notificación", async () => {
+    const pey = createRealPeyAdapter({
+      apiKey: "pey-live-key",
+      fetch: async () =>
+        jsonResponse({
+          id: "01J5KXYZ1234567890ABCD",
+          status: "paid",
+          amount: 0.01,
+          currency: "MXN",
+          paymentMethod: "CODI",
+          payableType: "API_CODI_PN",
+          datePaid: 1790724758,
+          metadata: { externalMetadata: { chargeId: request.chargeId } },
+        }),
+    });
+
+    const outcome = await pey.queryCodiPushPayment("01J5KXYZ1234567890ABCD");
+    expect(outcome).toMatchObject({
+      status: "ok",
+      payment: { transactionId: "01J5KXYZ1234567890ABCD", amountCents: 1 },
     });
   });
 

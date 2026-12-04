@@ -512,26 +512,27 @@ function parsePaymentLinkCreated(
   };
 }
 
-const LINK_STATE: Record<
-  string,
-  "pending" | "processing" | "partial" | "paid"
-> = {
-  PENDING: "pending",
-  PROCESSING: "processing",
-  PARTIAL: "partial",
-  PAID: "paid",
-};
+/**
+ * Estado que Pey devuelve, en minúsculas. Pey no es consistente con el caso:
+ * el webhook del enlace llega con `PAID`, el OpenAPI documenta
+ * `PENDING|PROCESSING|PAID|PARTIAL` y la página del webhook dice `paid`. Se
+ * recorta y se pasa a minúsculas en un solo lugar para no repetir la
+ * comparación exacta en cada lector.
+ */
+function normalizedStatus(value: unknown): string {
+  return typeof value === "string" ? value.trim().toLowerCase() : "";
+}
+
+const LINK_STATES = ["pending", "processing", "partial", "paid"] as const;
+
+type LinkState = (typeof LINK_STATES)[number];
 
 function parsePaymentLink(json: unknown): QueryPaymentLinkOutcome | null {
   if (!json || typeof json !== "object" || Array.isArray(json)) return null;
-  const raw = (json as { status?: unknown }).status;
-  // Pey documenta `PENDING`, `PROCESSING`, `PAID` y `PARTIAL` en el OpenAPI
-  // del 2026-10-20; el simulador usa minúsculas.
-  const state =
-    typeof raw === "string" ? LINK_STATE[raw.trim().toUpperCase()] : undefined;
-  if (!state) return null;
+  const state = normalizedStatus((json as { status?: unknown }).status);
+  if (!LINK_STATES.includes(state as LinkState)) return null;
   if (state !== "paid") {
-    return { status: "ok", state, transaction: null };
+    return { status: "ok", state: state as LinkState, transaction: null };
   }
   const transactions = (json as { transactions?: unknown }).transactions;
   const transaction = Array.isArray(transactions)
@@ -683,8 +684,9 @@ function parsePushTransaction(
   if (row.payableType != null && row.payableType !== "API_CODI_PN") return null;
   if (row.paymentMethod != null && row.paymentMethod !== "CODI") return null;
   if (row.currency != null && row.currency !== "MXN") return null;
-  if (row.status === "PENDING") return "pending";
-  if (row.status !== "PAID") return null;
+  const status = normalizedStatus(row.status);
+  if (status === "pending") return "pending";
+  if (status !== "paid") return null;
   if (row.payableType !== "API_CODI_PN") return null;
 
   const listed = readPayment({ ...row, id: transactionId });
@@ -758,8 +760,9 @@ async function resolveItem(
 ): Promise<QueriedPayment | null | "unavailable"> {
   if (!item || typeof item !== "object") return "unavailable";
   const row = item as Record<string, unknown>;
-  if (row.status === "PENDING") return null;
-  if (row.status !== "PAID") return "unavailable";
+  const status = normalizedStatus(row.status);
+  if (status === "pending") return null;
+  if (status !== "paid") return "unavailable";
   if (row.currency != null && row.currency !== "MXN") return "unavailable";
   if (typeof row.id !== "string" || !row.id.trim() || row.id.length > 128) {
     return "unavailable";
@@ -786,7 +789,7 @@ async function resolveItem(
   ) {
     return "unavailable";
   }
-  if (confirmed.status !== "PAID") return null;
+  if (normalizedStatus(confirmed.status) !== "paid") return null;
   const payment = readPayment({ ...confirmed, id: row.id });
   if (payment === "bad" || !payment) return "unavailable";
   return payment;
