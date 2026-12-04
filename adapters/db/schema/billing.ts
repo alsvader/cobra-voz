@@ -234,11 +234,21 @@ export const paymentLinks = pgTable(
       .unique("payment_links_pey_payment_link_id_key"),
     /** Dirección https donde el cliente paga. */
     url: text("url").notNull(),
+    /**
+     * Referencia numérica que se envía a Pey al crear el enlace. Null en los
+     * enlaces creados antes de esta columna. `0` es un valor, no una ausencia.
+     */
+    numRef: integer("num_ref"),
     expiresAt: timestamptz("expires_at").notNull(),
     ...timestamps,
   },
   (table) => [
+    index("payment_links_num_ref_idx").on(table.numRef),
     check("payment_links_url_https", sql`${table.url} ~ '^https://'`),
+    check(
+      "payment_links_num_ref_max_7_digits",
+      sql`${table.numRef} IS NULL OR ${table.numRef} BETWEEN 0 AND 9999999`,
+    ),
   ],
 ).enableRLS();
 
