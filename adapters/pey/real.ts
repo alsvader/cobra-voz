@@ -512,19 +512,26 @@ function parsePaymentLinkCreated(
   };
 }
 
+const LINK_STATE: Record<
+  string,
+  "pending" | "processing" | "partial" | "paid"
+> = {
+  PENDING: "pending",
+  PROCESSING: "processing",
+  PARTIAL: "partial",
+  PAID: "paid",
+};
+
 function parsePaymentLink(json: unknown): QueryPaymentLinkOutcome | null {
   if (!json || typeof json !== "object" || Array.isArray(json)) return null;
-  const status = (json as { status?: unknown }).status;
-  if (
-    status !== "pending" &&
-    status !== "processing" &&
-    status !== "partial" &&
-    status !== "paid"
-  ) {
-    return null;
-  }
-  if (status !== "paid") {
-    return { status: "ok", state: status, transaction: null };
+  const raw = (json as { status?: unknown }).status;
+  // Pey documenta `PENDING`, `PROCESSING`, `PAID` y `PARTIAL` en el OpenAPI
+  // del 2026-10-20; el simulador usa minúsculas.
+  const state =
+    typeof raw === "string" ? LINK_STATE[raw.trim().toUpperCase()] : undefined;
+  if (!state) return null;
+  if (state !== "paid") {
+    return { status: "ok", state, transaction: null };
   }
   const transactions = (json as { transactions?: unknown }).transactions;
   const transaction = Array.isArray(transactions)

@@ -65,6 +65,50 @@ describe("parsePeyPaymentNotice", () => {
     expect(parsed.notice.chargeId).toBe("5f0d9f0e-8c3a-4e0e-9d7e-0c1f7c8c2a11");
   });
 
+  it("acepta el estado en MAYÚSCULAS que Pey manda de verdad", () => {
+    const parsed = parsePeyPaymentNotice({
+      apiKeyId: "01M7G23115BF34PXWVJPNJGM8F",
+      paymentLinkId: "01M91BPDEGZ5N3NFPMK6JCW3A5",
+      status: "PAID",
+      type: "payment_link.status_updated",
+      clientReferenceId: "83fa31df-5454-4f19-87f8-dd7153c4205d",
+      remainingAmount: 0,
+      transactions: [
+        {
+          transactionId: "01M91BR0BDTN0G1F2N0S8KQYBM",
+          paymentMethod: "CODI",
+          datePaid: 1796416211,
+          amount: 0.01,
+          amountBreakdown: { base: 0.01, tip: 0 },
+          applicationFee: null,
+          metadata: {
+            accountType: 40,
+            bankCode: 40012,
+            clabe: "012180015958325141",
+            description: "Pago en PuestoListoAPI",
+            externalMetadata: {
+              chargeId: "83fa31df-5454-4f19-87f8-dd7153c4205d",
+            },
+            trackingKey: "5383407686",
+          },
+        },
+      ],
+      metadata: { chargeId: "83fa31df-5454-4f19-87f8-dd7153c4205d" },
+    });
+
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok || parsed.notice.kind !== "link") return;
+    expect(parsed.notice.settles).toBe(true);
+    expect(parsed.notice.paymentLinkId).toBe("01M91BPDEGZ5N3NFPMK6JCW3A5");
+    expect(parsed.notice.transactionId).toBe("01M91BR0BDTN0G1F2N0S8KQYBM");
+    expect(parsed.notice.amountCents).toBe(1);
+    expect(parsed.notice.baseCents).toBe(1);
+    expect(parsed.notice.paidAt).toEqual(new Date(1796416211 * 1000));
+    expect(parsed.notice.chargeId).toBe(
+      "83fa31df-5454-4f19-87f8-dd7153c4205d",
+    );
+  });
+
   it("un enlace pagado usa la base para el cobro y el total liquidado", () => {
     const parsed = parsePeyPaymentNotice({
       type: "payment_link.status_updated",

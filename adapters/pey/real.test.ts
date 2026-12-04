@@ -586,7 +586,7 @@ describe("cliente Pey real", () => {
       fetch: async () =>
         jsonResponse({
           id: "01LINK",
-          status: "paid",
+          status: "PAID",
           transactions: [
             {
               transactionId: "01TX",
@@ -606,6 +606,25 @@ describe("cliente Pey real", () => {
         amountCents: 11850,
         baseCents: 10000,
       },
+    });
+  });
+
+  it("un enlace pendiente en MAYÚSCULAS no trae transacción", async () => {
+    const pey = createRealPeyAdapter({
+      apiKey: "pey-live-key",
+      fetch: async () =>
+        jsonResponse({
+          id: "01LINK",
+          status: "PENDING",
+          remainingAmount: 100,
+          transactions: [],
+        }),
+    });
+    const outcome = await pey.queryPaymentLink("01LINK");
+    expect(outcome).toEqual({
+      status: "ok",
+      state: "pending",
+      transaction: null,
     });
   });
 
