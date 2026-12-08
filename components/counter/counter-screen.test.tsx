@@ -30,6 +30,7 @@ function screenOf(allowTestPayment: boolean) {
   return render(
     <CounterScreen
       merchantName="Minino Coffee"
+      branchId="branch-test"
       payload={payload}
       simulated
       initialPayments={[]}
@@ -55,6 +56,20 @@ afterEach(() => {
 });
 
 describe("CounterScreen", () => {
+  it("deshabilita la activación de sonido después del toque", async () => {
+    const user = userEvent.setup();
+    screenOf(false);
+
+    const activate = screen.getByRole("button", { name: "Activar sonido" });
+    expect(activate).toBeEnabled();
+    await user.click(activate);
+
+    expect(
+      screen.getByRole("button", { name: "Sonido activado" }),
+    ).toBeDisabled();
+    expect(primePaymentSpeech).toHaveBeenCalledTimes(1);
+  });
+
   it("oculta el pago de prueba fuera de local", () => {
     screenOf(false);
     expect(
@@ -72,7 +87,10 @@ describe("CounterScreen", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
-        if (url.endsWith("/test-payment") && init?.method === "POST") {
+        if (
+          url === "/api/counter-qr/test-payment?branchId=branch-test" &&
+          init?.method === "POST"
+        ) {
           return Response.json({ payment: sale }, { status: 201 });
         }
         return Response.json({ payments: [sale] });
@@ -88,12 +106,17 @@ describe("CounterScreen", () => {
     expect(
       await screen.findByRole("button", { name: "Cerrar aviso" }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Sonido activado" }),
+    ).toBeDisabled();
     expect(screen.getAllByText("Pagado").length).toBeGreaterThan(1);
     expect(screen.getByRole("link", { name: /\$10\.00/ })).toHaveTextContent(
       "QR de mostrador",
     );
     expect(screen.getAllByText("$10.00")).toHaveLength(2);
-    expect(announceVerifiedPayment).toHaveBeenCalledWith(sale);
+    expect(announceVerifiedPayment).toHaveBeenCalledWith(sale, {
+      queueSpeech: true,
+    });
 
     await user.click(screen.getByRole("button", { name: "Cerrar aviso" }));
     await waitFor(() => {
@@ -112,10 +135,43 @@ describe("CounterScreen", () => {
     ).toHaveAttribute("href", "/ventas");
   });
 
+  it("anuncia dos pagos iguales en orden y no los repite si vuelven a aparecer", async () => {
+    const user = userEvent.setup();
+    const first = payment("00000000-0000-4000-8000-000000000010", 1000);
+    const second = payment("00000000-0000-4000-8000-000000000011", 1000);
+    const fetchMock = vi.fn(async () =>
+      Response.json({ payments: [second, first] }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    screenOf(true);
+
+    const simulate = screen.getByRole("button", { name: /simular un pago/i });
+    await user.click(simulate);
+    await waitFor(() =>
+      expect(announceVerifiedPayment).toHaveBeenCalledTimes(2),
+    );
+    await user.click(simulate);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/counter-qr/payments?branchId=branch-test",
+      { cache: "no-store" },
+    );
+    expect(announceVerifiedPayment).toHaveBeenNthCalledWith(1, first, {
+      queueSpeech: true,
+    });
+    expect(announceVerifiedPayment).toHaveBeenNthCalledWith(2, second, {
+      queueSpeech: true,
+    });
+    expect(announceVerifiedPayment).toHaveBeenCalledTimes(2);
+    expect(screen.getAllByRole("link", { name: /10\.00/ })).toHaveLength(2);
+  });
+
   it("no avisa los pagos que ya estaban al abrir", () => {
     render(
       <CounterScreen
         merchantName="Minino Coffee"
+        branchId="branch-test"
         payload={payload}
         simulated
         initialPayments={[
@@ -143,6 +199,7 @@ describe("CounterScreen", () => {
     render(
       <CounterScreen
         merchantName="Minino Coffee"
+        branchId="branch-test"
         payload={payload}
         simulated
         initialPayments={rows}

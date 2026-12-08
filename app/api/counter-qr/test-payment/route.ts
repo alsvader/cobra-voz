@@ -11,9 +11,17 @@ import { withMerchantApi } from "@/modules/identity/api";
  * no estuviera. El comercio sale de la sesión.
  */
 export const POST = withMerchantApi(
-  async (_request, { merchantId, branchId }) => {
+  async (request, { merchantId, branchId }) => {
     if (!isLocalCounterTestAllowed()) {
       return errorJson(404, "not_found", "No encontrado.");
+    }
+
+    if (new URL(request.url).searchParams.get("branchId") !== branchId) {
+      return errorJson(
+        409,
+        "counter_branch_changed",
+        "La sucursal activa cambió.",
+      );
     }
 
     let pey;

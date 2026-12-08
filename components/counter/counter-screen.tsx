@@ -38,6 +38,7 @@ function counterMovement(payment: CounterPaymentDto): MovementDto {
 }
 
 export type CounterScreenProps = {
+  branchId: string;
   merchantName: string;
   payload: string;
   simulated: boolean;
@@ -51,6 +52,7 @@ export type CounterScreenProps = {
  * deja en la hoja el nombre, el código y los pasos.
  */
 export function CounterScreen({
+  branchId,
   merchantName,
   payload,
   simulated,
@@ -63,27 +65,57 @@ export function CounterScreen({
   const [testError, setTestError] = useState<string | null>(null);
   const seen = useRef(new Set(initialPayments.map((payment) => payment.id)));
 
+  const announcements = useRef(Promise.resolve());
+  const audioEnabled = useRef(false);
+  const [soundActive, setSoundActive] = useState(false);
+  const mounted = useRef(true);
+  const [branchChanged, setBranchChanged] = useState(false);
+  const query = new URLSearchParams({ branchId }).toString();
+
+  function activateAudio() {
+    primePaymentSpeech();
+    audioEnabled.current = true;
+    setSoundActive(true);
+  }
+
   const syncPayments = useCallback(async () => {
     let response: Response;
     try {
-      response = await fetch("/api/counter-qr/payments", { cache: "no-store" });
+      response = await fetch(`/api/counter-qr/payments?${query}`, {
+        cache: "no-store",
+      });
     } catch {
+      return;
+    }
+    if (!mounted.current) return;
+    if (response.status === 409) {
+      setBranchChanged(true);
       return;
     }
     if (!response.ok) return;
     const body = (await response.json()) as { payments?: CounterPaymentDto[] };
+    if (!mounted.current) return;
+    setBranchChanged(false);
     const next = Array.isArray(body.payments) ? body.payments : [];
     const fresh = next.filter((payment) => !seen.current.has(payment.id));
     if (fresh.length === 0) return;
     for (const payment of fresh) seen.current.add(payment.id);
     setPayments(next);
-    for (const payment of fresh) {
+    for (const payment of fresh.reverse()) {
       showCounterPaymentToast(payment);
-      void announceVerifiedPayment(payment);
+      if (!audioEnabled.current) continue;
+      announcements.current = announcements.current
+        .then(async () => {
+          if (mounted.current) {
+            await announceVerifiedPayment(payment, { queueSpeech: true });
+          }
+        })
+        .catch(() => undefined);
     }
-  }, []);
+  }, [query]);
 
   useEffect(() => {
+    mounted.current = true;
     let stopped = false;
 
     async function tick() {
@@ -98,17 +130,18 @@ export function CounterScreen({
     document.addEventListener("visibilitychange", onShow);
     return () => {
       stopped = true;
+      mounted.current = false;
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onShow);
     };
   }, [syncPayments]);
 
   async function onTestPayment() {
-    primePaymentSpeech();
+    activateAudio();
     setTesting(true);
     setTestError(null);
     try {
-      const response = await fetch("/api/counter-qr/test-payment", {
+      const response = await fetch(`/api/counter-qr/test-payment?${query}`, {
         method: "POST",
         cache: "no-store",
       });
@@ -122,6 +155,15 @@ export function CounterScreen({
     } finally {
       setTesting(false);
     }
+  }
+
+  if (branchChanged) {
+    return (
+      <p role="alert" className="py-4 text-status-error">
+        La sucursal activa cambió. Vuelve a abrir el mostrador para ver su QR y
+        sus pagos.
+      </p>
+    );
   }
 
   return (
@@ -138,6 +180,15 @@ export function CounterScreen({
         />
       </div>
       <CounterPaySteps />
+      <Button
+        type="button"
+        variant="outline"
+        className="print:hidden"
+        disabled={soundActive}
+        onClick={activateAudio}
+      >
+        {soundActive ? "Sonido activado" : "Activar sonido"}
+      </Button>
       <Button
         type="button"
         variant="outline"

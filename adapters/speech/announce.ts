@@ -14,6 +14,7 @@ export function announcedStorageKey(chargeId: string): string {
 export type AnnounceDeps = {
   fetch?: typeof fetch;
   speak?: (phrase: string) => void;
+  queueSpeech?: boolean;
   /** Campana de la notificación. Por defecto, `public/sounds/ding.mp3`. */
   ring?: () => void;
   hidden?: boolean;
@@ -131,7 +132,9 @@ export async function announceVerifiedPayment(
   // Sin un toque previo, iPhone descarta la voz. Se dice en el siguiente.
   const ring = deps.ring ?? playPaymentBell;
   if (iosNeedsGesture() && !speechPrimed) {
-    heldAnnouncement = { id: charge.id, phrase, storage, ring };
+    if (!deps.queueSpeech) {
+      heldAnnouncement = { id: charge.id, phrase, storage, ring };
+    }
     return;
   }
 
@@ -142,7 +145,8 @@ export async function announceVerifiedPayment(
     // La campana no salió; la voz sigue.
   }
   try {
-    (deps.speak ?? speakWithDevice)(phrase);
+    if (deps.speak) deps.speak(phrase);
+    else speakWithDevice(phrase, deps.queueSpeech);
   } catch {
     // El aviso visual sigue siendo la confirmación.
   }
@@ -150,7 +154,9 @@ export async function announceVerifiedPayment(
 
 function audioContextCtor(): typeof AudioContext | null {
   if (typeof window === "undefined") return null;
-  const scoped = window as Window & { webkitAudioContext?: typeof AudioContext };
+  const scoped = window as Window & {
+    webkitAudioContext?: typeof AudioContext;
+  };
   return window.AudioContext ?? scoped.webkitAudioContext ?? null;
 }
 
@@ -268,7 +274,7 @@ function preferredFemaleVoice(
   return best;
 }
 
-function speakWithDevice(phrase: string): void {
+function speakWithDevice(phrase: string, queue = false): void {
   const synthesis = window.speechSynthesis;
   if (!synthesis) return;
 
@@ -281,7 +287,7 @@ function speakWithDevice(phrase: string): void {
     utterance.lang = voice?.lang || "es-MX";
     if (voice) utterance.voice = voice;
     // En iPhone, cancel() justo antes de speak() se lleva también la frase nueva.
-    if (!synthesis.speaking && !synthesis.pending) {
+    if (queue || (!synthesis.speaking && !synthesis.pending)) {
       synthesis.speak(utterance);
       return;
     }
@@ -290,6 +296,7 @@ function speakWithDevice(phrase: string): void {
   };
 
   if (
+    queue ||
     preferredFemaleVoice(synthesis.getVoices()) ||
     typeof synthesis.addEventListener !== "function"
   ) {

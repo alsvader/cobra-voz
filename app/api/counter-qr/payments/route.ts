@@ -1,11 +1,19 @@
 import { getDb } from "@/adapters/db/client";
-import { privateJson } from "@/lib/security/responses";
+import { errorJson, privateJson } from "@/lib/security/responses";
 import { listCounterPayments } from "@/modules/counter/service";
 import { withMerchantApi } from "@/modules/identity/api";
 
 /** Pagos recientes del QR de mostrador. La pantalla los consulta cada pocos segundos. */
 export const GET = withMerchantApi(
-  async (_request, { merchantId, branchId }) => {
+  async (request, { merchantId, branchId }) => {
+    if (new URL(request.url).searchParams.get("branchId") !== branchId) {
+      return errorJson(
+        409,
+        "counter_branch_changed",
+        "La sucursal activa cambió.",
+      );
+    }
+
     const payments = await listCounterPayments(
       getDb(),
       merchantId,

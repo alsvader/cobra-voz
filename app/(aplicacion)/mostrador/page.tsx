@@ -95,6 +95,8 @@ async function MostradorContent() {
       </div>
       {qr?.status === "ready" ? (
         <CounterScreen
+          key={activeBranch.id}
+          branchId={activeBranch.id}
           merchantName={profile?.name ?? "Tu comercio"}
           payload={qr.payload}
           simulated={qr.simulated}

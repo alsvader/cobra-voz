@@ -181,6 +181,42 @@ describe("announceVerifiedPayment", () => {
     expect(utterance.voice).toBe(voice);
   });
 
+  it("encola dos avisos de mostrador sin cancelar el audio en curso", async () => {
+    const speak = vi.fn();
+    const cancel = vi.fn();
+    vi.stubGlobal("speechSynthesis", {
+      speaking: true,
+      pending: false,
+      cancel,
+      getVoices: () => [],
+      speak,
+    });
+    vi.stubGlobal(
+      "SpeechSynthesisUtterance",
+      class {
+        lang = "";
+        constructor(public text: string) {}
+      },
+    );
+    const deps = {
+      queueSpeech: true,
+      fetch: vi.fn(async () => json({ voiceAnnouncementsEnabled: true })),
+      hidden: false,
+      reducedMotion: false,
+      ring: vi.fn(),
+      storage: storage(),
+    };
+
+    await announceVerifiedPayment(charge, deps);
+    await announceVerifiedPayment({ ...charge, id: "another-charge" }, deps);
+
+    expect(cancel).not.toHaveBeenCalled();
+    expect(speak.mock.calls.map(([utterance]) => utterance.text)).toEqual([
+      "¡Pago recibido! Ciento cincuenta pesos.",
+      "¡Pago recibido! Ciento cincuenta pesos.",
+    ]);
+  });
+
   it("elige a Paulina aunque el iPhone liste primero una voz de hombre", async () => {
     const speak = vi.fn();
     const juan = { lang: "es-MX", name: "Juan" };
