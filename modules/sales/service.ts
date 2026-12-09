@@ -2,12 +2,15 @@ import { and, desc, eq, gte, lt, lte, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Database } from "@/adapters/db/create-db";
 import {
+  branches,
   charges,
   codiNotifications,
   codiQrs,
   merchants,
   paymentLinks,
   payments,
+  saleLines,
+  saleOrders,
 } from "@/adapters/db/schema";
 import { chargeReference } from "@/modules/charges/reference";
 import { chargeIdSchema } from "@/modules/charges/schemas";
@@ -25,7 +28,12 @@ import {
   movementExplanation,
   payerNotesForDetail,
 } from "./presentation";
-import type { DailySummary, MovementDetail, MovementPage } from "./types";
+import type {
+  DailySummary,
+  MovementDetail,
+  MovementPage,
+  SaleBreakdown,
+} from "./types";
 
 const PAGE_LIMIT = 20;
 const RECENT_LIMIT = 5;
@@ -352,6 +360,47 @@ export async function getMovementDetail(
     explanation: movementExplanation(settled.charge.status),
     concept: notes.concept,
     numRef: notes.numRef,
+    sale: await saleBreakdown(deps.db, merchantId, chargeId),
+  };
+}
+
+async function saleBreakdown(
+  db: Database,
+  merchantId: string,
+  chargeId: string,
+): Promise<SaleBreakdown | null> {
+  const [order] = await db
+    .select({
+      id: saleOrders.id,
+      totalCents: saleOrders.totalCents,
+      origin: saleOrders.origin,
+      branchName: branches.name,
+    })
+    .from(saleOrders)
+    .innerJoin(branches, eq(branches.id, saleOrders.branchId))
+    .where(
+      and(
+        eq(saleOrders.chargeId, chargeId),
+        eq(saleOrders.merchantId, merchantId),
+      ),
+    )
+    .limit(1);
+  if (!order || order.origin !== "caja") return null;
+  const lines = await db
+    .select({
+      name: saleLines.nameSnapshot,
+      quantity: saleLines.quantity,
+      unitPriceCents: saleLines.unitPriceCents,
+      lineTotalCents: saleLines.lineTotalCents,
+    })
+    .from(saleLines)
+    .where(eq(saleLines.saleOrderId, order.id))
+    .orderBy(saleLines.position);
+  return {
+    originLabel: "Caja",
+    branchName: order.branchName,
+    totalCents: order.totalCents,
+    lines,
   };
 }
 

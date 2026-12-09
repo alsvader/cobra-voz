@@ -45,6 +45,20 @@ export type MovementDetail = {
    * Sin pago, solo la que escribió el comercio. `0` es un valor.
    */
   numRef: number | null;
+  /** Presente solo cuando el cobro salió de un carrito. */
+  sale: SaleBreakdown | null;
+};
+
+export type SaleBreakdown = {
+  originLabel: "Caja";
+  branchName: string;
+  totalCents: number;
+  lines: Array<{
+    name: string;
+    quantity: number;
+    unitPriceCents: number;
+    lineTotalCents: number;
+  }>;
 };
 
 export type DailySummary = {

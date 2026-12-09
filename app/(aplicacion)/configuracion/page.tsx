@@ -92,6 +92,12 @@ async function SettingsContent() {
         >
           Agregar sucursal
         </Link>
+        <Link
+          href={ROUTES.products}
+          className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-teal-700 underline-offset-4 hover:underline"
+        >
+          Productos
+        </Link>
       </section>
 
       <section

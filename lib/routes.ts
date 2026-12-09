@@ -17,6 +17,11 @@ export const ROUTES = {
   /** Sucursales del negocio activo. */
   branches: "/sucursales",
   newBranch: "/sucursales/nuevo",
+  /** Catálogo del negocio. La oferta cambia por sucursal. */
+  products: "/productos",
+  newProduct: "/productos/nuevo",
+  /** Venta con carrito en la sucursal activa. */
+  caja: "/caja",
   /** El cliente llega aquí después de pagar un enlace. No marca el cobro. */
   paymentLinkPaid: "/enlace/pago-completado",
   /** El cliente llega aquí si cancela o regresa del enlace. */
@@ -50,6 +55,8 @@ export const PRIVATE_PATH_PREFIXES: readonly string[] = [
   ROUTES.counter,
   ROUTES.businesses,
   ROUTES.branches,
+  ROUTES.products,
+  ROUTES.caja,
 ];
 
 const SALE_DETAIL = /^\/ventas\/[^/]+$/;
@@ -87,6 +94,10 @@ export function newBranchPath(desde?: string | null): string {
   const safe = sanitizeNextPath(desde);
   if (!safe) return ROUTES.newBranch;
   return `${ROUTES.newBranch}?desde=${encodeURIComponent(safe)}`;
+}
+
+export function productPath(productId: string): string {
+  return `${ROUTES.products}/${productId}`;
 }
 
 export function newBusinessPath(desde?: string | null): string {

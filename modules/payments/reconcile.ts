@@ -497,5 +497,8 @@ export async function reconcilePending(
     else result.unchanged += 1;
   }
 
+  const { reviewDueReservations } = await import("@/modules/register/review");
+  await reviewDueReservations(deps);
+
   return result;
 }
