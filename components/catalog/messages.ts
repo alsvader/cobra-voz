@@ -1,0 +1,33 @@
+import {
+  PRODUCT_CATEGORY_MESSAGE,
+  PRODUCT_NAME_MESSAGE,
+  PRODUCT_NAME_TAKEN_MESSAGE,
+  PRODUCT_PRICE_MESSAGE,
+  STOCK_REASON_MESSAGE,
+} from "@/modules/catalog/service";
+
+export const CATALOG_ERRORS: Record<string, string> = {
+  invalid_name: PRODUCT_NAME_MESSAGE,
+  invalid_category: PRODUCT_CATEGORY_MESSAGE,
+  invalid_description: "La descripción puede tener hasta 280 caracteres.",
+  invalid_price: PRODUCT_PRICE_MESSAGE,
+  name_taken: PRODUCT_NAME_TAKEN_MESSAGE,
+  not_found: "No encontramos ese producto.",
+  branch_not_found: "Esa sucursal no es de este negocio.",
+  offer_missing: "Este producto no está asignado a esa sucursal.",
+  offer_in_use:
+    "Esta sucursal ya tiene ajustes o unidades apartadas. Márcalo agotado en lugar de quitarlo.",
+  stock_not_tracked: "Activa el conteo antes de ajustar la cantidad.",
+  stock_remaining: "Deja la cantidad en cero antes de dejar de contar.",
+  invalid_adjustment: STOCK_REASON_MESSAGE,
+  insufficient_stock: "La cantidad no puede quedar por debajo de lo apartado.",
+  photo_rejected: "Usa una imagen JPG, PNG o WebP de hasta 1.5 MB.",
+  photo_unavailable:
+    "No pudimos guardar la foto. El producto sí quedó registrado.",
+  unavailable: "No pudimos guardar el cambio. Inténtalo de nuevo.",
+};
+
+export function catalogErrorMessage(code: string | undefined): string | null {
+  if (!code) return null;
+  return CATALOG_ERRORS[code] ?? null;
+}

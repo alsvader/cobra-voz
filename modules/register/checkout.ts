@@ -1,0 +1,366 @@
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import type { Database } from "@/adapters/db/create-db";
+import {
+  branchOffers,
+  branches,
+  products,
+  saleLines,
+  saleOrders,
+} from "@/adapters/db/schema";
+import type { PeyAdapter } from "@/adapters/pey/types";
+import { idempotencyKeySchema } from "@/modules/charges/schemas";
+import { createCharge, getCharge } from "@/modules/charges/service";
+import type { ChargeDto } from "@/modules/charges/types";
+import { effectivePriceCents } from "@/modules/catalog/service";
+import { RESERVATION_MS } from "./reservation";
+
+type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
+const STOP = Symbol("checkout-stop");
+
+export type StaleLine = {
+  productId: string;
+  name: string;
+  reason: "missing" | "sold_out" | "price" | "stock";
+  effectivePriceCents: number | null;
+  availableUnits: number | null;
+};
+
+export type CheckoutLine = {
+  productId: string;
+  quantity: number;
+  unitPriceCents: number;
+};
+
+type CheckoutFailure = {
+  ok: false;
+  error: "empty" | "invalid" | "stale" | "unavailable";
+  stale?: StaleLine[];
+};
+
+type Prepared =
+  { kind: "replay"; chargeId: string } | { kind: "ready"; saleId: string };
+
+export async function checkoutRegisterSale(
+  deps: { db: Database; pey: PeyAdapter; now?: () => Date },
+  input: {
+    merchantId: string;
+    branchId: string;
+    idempotencyKey: string;
+    lines: CheckoutLine[];
+  },
+): Promise<
+  | { ok: true; charge: ChargeDto; replayed: boolean }
+  | CheckoutFailure
+  | {
+      ok: false;
+      error: "idempotency_conflict" | "reference_in_use" | "merchant_not_found";
+    }
+> {
+  if (!idempotencyKeySchema.safeParse(input.idempotencyKey).success) {
+    return { ok: false, error: "invalid" };
+  }
+  const lines = mergeLines(input.lines);
+  if (!lines) return { ok: false, error: "empty" };
+
+  const now = (deps.now ?? (() => new Date()))();
+  let prepared: Prepared;
+  try {
+    prepared = await deps.db.transaction(async (tx) => {
+      const existing = await lockSale(
+        tx,
+        input.merchantId,
+        input.idempotencyKey,
+      );
+      if (existing?.chargeId) {
+        return { kind: "replay", chargeId: existing.chargeId };
+      }
+      if (existing) return { kind: "ready", saleId: existing.id };
+
+      const [branch] = await tx
+        .select({ id: branches.id })
+        .from(branches)
+        .where(
+          and(
+            eq(branches.id, input.branchId),
+            eq(branches.merchantId, input.merchantId),
+            isNull(branches.disabledAt),
+          ),
+        )
+        .limit(1);
+      if (!branch) stop({ ok: false, error: "stale", stale: [] });
+
+      const priced = await priceLines(
+        tx,
+        input.merchantId,
+        input.branchId,
+        lines,
+      );
+      if (!priced.ok) stop(priced);
+
+      const tracks = priced.lines.some((line) => line.trackStock);
+      const [sale] = await tx
+        .insert(saleOrders)
+        .values({
+          merchantId: input.merchantId,
+          branchId: input.branchId,
+          origin: "caja",
+          totalCents: priced.totalCents,
+          reservationStatus: tracks ? "held" : "none",
+          reservationExpiresAt: tracks
+            ? new Date(now.getTime() + RESERVATION_MS)
+            : null,
+          idempotencyKey: input.idempotencyKey,
+        })
+        .returning({ id: saleOrders.id });
+      if (!sale) stop({ ok: false, error: "unavailable" });
+
+      await tx.insert(saleLines).values(
+        priced.lines.map((line, position) => ({
+          saleOrderId: sale.id,
+          productId: line.productId,
+          nameSnapshot: line.name,
+          quantity: line.quantity,
+          unitPriceCents: line.unitPriceCents,
+          lineTotalCents: line.quantity * line.unitPriceCents,
+          trackStock: line.trackStock,
+          position,
+        })),
+      );
+
+      for (const line of priced.lines) {
+        if (!line.trackStock) continue;
+        const [reserved] = await tx
+          .update(branchOffers)
+          .set({
+            quantityReserved: sql`${branchOffers.quantityReserved} + ${line.quantity}`,
+            updatedAt: now,
+          })
+          .where(
+            and(
+              eq(branchOffers.id, line.offerId),
+              sql`${branchOffers.quantityOnHand} - ${branchOffers.quantityReserved} >= ${line.quantity}`,
+            ),
+          )
+          .returning({ id: branchOffers.id });
+        if (!reserved) {
+          stop({
+            ok: false,
+            error: "stale",
+            stale: [
+              {
+                productId: line.productId,
+                name: line.name,
+                reason: "stock",
+                effectivePriceCents: line.unitPriceCents,
+                availableUnits: null,
+              },
+            ],
+          });
+        }
+      }
+
+      return { kind: "ready", saleId: sale.id };
+    });
+  } catch (error) {
+    if (isStop(error)) return error.failure;
+    throw error;
+  }
+
+  if (prepared.kind === "replay") {
+    const charge = await getCharge(deps, input.merchantId, prepared.chargeId);
+    if (!charge) return { ok: false, error: "unavailable" };
+    return { ok: true, charge, replayed: true };
+  }
+
+  const [sale] = await deps.db
+    .select({ totalCents: saleOrders.totalCents })
+    .from(saleOrders)
+    .where(eq(saleOrders.id, prepared.saleId))
+    .limit(1);
+  if (!sale) return { ok: false, error: "unavailable" };
+
+  const created = await createCharge(
+    deps,
+    input.merchantId,
+    {
+      amountCents: sale.totalCents,
+      idempotencyKey: input.idempotencyKey,
+      method: "qr",
+      concept: "Venta en caja",
+    },
+    input.branchId,
+  );
+  if (!created.ok) return created;
+
+  await deps.db
+    .update(saleOrders)
+    .set({ chargeId: created.charge.id, updatedAt: new Date() })
+    .where(
+      and(eq(saleOrders.id, prepared.saleId), isNull(saleOrders.chargeId)),
+    );
+
+  return { ok: true, charge: created.charge, replayed: created.replayed };
+}
+
+function mergeLines(lines: CheckoutLine[]): CheckoutLine[] | null {
+  const byProduct = new Map<string, CheckoutLine>();
+  for (const line of lines) {
+    if (
+      !Number.isInteger(line.quantity) ||
+      line.quantity < 1 ||
+      line.quantity > 99
+    ) {
+      return null;
+    }
+    const current = byProduct.get(line.productId);
+    const quantity = (current?.quantity ?? 0) + line.quantity;
+    if (quantity > 99) return null;
+    byProduct.set(line.productId, {
+      productId: line.productId,
+      quantity,
+      unitPriceCents: line.unitPriceCents,
+    });
+  }
+  if (byProduct.size === 0) return null;
+  return [...byProduct.values()];
+}
+
+async function lockSale(tx: Tx, merchantId: string, idempotencyKey: string) {
+  const [row] = await tx
+    .select({ id: saleOrders.id, chargeId: saleOrders.chargeId })
+    .from(saleOrders)
+    .where(
+      and(
+        eq(saleOrders.merchantId, merchantId),
+        eq(saleOrders.idempotencyKey, idempotencyKey),
+      ),
+    )
+    .for("update")
+    .limit(1);
+  return row ?? null;
+}
+
+type Priced =
+  | {
+      ok: true;
+      totalCents: number;
+      lines: Array<{
+        productId: string;
+        offerId: string;
+        name: string;
+        quantity: number;
+        unitPriceCents: number;
+        trackStock: boolean;
+      }>;
+    }
+  | { ok: false; error: "stale"; stale: StaleLine[] };
+
+async function priceLines(
+  tx: Tx,
+  merchantId: string,
+  branchId: string,
+  lines: CheckoutLine[],
+): Promise<Priced> {
+  const ids = lines.map((line) => line.productId);
+  const rows = await tx
+    .select({
+      offerId: branchOffers.id,
+      productId: products.id,
+      name: products.name,
+      archivedAt: products.archivedAt,
+      basePriceCents: products.basePriceCents,
+      availability: branchOffers.availability,
+      priceCentsOverride: branchOffers.priceCentsOverride,
+      trackStock: branchOffers.trackStock,
+      quantityOnHand: branchOffers.quantityOnHand,
+      quantityReserved: branchOffers.quantityReserved,
+    })
+    .from(branchOffers)
+    .innerJoin(products, eq(products.id, branchOffers.productId))
+    .where(
+      and(
+        eq(branchOffers.merchantId, merchantId),
+        eq(branchOffers.branchId, branchId),
+        inArray(products.id, ids),
+      ),
+    );
+
+  const byProduct = new Map(rows.map((row) => [row.productId, row]));
+  const stale: StaleLine[] = [];
+  const priced: Extract<Priced, { ok: true }>["lines"] = [];
+  let totalCents = 0;
+
+  for (const line of lines) {
+    const row = byProduct.get(line.productId);
+    if (!row || row.archivedAt) {
+      stale.push({
+        productId: line.productId,
+        name: row?.name ?? "Producto",
+        reason: "missing",
+        effectivePriceCents: null,
+        availableUnits: null,
+      });
+      continue;
+    }
+    const price = effectivePriceCents(
+      row.basePriceCents,
+      row.priceCentsOverride,
+    );
+    const available = row.trackStock
+      ? (row.quantityOnHand ?? 0) - row.quantityReserved
+      : null;
+    if (row.availability === "sold_out") {
+      stale.push({
+        productId: line.productId,
+        name: row.name,
+        reason: "sold_out",
+        effectivePriceCents: price,
+        availableUnits: available,
+      });
+      continue;
+    }
+    if (price !== line.unitPriceCents) {
+      stale.push({
+        productId: line.productId,
+        name: row.name,
+        reason: "price",
+        effectivePriceCents: price,
+        availableUnits: available,
+      });
+      continue;
+    }
+    if (available != null && available < line.quantity) {
+      stale.push({
+        productId: line.productId,
+        name: row.name,
+        reason: "stock",
+        effectivePriceCents: price,
+        availableUnits: available,
+      });
+      continue;
+    }
+    totalCents += price * line.quantity;
+    priced.push({
+      productId: line.productId,
+      offerId: row.offerId,
+      name: row.name,
+      quantity: line.quantity,
+      unitPriceCents: price,
+      trackStock: row.trackStock,
+    });
+  }
+
+  if (stale.length > 0) return { ok: false, error: "stale", stale };
+  return { ok: true, totalCents, lines: priced };
+}
+
+function stop(failure: CheckoutFailure): never {
+  throw { [STOP]: true, failure };
+}
+
+function isStop(
+  error: unknown,
+): error is { [STOP]: true; failure: CheckoutFailure } {
+  return typeof error === "object" && error !== null && STOP in error;
+}

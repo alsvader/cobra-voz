@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
-import { Keyboard, QrCode, Settings } from "lucide-react";
+import { Keyboard, Package, QrCode, Settings } from "lucide-react";
 import { getDb } from "@/adapters/db/client";
 import { BranchNameControl } from "@/components/merchant/branch-name-control";
 import { BranchScopeLink } from "@/components/merchant/branch-scope-link";
@@ -119,6 +119,16 @@ async function HomeContent({ searchParams }: { searchParams: Search }) {
         >
           <Keyboard aria-hidden="true" />
           Ingresar importe manualmente
+        </Link>
+        <Link
+          href={ROUTES.caja}
+          className={cn(
+            buttonVariants({ variant: "secondary", size: "md" }),
+            "w-full",
+          )}
+        >
+          <Package aria-hidden="true" />
+          Cobrar productos
         </Link>
         <Link
           href={ROUTES.counter}

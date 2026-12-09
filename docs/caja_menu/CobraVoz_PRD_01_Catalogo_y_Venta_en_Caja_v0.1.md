@@ -77,9 +77,21 @@ La consulta de un QR devuelve sus transacciones y el enlace informa su estado de
 | CA-12 | Agregar productos y confirmar **Cancelar venta** antes de iniciar el pago. | El carrito queda vacío, Caja queda lista para una nueva venta y no se genera un cobro, un movimiento en Ventas ni un cambio de stock. |
 | CA-13 | Abrir y cerrar la confirmación de cancelación sin aceptar, y luego iniciar el cobro. | El carrito conserva sus renglones. Una vez iniciado el cobro, el cierre sigue la conciliación y reserva del cobro emitido. |
 
-**Medición del piloto.** Medir el tiempo desde el primer artículo seleccionado hasta que aparece el QR, y registrar cuántas ventas con carrito requieren corregir el total antes de cobrar.
+**Medición del piloto.** Medir el tiempo desde el primer artículo seleccionado hasta que aparece el QR, y registrar cuántas ventas con carrito requieren corregir el total antes de cobrar. Esa medición todavía no se ha tomado.
 
 **Propuestas para el piloto.** Una taquería, una sucursal y cinco artículos, incluido un combo. Una segunda sucursal de prueba permite validar precios, existencias e identidad de sucursal aunque la demo muestre una sola.
+
+## Verificación de la entrega
+
+El menú público, el enlace, WhatsApp y las comandas pertenecen al PRD 02. Esta entrega deja el catálogo, la oferta por sucursal y la venta en caja. El cobro por voz y el QR de mostrador no cambian. Durante las pruebas, Pey sigue recibiendo $0.01 y el total del carrito se conserva aparte. Enviar el total real es el cambio posterior ya descrito en «Importes durante las pruebas».
+
+| Qué | Cómo se comprobó | Qué falta probar |
+| --- | --- | --- |
+| CA-01 · Mismo producto en dos sucursales | Prueba de base de datos y recorrido en el navegador: «Combo pastor» a $95 disponible en Principal y a $99 agotado en Norte. La foto comparte una sola clave en la base. | Subir una imagen y verla en las dos sucursales. El almacenamiento local está apagado, así que la subida no se ejercitó. |
+| CA-02 · Total de $30.00 y pago de $0.01 | Prueba de base de datos: el cobro guarda 3000 centavos, Pey recibe 0.01 y el pago conciliado guarda 1 centavo, con renglones y sucursal. | Un cobro CoDi real desde Caja hasta que Ventas muestre los renglones, los $30.00 y los $0.01 liquidados. |
+| CA-03 a CA-11 · Reserva, segundo pago y vencimiento | Pruebas de base de datos, con reloj y consultas a Pey simuladas. | Repetir esos casos con un cobro real o con el almacenamiento y el banco del piloto, no solo con la base local. |
+| CA-12 y CA-13 · Cancelar antes de cobrar | Prueba del carrito: confirmar la cancelación no llama al servidor; cerrarla conserva los renglones y luego sí inicia el cobro. | Recorrer cancelar y cobrar en el navegador hasta ver el QR. |
+| Pago en revisión | El segundo pago y el pago tardío quedan registrados para revisión y no mueven el inventario otra vez. | No hay todavía una pantalla para que el operador asigne unidades o registre la devolución. Hay que probar ese cierre con una persona operando la sucursal. |
 
 ## Referencias
 

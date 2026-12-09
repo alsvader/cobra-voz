@@ -58,6 +58,7 @@ export const paymentIncidentType = pgEnum("payment_incident_type", [
   "reference_mismatch",
   "late_payment",
   "qr_creation_uncertain",
+  "review_payment",
   "other",
 ]);
 
@@ -65,4 +66,24 @@ export const paymentIncidentStatus = pgEnum("payment_incident_status", [
   "open",
   "investigating",
   "resolved",
+]);
+
+/** Artículo suelto o paquete vendible, sin receta. */
+export const productKind = pgEnum("product_kind", ["item", "bundle"]);
+
+/** Disponibilidad manual de la oferta. El conteo es independiente. */
+export const offerAvailability = pgEnum("offer_availability", [
+  "available",
+  "sold_out",
+]);
+
+/** Origen del pedido. Menú queda reservado para el PRD 02. */
+export const saleOrigin = pgEnum("sale_origin", ["caja", "menu"]);
+
+/** Apartado de unidades contadas. `none` es un carrito sin conteo. */
+export const reservationStatus = pgEnum("reservation_status", [
+  "none",
+  "held",
+  "consumed",
+  "released",
 ]);

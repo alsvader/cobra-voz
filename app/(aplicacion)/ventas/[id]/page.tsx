@@ -116,6 +116,11 @@ function DetailBody({ detail }: { detail: MovementDetail }) {
     "Método",
     detail.methodLabel,
   ]);
+  if (detail.sale) {
+    rows.splice(1, 0, ["Origen", detail.sale.originLabel]);
+    rows.splice(2, 0, ["Sucursal", detail.sale.branchName]);
+    rows.splice(3, 0, ["Total del carrito", formatMxn(detail.sale.totalCents)]);
+  }
 
   return (
     <div className="flex flex-col gap-5 py-4">
@@ -135,6 +140,26 @@ function DetailBody({ detail }: { detail: MovementDetail }) {
           </div>
         ))}
       </dl>
+      {detail.sale ? (
+        <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface">
+          {detail.sale.lines.map((line) => (
+            <li
+              key={`${line.name}-${line.unitPriceCents}`}
+              className="flex items-center justify-between gap-3 px-4 py-3"
+            >
+              <span>
+                <span className="block font-semibold">{line.name}</span>
+                <span className="text-sm text-muted-foreground">
+                  {line.quantity} × {formatMxn(line.unitPriceCents)}
+                </span>
+              </span>
+              <span className="font-semibold tabular-nums">
+                {formatMxn(line.lineTotalCents)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 }

@@ -13,6 +13,10 @@ import {
 } from "@/adapters/db/schema";
 import { REAL_QR_AMOUNT_CENTS } from "@/adapters/pey/contract";
 import { isValidAmountCents } from "@/modules/charges/amount";
+import {
+  consumeHeldReservation,
+  salePaymentNeedsReview,
+} from "@/modules/register/reservation";
 import type { PeyPaymentNotice } from "./schema";
 
 const PROVIDER = "pey";
@@ -168,7 +172,10 @@ export async function recordPeyPayment(
     const mismatches = mismatchesOf(notice, instrument);
     const chargeMismatch =
       notice.chargeId != null && notice.chargeId !== instrument.chargeId;
-    const reconciled = mismatches.length === 0 && !chargeMismatch;
+    const matched = mismatches.length === 0 && !chargeMismatch;
+    const review =
+      matched && (await salePaymentNeedsReview(tx, instrument.chargeId));
+    const reconciled = matched && !review;
 
     const providerTransactionId =
       notice.kind === "link"
@@ -242,27 +249,35 @@ export async function recordPeyPayment(
         chargeId: instrument.chargeId,
         paymentId: payment.id,
         paymentEventId: eventId,
-        type: mismatches.length === 1 ? mismatches[0] : "other",
-        reason: [
-          ...mismatches.map((item) => MISMATCH_LABEL[item]),
-          ...(chargeMismatch
-            ? ["El identificador del cobro en el aviso no coincide."]
-            : []),
-        ].join(" "),
+        type: review
+          ? "review_payment"
+          : mismatches.length === 1
+            ? mismatches[0]
+            : "other",
+        reason: review
+          ? "Pago recibido · En revisión"
+          : [
+              ...mismatches.map((item) => MISMATCH_LABEL[item]),
+              ...(chargeMismatch
+                ? ["El identificador del cobro en el aviso no coincide."]
+                : []),
+            ].join(" "),
       });
-      await tx
-        .update(charges)
-        .set({ status: "incident", updatedAt: now })
-        .where(
-          and(
-            eq(charges.id, instrument.chargeId),
-            inArray(charges.status, [
-              "waiting_payment",
-              "expired",
-              "locally_closed",
-            ]),
-          ),
-        );
+      if (!review) {
+        await tx
+          .update(charges)
+          .set({ status: "incident", updatedAt: now })
+          .where(
+            and(
+              eq(charges.id, instrument.chargeId),
+              inArray(charges.status, [
+                "waiting_payment",
+                "expired",
+                "locally_closed",
+              ]),
+            ),
+          );
+      }
       return { outcome: "incident", duplicate: false };
     }
 
@@ -275,6 +290,7 @@ export async function recordPeyPayment(
           inArray(charges.status, [...PAYABLE_STATUSES]),
         ),
       );
+    await consumeHeldReservation(tx, instrument.chargeId);
 
     return { outcome: "paid", duplicate: false };
   });

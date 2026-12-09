@@ -1,0 +1,95 @@
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  check,
+  foreignKey,
+  index,
+  integer,
+  pgTable,
+  text,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { timestamps, timestamptz } from "./columns";
+import { reservationStatus, saleOrigin } from "./enums";
+import { branches, merchants } from "./merchants";
+import { charges } from "./billing";
+import { products } from "./catalog";
+
+/**
+ * Pedido aceptado al iniciar el cobro. El borrador del carrito no se guarda.
+ * `menu` existe para que el menú reutilice la misma reserva.
+ */
+export const saleOrders = pgTable(
+  "sale_orders",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    merchantId: uuid("merchant_id")
+      .notNull()
+      .references(() => merchants.id, { onDelete: "restrict" }),
+    branchId: uuid("branch_id").notNull(),
+    /** Vacío solo entre apartar y crear el cobro. Luego es único. */
+    chargeId: uuid("charge_id").references(() => charges.id, {
+      onDelete: "restrict",
+    }),
+    origin: saleOrigin("origin").notNull().default("caja"),
+    totalCents: integer("total_cents").notNull(),
+    reservationStatus: reservationStatus("reservation_status")
+      .notNull()
+      .default("none"),
+    reservationExpiresAt: timestamptz("reservation_expires_at"),
+    idempotencyKey: text("idempotency_key").notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    unique("sale_orders_merchant_idempotency_key").on(
+      table.merchantId,
+      table.idempotencyKey,
+    ),
+    unique("sale_orders_charge_id_key").on(table.chargeId),
+    index("sale_orders_reservation_idx").on(table.reservationStatus),
+    foreignKey({
+      columns: [table.branchId, table.merchantId],
+      foreignColumns: [branches.id, branches.merchantId],
+      name: "sale_orders_branch_merchant_fkey",
+    }).onDelete("restrict"),
+    check("sale_orders_total_positive", sql`${table.totalCents} > 0`),
+    check(
+      "sale_orders_held_has_expiry",
+      sql`${table.reservationStatus} <> 'held' OR ${table.reservationExpiresAt} IS NOT NULL`,
+    ),
+  ],
+).enableRLS();
+
+/** Renglón tal como se vendió. Editar el producto no lo cambia. */
+export const saleLines = pgTable(
+  "sale_lines",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    saleOrderId: uuid("sale_order_id")
+      .notNull()
+      .references(() => saleOrders.id, { onDelete: "restrict" }),
+    productId: uuid("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "restrict" }),
+    nameSnapshot: text("name_snapshot").notNull(),
+    quantity: integer("quantity").notNull(),
+    unitPriceCents: integer("unit_price_cents").notNull(),
+    lineTotalCents: integer("line_total_cents").notNull(),
+    trackStock: boolean("track_stock").notNull(),
+    position: integer("position").notNull(),
+  },
+  (table) => [
+    index("sale_lines_order_idx").on(table.saleOrderId, table.position),
+    check("sale_lines_quantity_positive", sql`${table.quantity} > 0`),
+    check("sale_lines_unit_price_positive", sql`${table.unitPriceCents} > 0`),
+    check(
+      "sale_lines_total_matches",
+      sql`${table.lineTotalCents} = ${table.quantity} * ${table.unitPriceCents}`,
+    ),
+    check(
+      "sale_lines_name_length",
+      sql`char_length(btrim(${table.nameSnapshot})) between 2 and 80`,
+    ),
+  ],
+).enableRLS();

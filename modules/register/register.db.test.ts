@@ -1,0 +1,695 @@
+import { randomUUID } from "node:crypto";
+import { afterAll, describe, expect, it } from "vitest";
+import { eq, inArray } from "drizzle-orm";
+import { createRealPeyAdapter } from "@/adapters/pey/real";
+import { createMockPeyAdapter } from "@/adapters/pey/mock";
+import {
+  branchOffers,
+  branches,
+  charges,
+  codiQrs,
+  paymentIncidents,
+  paymentEvents,
+  paymentLinks,
+  payments,
+  products,
+  saleLines,
+  saleOrders,
+  merchants,
+} from "@/adapters/db/schema";
+import {
+  createTestDb,
+  insertMerchant,
+  withRollback,
+} from "@/adapters/db/testing";
+import {
+  assignProductToBranch,
+  createProduct,
+  updateBranchOffer,
+  updateProduct,
+} from "@/modules/catalog/service";
+import { recordPeyPayment } from "@/modules/payments/service";
+import type { PeyPaymentNotice } from "@/modules/payments/schema";
+import { getMovementDetail } from "@/modules/sales/service";
+import { checkoutRegisterSale } from "./checkout";
+import { reviewSaleReservation } from "./review";
+
+const { db, close } = createTestDb();
+afterAll(close);
+
+const key = () => randomUUID();
+
+async function offerPair(
+  tx: Parameters<Parameters<typeof withRollback>[1]>[0],
+  prices: [number, number] = [2000, 1000],
+) {
+  const merchant = await insertMerchant(tx);
+  const [branch] = await tx
+    .select({ id: branches.id })
+    .from(branches)
+    .where(eq(branches.merchantId, merchant.id));
+  const branchId = branch.id;
+  const first = await createProduct(tx as never, merchant.id, {
+    name: "Taco",
+    category: "Tacos",
+    description: null,
+    basePriceCents: prices[0],
+    kind: "item",
+  });
+  const second = await createProduct(tx as never, merchant.id, {
+    name: "Agua",
+    category: "Bebidas",
+    description: null,
+    basePriceCents: prices[1],
+    kind: "item",
+  });
+  if (!first.ok || !second.ok) throw new Error("producto");
+  await assignProductToBranch(
+    tx as never,
+    merchant.id,
+    first.productId,
+    branchId,
+  );
+  await assignProductToBranch(
+    tx as never,
+    merchant.id,
+    second.productId,
+    branchId,
+  );
+  return {
+    merchant,
+    branchId,
+    tacoId: first.productId,
+    aguaId: second.productId,
+  };
+}
+
+function linesOf(
+  tacoId: string,
+  aguaId: string,
+  prices: [number, number] = [2000, 1000],
+) {
+  return [
+    { productId: tacoId, quantity: 1, unitPriceCents: prices[0] },
+    { productId: aguaId, quantity: 1, unitPriceCents: prices[1] },
+  ];
+}
+
+describe("venta en caja", () => {
+  it("cobra $30.00, Pey recibe $0.01 y el pago conciliado guarda 1 centavo", () =>
+    withRollback(db, async (tx) => {
+      const setup = await offerPair(tx);
+      const calls: string[] = [];
+      const pey = createRealPeyAdapter({
+        apiKey: "pey-test",
+        fetch: async (_url, init) => {
+          calls.push(String(init?.body ?? ""));
+          return new Response(
+            JSON.stringify({ id: "AB12CD34EF", qrString: '{"TYP":1}' }),
+            { status: 201, headers: { "content-type": "application/json" } },
+          );
+        },
+      });
+      const sold = await checkoutRegisterSale(
+        { db: tx as never, pey },
+        {
+          merchantId: setup.merchant.id,
+          branchId: setup.branchId,
+          idempotencyKey: key(),
+          lines: linesOf(setup.tacoId, setup.aguaId),
+        },
+      );
+      expect(sold.ok).toBe(true);
+      if (!sold.ok) return;
+      expect(sold.charge.amountCents).toBe(3000);
+      expect(JSON.parse(calls[0]).amount).toBe(0.01);
+
+      const [qr] = await tx
+        .select()
+        .from(codiQrs)
+        .where(eq(codiQrs.chargeId, sold.charge.id));
+      const paid = await recordPeyPayment(
+        { db: tx as never },
+        `msg_${randomUUID()}`,
+        {
+          kind: "qr",
+          transactionId: `tx-${randomUUID()}`,
+          codiQrId: qr.peyQrId,
+          chargeId: sold.charge.id,
+          amountCents: 1,
+          numRef: qr.numRef,
+          concept: null,
+          bankAccountId: setup.merchant.peyBankAccountId,
+          paidAt: new Date("2026-12-08T18:00:00.000Z"),
+        },
+      );
+      expect(paid).toEqual({ outcome: "paid", duplicate: false });
+      const detail = await getMovementDetail(
+        { db: tx as never },
+        setup.merchant.id,
+        sold.charge.id,
+      );
+      expect(detail?.requestedCents).toBe(3000);
+      expect(detail?.receivedCents).toBe(1);
+      expect(detail?.sale).toMatchObject({
+        originLabel: "Caja",
+        totalCents: 3000,
+      });
+      expect(detail?.sale?.lines).toHaveLength(2);
+    }));
+
+  it("la última unidad solo se reserva una vez", async () => {
+    const merchant = await insertMerchant(db as never);
+    try {
+      const [branch] = await db
+        .select({ id: branches.id })
+        .from(branches)
+        .where(eq(branches.merchantId, merchant.id));
+      const created = await createProduct(db, merchant.id, {
+        name: "Taco",
+        category: "Tacos",
+        description: null,
+        basePriceCents: 1000,
+        kind: "item",
+      });
+      if (!created.ok) throw new Error(created.error);
+      await assignProductToBranch(
+        db,
+        merchant.id,
+        created.productId,
+        branch.id,
+      );
+      await updateBranchOffer(db, merchant.id, created.productId, branch.id, {
+        availability: "available",
+        priceCentsOverride: null,
+        trackStock: true,
+        visiblePublicly: false,
+      });
+      await db
+        .update(branchOffers)
+        .set({ quantityOnHand: 1 })
+        .where(eq(branchOffers.productId, created.productId));
+      const pey = createMockPeyAdapter();
+      const attempt = (idempotencyKey: string) =>
+        checkoutRegisterSale(
+          { db, pey },
+          {
+            merchantId: merchant.id,
+            branchId: branch.id,
+            idempotencyKey,
+            lines: [
+              {
+                productId: created.productId,
+                quantity: 1,
+                unitPriceCents: 1000,
+              },
+            ],
+          },
+        );
+      const [first, second] = await Promise.all([
+        attempt(key()),
+        attempt(key()),
+      ]);
+      expect([first, second].filter((result) => result.ok)).toHaveLength(1);
+      const [offer] = await db
+        .select()
+        .from(branchOffers)
+        .where(eq(branchOffers.productId, created.productId));
+      expect(offer.quantityReserved).toBe(1);
+      expect(offer.quantityOnHand).toBe(1);
+    } finally {
+      await removeMerchant(merchant.id);
+    }
+  });
+
+  it("repetir el pago no consume la reserva dos veces", () =>
+    withRollback(db, async (tx) => {
+      const setup = await counted(tx);
+      const pey = createMockPeyAdapter();
+      const sold = await sellOne(tx, setup, pey);
+      const [qr] = await tx
+        .select()
+        .from(codiQrs)
+        .where(eq(codiQrs.chargeId, sold.charge.id));
+      const notice = payNotice(
+        qr,
+        setup.merchant.peyBankAccountId,
+        sold.charge.id,
+      );
+      const webhookId = `msg_${randomUUID()}`;
+      await recordPeyPayment({ db: tx as never }, webhookId, notice);
+      const again = await recordPeyPayment(
+        { db: tx as never },
+        webhookId,
+        notice,
+      );
+      expect(again.duplicate).toBe(true);
+      const [offer] = await tx
+        .select()
+        .from(branchOffers)
+        .where(eq(branchOffers.productId, setup.tacoId));
+      expect(offer.quantityOnHand).toBe(0);
+      expect(offer.quantityReserved).toBe(0);
+    }));
+
+  it("un segundo pago queda en revisión y no descuenta de nuevo", () =>
+    withRollback(db, async (tx) => {
+      const setup = await counted(tx);
+      const sold = await sellOne(tx, setup, createMockPeyAdapter());
+      const [qr] = await tx
+        .select()
+        .from(codiQrs)
+        .where(eq(codiQrs.chargeId, sold.charge.id));
+      await recordPeyPayment(
+        { db: tx as never },
+        `msg_${randomUUID()}`,
+        payNotice(qr, setup.merchant.peyBankAccountId, sold.charge.id),
+      );
+      const extra = await recordPeyPayment(
+        { db: tx as never },
+        `msg_${randomUUID()}`,
+        payNotice(qr, setup.merchant.peyBankAccountId, sold.charge.id),
+      );
+      expect(extra).toEqual({ outcome: "incident", duplicate: false });
+      const [incident] = await tx
+        .select()
+        .from(paymentIncidents)
+        .where(eq(paymentIncidents.chargeId, sold.charge.id));
+      expect(incident.type).toBe("review_payment");
+      const rows = await tx
+        .select()
+        .from(payments)
+        .where(eq(payments.codiQrId, qr.id));
+      expect(rows).toHaveLength(2);
+      const [offer] = await tx
+        .select()
+        .from(branchOffers)
+        .where(eq(branchOffers.productId, setup.tacoId));
+      expect(offer.quantityOnHand).toBe(0);
+    }));
+
+  it("cambiar el precio después no altera el renglón vendido", () =>
+    withRollback(db, async (tx) => {
+      const setup = await offerPair(tx);
+      const sold = await checkoutRegisterSale(
+        { db: tx as never, pey: createMockPeyAdapter() },
+        {
+          merchantId: setup.merchant.id,
+          branchId: setup.branchId,
+          idempotencyKey: key(),
+          lines: linesOf(setup.tacoId, setup.aguaId),
+        },
+      );
+      expect(sold.ok).toBe(true);
+      await updateProduct(tx as never, setup.merchant.id, setup.tacoId, {
+        name: "Taco",
+        category: "Tacos",
+        description: null,
+        basePriceCents: 5000,
+        kind: "item",
+      });
+      if (!sold.ok) return;
+      const rows = await tx
+        .select()
+        .from(saleLines)
+        .innerJoin(saleOrders, eq(saleOrders.id, saleLines.saleOrderId))
+        .where(eq(saleOrders.chargeId, sold.charge.id));
+      expect(
+        rows.find((row) => row.sale_lines.nameSnapshot === "Taco")?.sale_lines
+          .unitPriceCents,
+      ).toBe(2000);
+      const [product] = await tx
+        .select()
+        .from(products)
+        .where(eq(products.id, setup.tacoId));
+      expect(product.basePriceCents).toBe(5000);
+    }));
+
+  it("otro negocio no cobra ni lee la venta", () =>
+    withRollback(db, async (tx) => {
+      const setup = await offerPair(tx);
+      const intruder = await insertMerchant(tx, "Otro");
+      const foreign = await checkoutRegisterSale(
+        { db: tx as never, pey: createMockPeyAdapter() },
+        {
+          merchantId: intruder.id,
+          branchId: setup.branchId,
+          idempotencyKey: key(),
+          lines: linesOf(setup.tacoId, setup.aguaId),
+        },
+      );
+      expect(foreign.ok).toBe(false);
+      const sold = await checkoutRegisterSale(
+        { db: tx as never, pey: createMockPeyAdapter() },
+        {
+          merchantId: setup.merchant.id,
+          branchId: setup.branchId,
+          idempotencyKey: key(),
+          lines: linesOf(setup.tacoId, setup.aguaId),
+        },
+      );
+      if (!sold.ok) throw new Error("venta");
+      expect(
+        await getMovementDetail(
+          { db: tx as never },
+          intruder.id,
+          sold.charge.id,
+        ),
+      ).toBeNull();
+    }));
+
+  it("al vencer sin pago la unidad vuelve y repetir no libera de más", () =>
+    withRollback(db, async (tx) => {
+      const setup = await counted(tx);
+      const start = new Date("2026-12-08T18:00:00.000Z");
+      const pey = createMockPeyAdapter({ now: () => start });
+      const sold = await sellOne(tx, setup, pey, start);
+      const later = new Date(start.getTime() + 11 * 60 * 1000);
+      const first = await reviewSaleReservation(
+        { db: tx as never, pey, now: () => later },
+        setup.merchant.id,
+        sold.charge.id,
+      );
+      const second = await reviewSaleReservation(
+        { db: tx as never, pey, now: () => later },
+        setup.merchant.id,
+        sold.charge.id,
+      );
+      expect(first.action).toBe("released");
+      expect(second.action).toBe("none");
+      const [offer] = await tx
+        .select()
+        .from(branchOffers)
+        .where(eq(branchOffers.productId, setup.tacoId));
+      expect(offer.quantityOnHand).toBe(1);
+      expect(offer.quantityReserved).toBe(0);
+    }));
+
+  it("si Pey no responde, la reserva sigue apartada", () =>
+    withRollback(db, async (tx) => {
+      const setup = await counted(tx);
+      const start = new Date("2026-12-08T18:00:00.000Z");
+      const pey = createMockPeyAdapter({ now: () => start });
+      const sold = await sellOne(tx, setup, pey, start);
+      pey.queryCodiQrPayments = async () => ({
+        status: "unavailable",
+        reason: "caído",
+      });
+      const review = await reviewSaleReservation(
+        {
+          db: tx as never,
+          pey,
+          now: () => new Date(start.getTime() + 11 * 60 * 1000),
+        },
+        setup.merchant.id,
+        sold.charge.id,
+      );
+      expect(review.action).toBe("kept");
+      const [offer] = await tx
+        .select()
+        .from(branchOffers)
+        .where(eq(branchOffers.productId, setup.tacoId));
+      expect(offer.quantityReserved).toBe(1);
+    }));
+
+  it("si el pago del enlace sigue en proceso, la reserva no se libera", () =>
+    withRollback(db, async (tx) => {
+      const setup = await counted(tx);
+      const start = new Date("2026-12-08T18:00:00.000Z");
+      const pey = createMockPeyAdapter({ now: () => start });
+      const sold = await sellOne(tx, setup, pey, start);
+      await tx.insert(paymentLinks).values({
+        chargeId: sold.charge.id,
+        peyPaymentLinkId: `link-${randomUUID()}`,
+        url: "https://pey.example/pago",
+        expiresAt: new Date(start.getTime() + 600_000),
+      });
+      pey.queryPaymentLink = async () => ({
+        status: "ok",
+        state: "processing",
+        transaction: null,
+      });
+      const review = await reviewSaleReservation(
+        {
+          db: tx as never,
+          pey,
+          now: () => new Date(start.getTime() + 11 * 60 * 1000),
+        },
+        setup.merchant.id,
+        sold.charge.id,
+      );
+      expect(review.action).toBe("kept");
+      const [offer] = await tx
+        .select()
+        .from(branchOffers)
+        .where(eq(branchOffers.productId, setup.tacoId));
+      expect(offer.quantityReserved).toBe(1);
+    }));
+
+  it("un pago que llega después de liberar no desplaza la segunda venta", () =>
+    withRollback(db, async (tx) => {
+      const setup = await counted(tx);
+      const start = new Date("2026-12-08T18:00:00.000Z");
+      const pey = createMockPeyAdapter({ now: () => start });
+      const firstSale = await sellOne(tx, setup, pey, start);
+      await reviewSaleReservation(
+        {
+          db: tx as never,
+          pey,
+          now: () => new Date(start.getTime() + 11 * 60 * 1000),
+        },
+        setup.merchant.id,
+        firstSale.charge.id,
+      );
+      const secondSale = await sellOne(tx, setup, pey, start);
+      const [secondQr] = await tx
+        .select()
+        .from(codiQrs)
+        .where(eq(codiQrs.chargeId, secondSale.charge.id));
+      await recordPeyPayment(
+        { db: tx as never },
+        `msg_${randomUUID()}`,
+        payNotice(
+          secondQr,
+          setup.merchant.peyBankAccountId,
+          secondSale.charge.id,
+        ),
+      );
+      const [firstQr] = await tx
+        .select()
+        .from(codiQrs)
+        .where(eq(codiQrs.chargeId, firstSale.charge.id));
+      const late = await recordPeyPayment(
+        { db: tx as never },
+        `msg_${randomUUID()}`,
+        payNotice(
+          firstQr,
+          setup.merchant.peyBankAccountId,
+          firstSale.charge.id,
+        ),
+      );
+      expect(late.outcome).toBe("incident");
+      const [offer] = await tx
+        .select()
+        .from(branchOffers)
+        .where(eq(branchOffers.productId, setup.tacoId));
+      expect(offer.quantityOnHand).toBe(0);
+      const [secondOrder] = await tx
+        .select()
+        .from(saleOrders)
+        .where(eq(saleOrders.chargeId, secondSale.charge.id));
+      expect(secondOrder.reservationStatus).toBe("consumed");
+    }));
+
+  it("el webhook y el vencimiento dejan la reserva en un solo estado", async () => {
+    const merchant = await insertMerchant(db as never);
+    try {
+      const [branch] = await db
+        .select({ id: branches.id })
+        .from(branches)
+        .where(eq(branches.merchantId, merchant.id));
+      const created = await createProduct(db, merchant.id, {
+        name: "Taco",
+        category: "Tacos",
+        description: null,
+        basePriceCents: 1000,
+        kind: "item",
+      });
+      if (!created.ok) throw new Error(created.error);
+      await assignProductToBranch(
+        db,
+        merchant.id,
+        created.productId,
+        branch.id,
+      );
+      await updateBranchOffer(db, merchant.id, created.productId, branch.id, {
+        availability: "available",
+        priceCentsOverride: null,
+        trackStock: true,
+        visiblePublicly: false,
+      });
+      await db
+        .update(branchOffers)
+        .set({ quantityOnHand: 1 })
+        .where(eq(branchOffers.productId, created.productId));
+      const start = new Date("2026-12-08T18:00:00.000Z");
+      const pey = createMockPeyAdapter({ now: () => start });
+      const sold = await checkoutRegisterSale(
+        { db, pey, now: () => start },
+        {
+          merchantId: merchant.id,
+          branchId: branch.id,
+          idempotencyKey: key(),
+          lines: [
+            { productId: created.productId, quantity: 1, unitPriceCents: 1000 },
+          ],
+        },
+      );
+      if (!sold.ok) throw new Error(sold.error);
+      const [qr] = await db
+        .select()
+        .from(codiQrs)
+        .where(eq(codiQrs.chargeId, sold.charge.id));
+      const later = new Date(start.getTime() + 11 * 60 * 1000);
+      await Promise.all([
+        recordPeyPayment(
+          { db },
+          `msg_${randomUUID()}`,
+          payNotice(qr, merchant.peyBankAccountId, sold.charge.id),
+        ),
+        reviewSaleReservation(
+          { db, pey, now: () => later },
+          merchant.id,
+          sold.charge.id,
+        ),
+      ]);
+      const [offer] = await db
+        .select()
+        .from(branchOffers)
+        .where(eq(branchOffers.productId, created.productId));
+      const [order] = await db
+        .select()
+        .from(saleOrders)
+        .where(eq(saleOrders.chargeId, sold.charge.id));
+      expect(["consumed", "released"]).toContain(order.reservationStatus);
+      expect(offer.quantityReserved).toBe(0);
+      expect(offer.quantityOnHand).toBe(
+        order.reservationStatus === "consumed" ? 0 : 1,
+      );
+    } finally {
+      await removeMerchant(merchant.id);
+    }
+  });
+});
+
+type Setup = Awaited<ReturnType<typeof offerPair>>;
+
+async function counted(tx: Parameters<Parameters<typeof withRollback>[1]>[0]) {
+  const setup = await offerPair(tx, [1000, 1000]);
+  await updateBranchOffer(
+    tx as never,
+    setup.merchant.id,
+    setup.tacoId,
+    setup.branchId,
+    {
+      availability: "available",
+      priceCentsOverride: null,
+      trackStock: true,
+      visiblePublicly: false,
+    },
+  );
+  await tx
+    .update(branchOffers)
+    .set({ quantityOnHand: 1 })
+    .where(eq(branchOffers.productId, setup.tacoId));
+  return setup;
+}
+
+async function sellOne(
+  tx: Parameters<Parameters<typeof withRollback>[1]>[0],
+  setup: Setup,
+  pey: ReturnType<typeof createMockPeyAdapter>,
+  now = new Date("2026-12-08T18:00:00.000Z"),
+) {
+  const sold = await checkoutRegisterSale(
+    { db: tx as never, pey, now: () => now },
+    {
+      merchantId: setup.merchant.id,
+      branchId: setup.branchId,
+      idempotencyKey: key(),
+      lines: [{ productId: setup.tacoId, quantity: 1, unitPriceCents: 1000 }],
+    },
+  );
+  if (!sold.ok) throw new Error(sold.error);
+  return sold;
+}
+
+async function removeMerchant(merchantId: string) {
+  const chargeRows = await db
+    .select({ id: charges.id })
+    .from(charges)
+    .where(eq(charges.merchantId, merchantId));
+  const chargeIds = chargeRows.map((row) => row.id);
+  if (chargeIds.length > 0) {
+    await db
+      .delete(paymentIncidents)
+      .where(inArray(paymentIncidents.chargeId, chargeIds));
+    await db
+      .update(charges)
+      .set({ status: "created", paidPaymentId: null })
+      .where(inArray(charges.id, chargeIds));
+    const qrRows = await db
+      .select({ id: codiQrs.id })
+      .from(codiQrs)
+      .where(inArray(codiQrs.chargeId, chargeIds));
+    if (qrRows.length > 0) {
+      const qrIds = qrRows.map((row) => row.id);
+      await db
+        .delete(paymentEvents)
+        .where(inArray(paymentEvents.codiQrId, qrIds));
+      await db.delete(payments).where(inArray(payments.codiQrId, qrIds));
+    }
+    await db.delete(codiQrs).where(inArray(codiQrs.chargeId, chargeIds));
+    await db
+      .delete(paymentLinks)
+      .where(inArray(paymentLinks.chargeId, chargeIds));
+  }
+  const orders = await db
+    .select({ id: saleOrders.id })
+    .from(saleOrders)
+    .where(eq(saleOrders.merchantId, merchantId));
+  if (orders.length > 0) {
+    await db.delete(saleLines).where(
+      inArray(
+        saleLines.saleOrderId,
+        orders.map((row) => row.id),
+      ),
+    );
+  }
+  await db.delete(saleOrders).where(eq(saleOrders.merchantId, merchantId));
+  await db.delete(branchOffers).where(eq(branchOffers.merchantId, merchantId));
+  if (chargeIds.length > 0) {
+    await db.delete(charges).where(inArray(charges.id, chargeIds));
+  }
+  await db.delete(products).where(eq(products.merchantId, merchantId));
+  await db.delete(branches).where(eq(branches.merchantId, merchantId));
+  await db.delete(merchants).where(eq(merchants.id, merchantId));
+}
+
+function payNotice(
+  qr: { peyQrId: string; numRef: number },
+  account: string,
+  chargeId: string,
+): Extract<PeyPaymentNotice, { kind: "qr" }> {
+  return {
+    kind: "qr",
+    transactionId: `tx-${randomUUID()}`,
+    codiQrId: qr.peyQrId,
+    chargeId,
+    amountCents: 1,
+    numRef: qr.numRef,
+    concept: null,
+    bankAccountId: account,
+    paidAt: new Date("2026-12-08T18:05:00.000Z"),
+  };
+}

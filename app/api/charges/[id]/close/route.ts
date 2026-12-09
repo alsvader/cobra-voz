@@ -1,8 +1,12 @@
 import { getDb } from "@/adapters/db/client";
+import { getPeyAdapter, PeyNotConfiguredError } from "@/adapters/pey";
 import { withMerchantApi } from "@/modules/identity/api";
 import { chargeIdSchema } from "@/modules/charges/schemas";
 import { closeCharge } from "@/modules/charges/service";
+import { reviewSaleReservation } from "@/modules/register/review";
 import { errorJson, privateJson } from "@/lib/security/responses";
+import { and, eq } from "drizzle-orm";
+import { saleOrders } from "@/adapters/db/schema";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -24,8 +28,49 @@ export const POST = withMerchantApi<RouteContext>(
       return errorJson(404, "not_found", "No encontramos ese cobro.");
     }
 
+    const db = getDb();
+    const [held] = await db
+      .select({ id: saleOrders.id })
+      .from(saleOrders)
+      .where(
+        and(
+          eq(saleOrders.merchantId, merchantId),
+          eq(saleOrders.chargeId, id.data),
+          eq(saleOrders.reservationStatus, "held"),
+        ),
+      )
+      .limit(1);
+    if (held) {
+      let pey;
+      try {
+        pey = getPeyAdapter();
+      } catch (error) {
+        if (error instanceof PeyNotConfiguredError) {
+          return errorJson(
+            409,
+            "reservation_held",
+            "No pudimos confirmar con el banco. Las unidades siguen apartadas.",
+          );
+        }
+        throw error;
+      }
+      const review = await reviewSaleReservation(
+        { db, pey },
+        merchantId,
+        id.data,
+        { force: true },
+      );
+      if (review.action === "kept") {
+        return errorJson(
+          409,
+          "reservation_held",
+          "No pudimos confirmar con el banco. Las unidades siguen apartadas.",
+        );
+      }
+    }
+
     try {
-      const result = await closeCharge({ db: getDb() }, merchantId, id.data);
+      const result = await closeCharge({ db }, merchantId, id.data);
 
       if (result.ok) {
         return privateJson({
