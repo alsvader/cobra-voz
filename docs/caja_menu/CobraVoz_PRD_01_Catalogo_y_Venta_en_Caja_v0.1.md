@@ -83,7 +83,15 @@ La consulta de un QR devuelve sus transacciones y el enlace informa su estado de
 
 ## Verificación de la entrega
 
-El menú público, el enlace, WhatsApp y las comandas pertenecen al PRD 02. Esta entrega deja el catálogo, la oferta por sucursal y la venta en caja. El cobro por voz y el QR de mostrador no cambian. Durante las pruebas, Pey sigue recibiendo $0.01 y el total del carrito se conserva aparte. Enviar el total real es el cambio posterior ya descrito en «Importes durante las pruebas».
+El menú público, el enlace, WhatsApp y las comandas pertenecen al PRD 02. Esta entrega deja el catálogo, la oferta por sucursal y la venta en caja. El cobro por voz y el QR de mostrador no cambian.
+
+### Todavía no
+
+- Pantalla para surtir o devolver un pago que quedó en revisión.
+- Enviar a Pey el total real del carrito. Sigue el cobro de prueba de $0.01.
+- Subir y ver la foto de punta a punta. La ficha guarda una sola imagen para todas las sucursales, pero el almacenamiento local está apagado.
+- Un cobro CoDi real desde la caja hasta Ventas. La prueba del navegador llegó hasta el carrito y el agotado por sucursal.
+- Medir el tiempo hasta el QR y cuántas ventas corrigen el total.
 
 | Qué | Cómo se comprobó | Qué falta probar |
 | --- | --- | --- |
