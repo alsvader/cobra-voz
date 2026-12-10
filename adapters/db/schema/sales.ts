@@ -11,7 +11,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { timestamps, timestamptz } from "./columns";
-import { reservationStatus, saleOrigin } from "./enums";
+import { fulfillmentStatus, reservationStatus, saleOrigin } from "./enums";
 import { branches, merchants } from "./merchants";
 import { charges } from "./billing";
 import { products } from "./catalog";
@@ -43,6 +43,18 @@ export const saleOrders = pgTable(
     cartStartedAt: timestamptz("cart_started_at"),
     /** Veces que el servidor rechazó el total antes de este cobro. */
     priceCorrections: integer("price_corrections").notNull().default(0),
+    /** WhatsApp del cliente. Obligatorio en un pedido de menú. */
+    customerWhatsapp: text("customer_whatsapp"),
+    /** Acceso al seguimiento. Distinto del folio de mostrador. */
+    publicAccessToken: text("public_access_token"),
+    /** `pending` no entra a cocina. Confirmado nace al conciliar el menú. */
+    fulfillmentStatus: fulfillmentStatus("fulfillment_status")
+      .notNull()
+      .default("pending"),
+    confirmedAt: timestamptz("confirmed_at"),
+    preparingAt: timestamptz("preparing_at"),
+    readyAt: timestamptz("ready_at"),
+    deliveredAt: timestamptz("delivered_at"),
     ...timestamps,
   },
   (table) => [
@@ -65,6 +77,51 @@ export const saleOrders = pgTable(
     check(
       "sale_orders_price_corrections_nonnegative",
       sql`${table.priceCorrections} >= 0`,
+    ),
+    unique("sale_orders_public_access_token_key").on(table.publicAccessToken),
+    check(
+      "sale_orders_customer_whatsapp",
+      sql`${table.customerWhatsapp} is null or ${table.customerWhatsapp} ~ '^[0-9]{10}$'`,
+    ),
+    check(
+      "sale_orders_public_access_token",
+      sql`${table.publicAccessToken} is null or ${table.publicAccessToken} ~ '^[0-9a-f]{32}$'`,
+    ),
+    check(
+      "sale_orders_menu_has_contact",
+      sql`${table.origin} <> 'menu' or (${table.customerWhatsapp} is not null and ${table.publicAccessToken} is not null)`,
+    ),
+    check(
+      "sale_orders_fulfillment_times",
+      sql`(
+        ${table.fulfillmentStatus} = 'pending'
+        and ${table.confirmedAt} is null
+        and ${table.preparingAt} is null
+        and ${table.readyAt} is null
+        and ${table.deliveredAt} is null
+      ) or (
+        ${table.fulfillmentStatus} = 'confirmed'
+        and ${table.confirmedAt} is not null
+        and ${table.preparingAt} is null
+        and ${table.readyAt} is null
+        and ${table.deliveredAt} is null
+      ) or (
+        ${table.fulfillmentStatus} = 'preparing'
+        and ${table.confirmedAt} is not null
+        and ${table.preparingAt} is not null
+        and ${table.readyAt} is null
+        and ${table.deliveredAt} is null
+      ) or (
+        ${table.fulfillmentStatus} = 'ready'
+        and ${table.confirmedAt} is not null
+        and ${table.readyAt} is not null
+        and ${table.deliveredAt} is null
+      ) or (
+        ${table.fulfillmentStatus} = 'delivered'
+        and ${table.confirmedAt} is not null
+        and ${table.readyAt} is not null
+        and ${table.deliveredAt} is not null
+      )`,
     ),
   ],
 ).enableRLS();

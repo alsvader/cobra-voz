@@ -1,0 +1,315 @@
+"use client";
+
+import { useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Notice } from "@/components/ui/notice";
+import { TextField } from "@/components/ui/text-field";
+import { formatMxn } from "@/modules/charges/amount";
+import { newIdempotencyKey } from "@/modules/charges/client";
+import { normalizeMxPhone } from "@/modules/charges/phone";
+import type { PublicBranch, PublicOffer } from "@/modules/menu/service";
+import { orderPath, publicMenuPath } from "@/lib/routes";
+
+export function PublicMenu({
+  publicCode,
+  merchantName,
+  title,
+  branches,
+  branch,
+  offers,
+  preview = false,
+}: {
+  publicCode: string;
+  merchantName: string;
+  title: string;
+  branches: PublicBranch[];
+  branch: PublicBranch;
+  offers: PublicOffer[];
+  preview?: boolean;
+}) {
+  const router = useRouter();
+  const [quantities, setQuantities] = useState<Record<string, number>>({});
+  const [pendingBranchId, setPendingBranchId] = useState<string | null>(null);
+  const [whatsapp, setWhatsapp] = useState("");
+  const [phoneError, setPhoneError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [idempotencyKey, setIdempotencyKey] = useState<string | null>(null);
+  const storageKey = `cobravoz.pedido.${publicCode}`;
+  const lastOrder = useSyncExternalStore(
+    (onChange) => {
+      window.addEventListener("storage", onChange);
+      return () => window.removeEventListener("storage", onChange);
+    },
+    () => {
+      const saved = window.localStorage.getItem(storageKey);
+      return saved && /^[0-9a-f]{32}$/.test(saved) ? saved : null;
+    },
+    () => null,
+  );
+
+  const lines = offers
+    .map((offer) => ({
+      ...offer,
+      quantity: quantities[offer.productId] ?? 0,
+    }))
+    .filter((line) => line.quantity > 0);
+  const totalCents = lines.reduce(
+    (sum, line) => sum + line.priceCents * line.quantity,
+    0,
+  );
+  const others = branches.filter((item) => item.id !== branch.id);
+
+  function setQuantity(productId: string, quantity: number) {
+    setIdempotencyKey(null);
+    setQuantities((current) => ({
+      ...current,
+      [productId]: Math.max(0, Math.min(99, quantity)),
+    }));
+  }
+
+  function goToBranch(branchId: string) {
+    setPendingBranchId(null);
+    setQuantities({});
+    setIdempotencyKey(null);
+    router.push(publicMenuPath(publicCode, branchId));
+  }
+
+  async function pay() {
+    const phone = normalizeMxPhone(whatsapp);
+    if (!phone) {
+      setPhoneError("Escribe un WhatsApp de 10 dígitos.");
+      return;
+    }
+    const key = idempotencyKey ?? newIdempotencyKey();
+    setIdempotencyKey(key);
+    setBusy(true);
+    setMessage(null);
+    try {
+      const response = await fetch(`/api/m/${publicCode}/pedido`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          branchId: branch.id,
+          idempotencyKey: key,
+          whatsapp: phone,
+          lines: lines.map((line) => ({
+            productId: line.productId,
+            quantity: line.quantity,
+            unitPriceCents: line.priceCents,
+          })),
+        }),
+      });
+      const body = (await response.json()) as {
+        accessToken?: string;
+        paymentUrl?: string | null;
+        error?: { message?: string };
+        stale?: { name: string }[];
+      };
+      if (!response.ok || !body.accessToken) {
+        const stale = body.stale?.map((line) => line.name).join(", ");
+        setMessage(
+          stale
+            ? `Revisa ${stale} antes de pagar.`
+            : (body.error?.message ?? "No pudimos abrir el pago."),
+        );
+        return;
+      }
+      window.localStorage.setItem(storageKey, body.accessToken);
+      if (body.paymentUrl) {
+        window.location.assign(body.paymentUrl);
+        return;
+      }
+      router.push(orderPath(body.accessToken));
+    } catch {
+      setMessage("No pudimos abrir el pago. Inténtalo de nuevo.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function askBranch(branchId: string) {
+    if (lines.length === 0) {
+      goToBranch(branchId);
+      return;
+    }
+    setPendingBranchId(branchId);
+  }
+
+  return (
+    <div className="flex flex-col gap-5 py-4">
+      <header className="flex flex-col gap-1">
+        <p className="text-sm text-muted-foreground">{merchantName}</p>
+        <h1 className="text-2xl font-bold text-foreground">
+          {`${title} · ${branch.name}`}
+        </h1>
+        {branch.address ? (
+          <p className="text-sm text-muted-foreground">{branch.address}</p>
+        ) : null}
+      </header>
+
+      {preview ? (
+        <Notice tone="info" label="Vista previa">
+          Así verá el cliente los artículos marcados como visibles. Publicar el
+          menú abre el enlace.
+        </Notice>
+      ) : null}
+
+      {branch.ordersPaused ? (
+        <Notice tone="warning" label="Pedidos en pausa">
+          El menú sigue visible. Por el momento esta sucursal no acepta pedidos
+          nuevos.
+        </Notice>
+      ) : null}
+
+      {others.length > 0 ? (
+        <div className="flex flex-col gap-2">
+          <p className="text-sm font-semibold">Otra sucursal</p>
+          {others.map((item) => (
+            <Button
+              key={item.id}
+              type="button"
+              variant="outline"
+              size="md"
+              className="justify-start"
+              onClick={() => askBranch(item.id)}
+            >
+              <span className="flex flex-col items-start">
+                <span>{item.name}</span>
+                {item.address ? (
+                  <span className="text-sm font-normal text-muted-foreground">
+                    {item.address}
+                  </span>
+                ) : null}
+              </span>
+            </Button>
+          ))}
+        </div>
+      ) : null}
+
+      {offers.length === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          Esta sucursal todavía no tiene artículos visibles.
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {offers.map((offer) => {
+            const quantity = quantities[offer.productId] ?? 0;
+            const stock = offer.soldOut
+              ? "Agotado"
+              : offer.availableUnits == null
+                ? null
+                : `Quedan ${offer.availableUnits}`;
+            return (
+              <li
+                key={offer.productId}
+                className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-3"
+              >
+                <span className="min-w-0">
+                  {offer.hasPhoto && !preview ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      alt=""
+                      src={`/api/m/${publicCode}/foto/${offer.productId}`}
+                      className="mb-2 size-16 rounded-md object-cover"
+                    />
+                  ) : null}
+                  <span className="block font-semibold">{offer.name}</span>
+                  <span className="text-sm text-muted-foreground">
+                    {formatMxn(offer.priceCents)}
+                    {stock ? ` · ${stock}` : ""}
+                  </span>
+                </span>
+                <span className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    aria-label={`Quitar ${offer.name}`}
+                    disabled={quantity === 0}
+                    onClick={() => setQuantity(offer.productId, quantity - 1)}
+                  >
+                    −
+                  </Button>
+                  <span className="w-6 text-center tabular-nums">
+                    {quantity}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    aria-label={`Agregar ${offer.name}`}
+                    disabled={offer.soldOut || quantity >= 99}
+                    onClick={() => setQuantity(offer.productId, quantity + 1)}
+                  >
+                    +
+                  </Button>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <p className="text-lg font-semibold tabular-nums">
+        {`Total ${formatMxn(totalCents)}`}
+      </p>
+
+      {lastOrder ? (
+        <a
+          href={orderPath(lastOrder)}
+          className="text-sm font-semibold text-teal-700 underline-offset-4 hover:underline"
+        >
+          Ver mi último pedido
+        </a>
+      ) : null}
+
+      {!preview && !branch.ordersPaused ? (
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void pay();
+          }}
+        >
+          <TextField
+            label="WhatsApp"
+            name="whatsapp"
+            inputMode="tel"
+            autoComplete="tel"
+            value={whatsapp}
+            error={phoneError ?? undefined}
+            hint="Lo usaremos para avisarte sobre este pedido."
+            onChange={(event) => {
+              setWhatsapp(event.target.value);
+              setPhoneError(null);
+              setIdempotencyKey(null);
+            }}
+          />
+          {message ? (
+            <Notice tone="warning" label="Revisa el pedido">
+              {message}
+            </Notice>
+          ) : null}
+          <Button type="submit" size="lg" disabled={busy || lines.length === 0}>
+            {busy ? "Abriendo el pago…" : "Pagar"}
+          </Button>
+        </form>
+      ) : null}
+
+      <ConfirmDialog
+        open={pendingBranchId != null}
+        title="Cambiar de sucursal"
+        description="Se vaciará el carrito. Los precios y las existencias serán los de la sucursal nueva."
+        confirmLabel="Vaciar y cambiar"
+        cancelLabel="Seguir aquí"
+        onConfirm={() => {
+          if (pendingBranchId) goToBranch(pendingBranchId);
+        }}
+        onCancel={() => setPendingBranchId(null)}
+      />
+    </div>
+  );
+}

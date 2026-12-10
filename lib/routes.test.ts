@@ -50,6 +50,12 @@ describe("isPrivatePath", () => {
     expect(isPrivatePath("/registro")).toBe(false);
     expect(isPrivatePath("/enlace/pago-completado")).toBe(false);
     expect(isPrivatePath("/enlace/pago-cancelado")).toBe(false);
+    expect(isPrivatePath("/m/0123456789abcdef0123456789abcdef")).toBe(false);
+    expect(isPrivatePath("/pedido/0123456789abcdef0123456789abcdef")).toBe(
+      false,
+    );
+    expect(isPrivatePath("/comandas")).toBe(true);
+    expect(isPrivatePath("/productos/menu")).toBe(true);
     expect(isPrivatePath("/inicio-falso")).toBe(false);
   });
 });

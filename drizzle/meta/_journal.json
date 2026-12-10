@@ -120,6 +120,27 @@
       "when": 1796870668993,
       "tag": "0016_sale_pilot_measure",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796883507651,
+      "tag": "0017_public_menu",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796883709257,
+      "tag": "0018_menu_order",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796883720111,
+      "tag": "0019_order_fulfillment",
+      "breakpoints": true
     }
   ]
 }

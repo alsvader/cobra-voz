@@ -87,3 +87,21 @@ export const reservationStatus = pgEnum("reservation_status", [
   "consumed",
   "released",
 ]);
+
+/** Cómo se nombra el menú público: gastronomía o comercio general. */
+export const publicCatalogKind = pgEnum("public_catalog_kind", [
+  "menu",
+  "catalog",
+]);
+
+/**
+ * Preparación del pedido. `pending` todavía no es comanda.
+ * El pago vive en el cobro, no aquí.
+ */
+export const fulfillmentStatus = pgEnum("fulfillment_status", [
+  "pending",
+  "confirmed",
+  "preparing",
+  "ready",
+  "delivered",
+]);

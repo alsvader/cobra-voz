@@ -50,7 +50,7 @@ export type MovementDetail = {
 };
 
 export type SaleBreakdown = {
-  originLabel: "Caja";
+  originLabel: "Caja" | "Menú";
   branchName: string;
   totalCents: number;
   lines: Array<{

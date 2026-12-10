@@ -26,7 +26,28 @@ export const ROUTES = {
   paymentLinkPaid: "/enlace/pago-completado",
   /** El cliente llega aquí si cancela o regresa del enlace. */
   paymentLinkCancelled: "/enlace/pago-cancelado",
+  /** Publicación del menú o catálogo digital. */
+  menuDesk: "/productos/menu",
+  /** Comandas o pedidos de la sucursal activa. */
+  kitchen: "/comandas",
 } as const;
+
+/** Seguimiento público de un pedido. El token no es el folio. */
+export function orderPath(accessToken: string): string {
+  return `/pedido/${accessToken}`;
+}
+
+/** Enlace público del negocio. Con sucursal, abre esa oferta. */
+export function publicMenuPath(publicCode: string, branchId?: string): string {
+  const path = `/m/${publicCode}`;
+  if (!branchId) return path;
+  return `${path}?sucursal=${encodeURIComponent(branchId)}`;
+}
+
+/** Vista previa autenticada de una sucursal, publicada o no. */
+export function menuPreviewPath(branchId: string): string {
+  return `${ROUTES.menuDesk}/vista?sucursal=${encodeURIComponent(branchId)}`;
+}
 
 /** P03 — Cobro CoDi de un cobro concreto. */
 export function chargePath(chargeId: string): string {
@@ -57,6 +78,7 @@ export const PRIVATE_PATH_PREFIXES: readonly string[] = [
   ROUTES.branches,
   ROUTES.products,
   ROUTES.caja,
+  ROUTES.kitchen,
 ];
 
 const SALE_DETAIL = /^\/ventas\/[^/]+$/;

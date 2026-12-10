@@ -119,7 +119,12 @@ function DetailBody({ detail }: { detail: MovementDetail }) {
   if (detail.sale) {
     rows.splice(1, 0, ["Origen", detail.sale.originLabel]);
     rows.splice(2, 0, ["Sucursal", detail.sale.branchName]);
-    rows.splice(3, 0, ["Total del carrito", formatMxn(detail.sale.totalCents)]);
+    rows.splice(3, 0, [
+      detail.sale.originLabel === "Menú"
+        ? "Total del pedido"
+        : "Total del carrito",
+      formatMxn(detail.sale.totalCents),
+    ]);
     if (detail.sale.qrWaitLabel) {
       rows.splice(4, 0, ["Hasta el QR", detail.sale.qrWaitLabel]);
     }

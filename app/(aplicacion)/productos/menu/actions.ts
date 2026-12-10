@@ -1,0 +1,53 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { getDb } from "@/adapters/db/client";
+import { loginUrl, ROUTES } from "@/lib/routes";
+import {
+  saveBranchPublication,
+  saveMenuBusiness,
+} from "@/modules/menu/service";
+import { resolveMerchantContext } from "@/modules/identity/session";
+
+async function requireUser() {
+  const result = await resolveMerchantContext();
+  if (result.status === "ok") return result.context;
+  redirect(
+    loginUrl({
+      reason:
+        result.status === "no_merchant" ? "sin-comercio" : "sesion-expirada",
+    }),
+  );
+}
+
+function back(error?: string): never {
+  const path = error ? `${ROUTES.menuDesk}?error=${error}` : ROUTES.menuDesk;
+  redirect(path);
+}
+
+export async function saveMenuBusinessAction(formData: FormData) {
+  const context = await requireUser();
+  const result = await saveMenuBusiness(getDb(), context.merchantId, {
+    whatsappPhone: String(formData.get("whatsappPhone") ?? ""),
+    catalogKind: String(formData.get("catalogKind") ?? ""),
+  });
+  if (!result.ok) back(result.error);
+  back();
+}
+
+export async function saveBranchPublicationAction(formData: FormData) {
+  const context = await requireUser();
+  const result = await saveBranchPublication(
+    getDb(),
+    context.merchantId,
+    String(formData.get("branchId") ?? ""),
+    {
+      address: String(formData.get("address") ?? ""),
+      whatsappPhone: String(formData.get("whatsappPhone") ?? ""),
+      published: formData.get("published") === "on",
+      ordersPaused: formData.get("ordersPaused") === "on",
+    },
+  );
+  if (!result.ok) back(result.error);
+  back();
+}

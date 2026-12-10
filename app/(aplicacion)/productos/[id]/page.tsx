@@ -251,8 +251,7 @@ function OfferCard({
           Visible en el menú público
         </label>
         <p className="text-sm text-muted-foreground">
-          El menú todavía no se publica. Esta opción queda guardada para cuando
-          se abra.
+          Solo aparece en el menú público si esta sucursal está publicada.
         </p>
         <Button type="submit" size="md">
           Guardar oferta

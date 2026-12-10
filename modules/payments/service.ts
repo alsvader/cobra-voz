@@ -13,6 +13,7 @@ import {
 } from "@/adapters/db/schema";
 import { REAL_QR_AMOUNT_CENTS } from "@/adapters/pey/contract";
 import { isValidAmountCents } from "@/modules/charges/amount";
+import { openMenuComanda } from "@/modules/menu/kitchen";
 import {
   consumeHeldReservation,
   salePaymentNeedsReview,
@@ -291,6 +292,7 @@ export async function recordPeyPayment(
         ),
       );
     await consumeHeldReservation(tx, instrument.chargeId);
+    await openMenuComanda(tx, instrument.chargeId, now);
 
     return { outcome: "paid", duplicate: false };
   });

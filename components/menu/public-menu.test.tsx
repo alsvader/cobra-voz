@@ -1,0 +1,144 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PublicMenu } from "./public-menu";
+import type { PublicBranch, PublicOffer } from "@/modules/menu/service";
+
+const push = vi.fn();
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push }),
+}));
+
+const centro: PublicBranch = {
+  id: "11111111-1111-4111-8111-111111111111",
+  name: "Centro",
+  address: "Calle 1",
+  ordersPaused: false,
+};
+const plaza: PublicBranch = {
+  id: "22222222-2222-4222-8222-222222222222",
+  name: "Plaza",
+  address: "Calle 2",
+  ordersPaused: false,
+};
+
+const offers: PublicOffer[] = [
+  {
+    productId: "33333333-3333-4333-8333-333333333333",
+    name: "Taco",
+    category: "Tacos",
+    description: null,
+    priceCents: 2000,
+    soldOut: false,
+    availableUnits: 4,
+    hasPhoto: false,
+  },
+  {
+    productId: "44444444-4444-4444-8444-444444444444",
+    name: "Agua",
+    category: "Bebidas",
+    description: null,
+    priceCents: 1500,
+    soldOut: true,
+    availableUnits: 0,
+    hasPhoto: false,
+  },
+];
+
+describe("menú público", () => {
+  beforeEach(() => {
+    push.mockReset();
+  });
+
+  it("muestra precio y existencias, y no deja pedir lo agotado", async () => {
+    const user = userEvent.setup();
+    render(
+      <PublicMenu
+        publicCode={"a".repeat(32)}
+        merchantName="Taquería"
+        title="Menú"
+        branches={[centro]}
+        branch={centro}
+        offers={offers}
+      />,
+    );
+    expect(
+      screen.getByRole("heading", { name: "Menú · Centro" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/\$20\.00 · Quedan 4/)).toBeInTheDocument();
+    expect(screen.getByText(/\$15\.00 · Agotado/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Agregar Agua" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
+    expect(screen.getByText("Total $20.00")).toBeInTheDocument();
+  });
+
+  it("cambiar de sucursal con carrito pide confirmación y lo vacía", async () => {
+    const user = userEvent.setup();
+    render(
+      <PublicMenu
+        publicCode={"a".repeat(32)}
+        merchantName="Taquería"
+        title="Menú"
+        branches={[centro, plaza]}
+        branch={centro}
+        offers={offers}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
+    await user.click(screen.getByRole("button", { name: /Plaza/ }));
+    const dialog = screen.getByRole("alertdialog");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Seguir aquí" }),
+    );
+    expect(push).not.toHaveBeenCalled();
+    expect(screen.getByText("Total $20.00")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Plaza/ }));
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "Vaciar y cambiar",
+      }),
+    );
+    expect(push).toHaveBeenCalledWith(
+      `/m/${"a".repeat(32)}?sucursal=${plaza.id}`,
+    );
+  });
+
+  it("no abre el pago si el WhatsApp no tiene 10 dígitos", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <PublicMenu
+        publicCode="abc"
+        merchantName="Taquería"
+        title="Menú"
+        branches={[centro]}
+        branch={centro}
+        offers={offers}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
+    await user.type(screen.getByLabelText("WhatsApp"), "55123");
+    await user.click(screen.getByRole("button", { name: "Pagar" }));
+    expect(screen.getByText(/10 dígitos/)).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("con el carrito vacío cambia de sucursal sin preguntar", async () => {
+    const user = userEvent.setup();
+    render(
+      <PublicMenu
+        publicCode="abc"
+        merchantName="Taquería"
+        title="Menú"
+        branches={[centro, plaza]}
+        branch={centro}
+        offers={offers}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: /Plaza/ }));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(push).toHaveBeenCalledWith("/m/abc?sucursal=" + plaza.id);
+  });
+});

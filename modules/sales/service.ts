@@ -391,7 +391,9 @@ async function saleBreakdown(
       ),
     )
     .limit(1);
-  if (!order || order.origin !== "caja") return null;
+  if (!order || (order.origin !== "caja" && order.origin !== "menu")) {
+    return null;
+  }
   const lines = await db
     .select({
       name: saleLines.nameSnapshot,
@@ -403,7 +405,7 @@ async function saleBreakdown(
     .where(eq(saleLines.saleOrderId, order.id))
     .orderBy(saleLines.position);
   return {
-    originLabel: "Caja",
+    originLabel: order.origin === "menu" ? "Menú" : "Caja",
     branchName: order.branchName,
     totalCents: order.totalCents,
     lines,

@@ -1,9 +1,13 @@
 import Link from "next/link";
-import { House, ReceiptText } from "lucide-react";
+import { ChefHat, House, ReceiptText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ROUTES } from "@/lib/routes";
 
-export function AppNav({ current }: { current: "inicio" | "ventas" }) {
+export function AppNav({
+  current,
+}: {
+  current: "inicio" | "ventas" | "comandas";
+}) {
   const item = (active: boolean) =>
     cn(
       "flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-sm font-semibold",
@@ -22,6 +26,14 @@ export function AppNav({ current }: { current: "inicio" | "ventas" }) {
       >
         <House aria-hidden="true" className="size-5" />
         Inicio
+      </Link>
+      <Link
+        href={ROUTES.kitchen}
+        aria-current={current === "comandas" ? "page" : undefined}
+        className={item(current === "comandas")}
+      >
+        <ChefHat aria-hidden="true" className="size-5" />
+        Comandas
       </Link>
       <Link
         href={ROUTES.sales}

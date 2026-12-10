@@ -55,6 +55,8 @@ type ChargeRequest = {
   concept?: string | null;
   /** Número escrito por el comercio. Null si debe elegirse uno libre. */
   numRef?: number | null;
+  /** Regreso del enlace. Si falta, se usan las páginas genéricas. */
+  linkReturn?: { successUrl: string; backUrl: string };
 };
 
 /**
@@ -451,7 +453,7 @@ export async function createCharge(
         chargeId: inserted.id,
         amountCents: inserted.amountCents,
         expirationSeconds: QR_EXPIRATION_SECONDS,
-        ...paymentLinkReturnUrls(),
+        ...(input.linkReturn ?? paymentLinkReturnUrls()),
       });
     } else {
       outcome =

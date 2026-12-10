@@ -1,4 +1,5 @@
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { randomBytes } from "node:crypto";
+import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Database } from "@/adapters/db/create-db";
 import {
   branchOffers,
@@ -12,6 +13,9 @@ import { idempotencyKeySchema } from "@/modules/charges/schemas";
 import { createCharge, getCharge } from "@/modules/charges/service";
 import type { ChargeDto } from "@/modules/charges/types";
 import { effectivePriceCents } from "@/modules/catalog/service";
+import { normalizeMxPhone } from "@/modules/charges/phone";
+import { getPublicConfig } from "@/lib/config/public-env";
+import { orderPath } from "@/lib/routes";
 import { RESERVATION_MS } from "./reservation";
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -34,12 +38,14 @@ export type CheckoutLine = {
 
 type CheckoutFailure = {
   ok: false;
-  error: "empty" | "invalid" | "stale" | "unavailable";
+  error:
+    "empty" | "invalid" | "stale" | "unavailable" | "paused" | "invalid_phone";
   stale?: StaleLine[];
 };
 
 type Prepared =
-  { kind: "replay"; chargeId: string } | { kind: "ready"; saleId: string };
+  | { kind: "replay"; chargeId: string; accessToken: string | null }
+  | { kind: "ready"; saleId: string; accessToken: string | null };
 
 export async function checkoutRegisterSale(
   deps: { db: Database; pey: PeyAdapter; now?: () => Date },
@@ -50,9 +56,19 @@ export async function checkoutRegisterSale(
     lines: CheckoutLine[];
     cartStartedAt?: string | null;
     priceCorrections?: number;
+    /** `menu` exige WhatsApp, oferta pública y sucursal publicada. */
+    mode?: "caja" | "menu";
+    whatsapp?: string;
+    appUrl?: string;
   },
 ): Promise<
-  | { ok: true; charge: ChargeDto; replayed: boolean }
+  | {
+      ok: true;
+      charge: ChargeDto;
+      replayed: boolean;
+      accessToken: string | null;
+      totalCents: number;
+    }
   | CheckoutFailure
   | {
       ok: false;
@@ -61,6 +77,12 @@ export async function checkoutRegisterSale(
 > {
   if (!idempotencyKeySchema.safeParse(input.idempotencyKey).success) {
     return { ok: false, error: "invalid" };
+  }
+  const mode = input.mode ?? "caja";
+  const whatsapp =
+    mode === "menu" ? normalizeMxPhone(input.whatsapp ?? "") : null;
+  if (mode === "menu" && !whatsapp) {
+    return { ok: false, error: "invalid_phone" };
   }
   const lines = mergeLines(input.lines);
   if (!lines) return { ok: false, error: "empty" };
@@ -76,38 +98,73 @@ export async function checkoutRegisterSale(
         input.idempotencyKey,
       );
       if (existing?.chargeId) {
-        return { kind: "replay", chargeId: existing.chargeId };
+        if (
+          mode === "menu" &&
+          (existing.customerWhatsapp !== whatsapp ||
+            existing.branchId !== input.branchId)
+        ) {
+          stop({ ok: false, error: "invalid" });
+        }
+        return {
+          kind: "replay",
+          chargeId: existing.chargeId,
+          accessToken: existing.publicAccessToken,
+        };
       }
-      if (existing) return { kind: "ready", saleId: existing.id };
+      if (existing) {
+        if (
+          mode === "menu" &&
+          (existing.customerWhatsapp !== whatsapp ||
+            existing.branchId !== input.branchId)
+        ) {
+          stop({ ok: false, error: "invalid" });
+        }
+        return {
+          kind: "ready",
+          saleId: existing.id,
+          accessToken: existing.publicAccessToken,
+        };
+      }
 
       const [branch] = await tx
-        .select({ id: branches.id })
+        .select({
+          id: branches.id,
+          menuPublishedAt: branches.menuPublishedAt,
+          ordersPausedAt: branches.ordersPausedAt,
+        })
         .from(branches)
         .where(
           and(
             eq(branches.id, input.branchId),
             eq(branches.merchantId, input.merchantId),
             isNull(branches.disabledAt),
+            ...(mode === "menu" ? [isNotNull(branches.menuPublishedAt)] : []),
           ),
         )
         .limit(1);
       if (!branch) stop({ ok: false, error: "stale", stale: [] });
+      if (mode === "menu" && branch.ordersPausedAt) {
+        stop({ ok: false, error: "paused" });
+      }
 
       const priced = await priceLines(
         tx,
         input.merchantId,
         input.branchId,
         lines,
+        mode,
       );
       if (!priced.ok) stop(priced);
 
       const tracks = priced.lines.some((line) => line.trackStock);
+      const accessToken =
+        mode === "menu" ? randomBytes(16).toString("hex") : null;
       const [sale] = await tx
         .insert(saleOrders)
         .values({
           merchantId: input.merchantId,
           branchId: input.branchId,
-          origin: "caja",
+          origin: mode,
           totalCents: priced.totalCents,
           reservationStatus: tracks ? "held" : "none",
           reservationExpiresAt: tracks
@@ -116,6 +173,8 @@ export async function checkoutRegisterSale(
           idempotencyKey: input.idempotencyKey,
           cartStartedAt: measure.cartStartedAt,
           priceCorrections: measure.priceCorrections,
+          customerWhatsapp: whatsapp,
+          publicAccessToken: accessToken,
         })
         .returning({ id: saleOrders.id });
       if (!sale) stop({ ok: false, error: "unavailable" });
@@ -165,7 +224,7 @@ export async function checkoutRegisterSale(
         }
       }
 
-      return { kind: "ready", saleId: sale.id };
+      return { kind: "ready", saleId: sale.id, accessToken };
     });
   } catch (error) {
     if (isStop(error)) return error.failure;
@@ -175,7 +234,13 @@ export async function checkoutRegisterSale(
   if (prepared.kind === "replay") {
     const charge = await getCharge(deps, input.merchantId, prepared.chargeId);
     if (!charge) return { ok: false, error: "unavailable" };
-    return { ok: true, charge, replayed: true };
+    return {
+      ok: true,
+      charge,
+      replayed: true,
+      accessToken: prepared.accessToken,
+      totalCents: charge.amountCents,
+    };
   }
 
   const [sale] = await deps.db
@@ -185,14 +250,19 @@ export async function checkoutRegisterSale(
     .limit(1);
   if (!sale) return { ok: false, error: "unavailable" };
 
+  const menuReturn =
+    mode === "menu" && prepared.accessToken
+      ? orderReturnUrls(prepared.accessToken, input.appUrl)
+      : null;
   const created = await createCharge(
     deps,
     input.merchantId,
     {
       amountCents: sale.totalCents,
       idempotencyKey: input.idempotencyKey,
-      method: "qr",
-      concept: "Venta en caja",
+      method: mode === "menu" ? "link" : "qr",
+      concept: mode === "menu" ? null : "Venta en caja",
+      linkReturn: menuReturn ?? undefined,
     },
     input.branchId,
   );
@@ -205,7 +275,21 @@ export async function checkoutRegisterSale(
       and(eq(saleOrders.id, prepared.saleId), isNull(saleOrders.chargeId)),
     );
 
-  return { ok: true, charge: created.charge, replayed: created.replayed };
+  return {
+    ok: true,
+    charge: created.charge,
+    replayed: created.replayed,
+    accessToken: prepared.accessToken,
+    totalCents: sale.totalCents,
+  };
+}
+
+function orderReturnUrls(
+  accessToken: string,
+  appUrl = getPublicConfig().appUrl,
+): { successUrl: string; backUrl: string } {
+  const page = `${appUrl.replace(/\/$/, "")}${orderPath(accessToken)}`;
+  return { successUrl: page, backUrl: page };
 }
 
 function pilotMeasure(
@@ -254,7 +338,13 @@ function mergeLines(lines: CheckoutLine[]): CheckoutLine[] | null {
 
 async function lockSale(tx: Tx, merchantId: string, idempotencyKey: string) {
   const [row] = await tx
-    .select({ id: saleOrders.id, chargeId: saleOrders.chargeId })
+    .select({
+      id: saleOrders.id,
+      chargeId: saleOrders.chargeId,
+      branchId: saleOrders.branchId,
+      customerWhatsapp: saleOrders.customerWhatsapp,
+      publicAccessToken: saleOrders.publicAccessToken,
+    })
     .from(saleOrders)
     .where(
       and(
@@ -287,6 +377,7 @@ async function priceLines(
   merchantId: string,
   branchId: string,
   lines: CheckoutLine[],
+  mode: "caja" | "menu",
 ): Promise<Priced> {
   const ids = lines.map((line) => line.productId);
   const rows = await tx
@@ -301,6 +392,7 @@ async function priceLines(
       trackStock: branchOffers.trackStock,
       quantityOnHand: branchOffers.quantityOnHand,
       quantityReserved: branchOffers.quantityReserved,
+      visiblePublicly: branchOffers.visiblePublicly,
     })
     .from(branchOffers)
     .innerJoin(products, eq(products.id, branchOffers.productId))
@@ -319,7 +411,7 @@ async function priceLines(
 
   for (const line of lines) {
     const row = byProduct.get(line.productId);
-    if (!row || row.archivedAt) {
+    if (!row || row.archivedAt || (mode === "menu" && !row.visiblePublicly)) {
       stale.push({
         productId: line.productId,
         name: row?.name ?? "Producto",

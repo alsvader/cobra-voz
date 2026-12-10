@@ -12,24 +12,45 @@ import {
 } from "drizzle-orm/pg-core";
 import { authUsers } from "drizzle-orm/supabase";
 import { timestamps, timestamptz } from "./columns";
+import { publicCatalogKind } from "./enums";
 
 /**
  * Comercio del piloto. Solo guarda datos públicos no sensibles: las
  * credenciales de Pey viven en variables de entorno del servidor (RN-20).
  */
-export const merchants = pgTable("merchants", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  name: text("name").notNull(),
-  /** Zona IANA usada en CONSULTAS de reportes (día comercial); el UTC no se toca. */
-  timezone: text("timezone").notNull().default("America/Mexico_City"),
-  /** Identificador de la cuenta receptora ya registrada en Pey (`bankAccountId`). */
-  peyBankAccountId: text("pey_bank_account_id").notNull(),
-  /** Etiqueta no sensible para A02, p. ej. «Cuenta terminación 1234». */
-  receivingAccountLabel: text("receiving_account_label"),
-  /** Vacío mientras el comercio se puede usar. Los cobros históricos se quedan. */
-  disabledAt: timestamptz("disabled_at"),
-  ...timestamps,
-}).enableRLS();
+export const merchants = pgTable(
+  "merchants",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    /** Zona IANA usada en CONSULTAS de reportes (día comercial); el UTC no se toca. */
+    timezone: text("timezone").notNull().default("America/Mexico_City"),
+    /** Identificador de la cuenta receptora ya registrada en Pey (`bankAccountId`). */
+    peyBankAccountId: text("pey_bank_account_id").notNull(),
+    /** Etiqueta no sensible para A02, p. ej. «Cuenta terminación 1234». */
+    receivingAccountLabel: text("receiving_account_label"),
+    /** Vacío mientras el comercio se puede usar. Los cobros históricos se quedan. */
+    disabledAt: timestamptz("disabled_at"),
+    /** Enlace público estable. 32 hex, distinto del id interno. */
+    publicCode: text("public_code")
+      .notNull()
+      .default(sql`replace(gen_random_uuid()::text, '-', '')`),
+    /** WhatsApp del negocio. Respaldo si la sucursal no tiene el suyo. */
+    whatsappPhone: text("whatsapp_phone"),
+    ...timestamps,
+  },
+  (table) => [
+    unique("merchants_public_code_key").on(table.publicCode),
+    check(
+      "merchants_public_code_token",
+      sql`${table.publicCode} ~ '^[0-9a-f]{32}$'`,
+    ),
+    check(
+      "merchants_whatsapp_phone",
+      sql`${table.whatsappPhone} is null or ${table.whatsappPhone} ~ '^[0-9]{10}$'`,
+    ),
+  ],
+).enableRLS();
 
 /**
  * Local de un comercio. «Principal» es la sucursal inicial y no se muestra
@@ -47,6 +68,14 @@ export const branches = pgTable(
     isInitial: boolean("is_initial").notNull().default(false),
     /** Vacío mientras la sucursal se puede usar. Los cobros históricos se quedan. */
     disabledAt: timestamptz("disabled_at"),
+    /** Dirección que ve el cliente al elegir sucursal. */
+    address: text("address"),
+    /** WhatsApp de esta sucursal. Si falta, se usa el del negocio. */
+    whatsappPhone: text("whatsapp_phone"),
+    /** Vacío: el menú de esta sucursal no está publicado. */
+    menuPublishedAt: timestamptz("menu_published_at"),
+    /** Con menú publicado, no acepta pedidos nuevos. */
+    ordersPausedAt: timestamptz("orders_paused_at"),
     ...timestamps,
   },
   (table) => [
@@ -61,6 +90,14 @@ export const branches = pgTable(
     check(
       "branches_name_length",
       sql`char_length(btrim(${table.name})) between 2 and 80`,
+    ),
+    check(
+      "branches_address_length",
+      sql`${table.address} is null or char_length(btrim(${table.address})) between 2 and 160`,
+    ),
+    check(
+      "branches_whatsapp_phone",
+      sql`${table.whatsappPhone} is null or ${table.whatsappPhone} ~ '^[0-9]{10}$'`,
     ),
   ],
 ).enableRLS();
@@ -112,5 +149,9 @@ export const merchantPreferences = pgTable("merchant_preferences", {
   voiceAnnouncementsEnabled: boolean("voice_announcements_enabled")
     .notNull()
     .default(true),
+  /** `menu` habla de comandas; `catalog` habla de pedidos. */
+  publicCatalogKind: publicCatalogKind("public_catalog_kind")
+    .notNull()
+    .default("menu"),
   ...timestamps,
 }).enableRLS();
