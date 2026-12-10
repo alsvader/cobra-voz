@@ -1,0 +1,80 @@
+import { Activity, useState } from "react";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { ProductForm } from "./product-form";
+
+const defaults = {
+  name: "",
+  category: "",
+  description: "",
+  price: "",
+  kind: "item" as const,
+};
+
+function Screen() {
+  const [mode, setMode] = useState<"visible" | "hidden">("visible");
+  return (
+    <>
+      <button type="button" onClick={() => setMode("hidden")}>
+        Salir
+      </button>
+      <button type="button" onClick={() => setMode("visible")}>
+        Volver
+      </button>
+      <Activity mode={mode}>
+        <ProductForm
+          action={vi.fn()}
+          error={null}
+          defaults={defaults}
+          submitLabel="Crear producto"
+        />
+      </Activity>
+    </>
+  );
+}
+
+describe("alta de producto", () => {
+  it("al volver a la pantalla el nombre queda vacío", async () => {
+    const user = userEvent.setup();
+    render(<Screen />);
+    const name = screen.getByRole("textbox", { name: "Nombre" });
+    await user.type(name, "Taco");
+    expect(name).toHaveValue("Taco");
+
+    await user.click(screen.getByRole("button", { name: "Salir" }));
+    await user.click(screen.getByRole("button", { name: "Volver" }));
+
+    expect(screen.getByRole("textbox", { name: "Nombre" })).toHaveValue("");
+  });
+
+  it("la ficha de un producto ya guardado conserva el nombre", async () => {
+    const user = userEvent.setup();
+    function Edit() {
+      const [mode, setMode] = useState<"visible" | "hidden">("visible");
+      return (
+        <>
+          <button type="button" onClick={() => setMode("hidden")}>
+            Salir
+          </button>
+          <button type="button" onClick={() => setMode("visible")}>
+            Volver
+          </button>
+          <Activity mode={mode}>
+            <ProductForm
+              action={vi.fn()}
+              error={null}
+              productId="11111111-1111-4111-8111-111111111111"
+              defaults={{ ...defaults, name: "Taco" }}
+              submitLabel="Guardar ficha"
+            />
+          </Activity>
+        </>
+      );
+    }
+    render(<Edit />);
+    await user.click(screen.getByRole("button", { name: "Salir" }));
+    await user.click(screen.getByRole("button", { name: "Volver" }));
+    expect(screen.getByRole("textbox", { name: "Nombre" })).toHaveValue("Taco");
+  });
+});

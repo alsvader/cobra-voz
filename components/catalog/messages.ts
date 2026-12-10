@@ -21,7 +21,7 @@ export const CATALOG_ERRORS: Record<string, string> = {
   stock_remaining: "Deja la cantidad en cero antes de dejar de contar.",
   invalid_adjustment: STOCK_REASON_MESSAGE,
   insufficient_stock: "La cantidad no puede quedar por debajo de lo apartado.",
-  photo_rejected: "Usa una imagen JPG, PNG o WebP de hasta 1.5 MB.",
+  photo_rejected: "Usa una imagen JPG, PNG o WebP de hasta 4 MB.",
   photo_unavailable:
     "No pudimos guardar la foto. El producto sí quedó registrado.",
   unavailable: "No pudimos guardar el cambio. Inténtalo de nuevo.",

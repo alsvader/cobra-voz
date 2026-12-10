@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RegisterCart } from "./register-cart";
@@ -114,5 +114,18 @@ describe("carrito de caja", () => {
     await user.click(screen.getByRole("button", { name: "Cobrar" }));
     const sent = JSON.parse(String(vi.mocked(fetch).mock.calls[1][1]?.body));
     expect(sent.priceCorrections).toBe(1);
+  });
+
+  it("al volver con el historial del navegador el carrito queda vacío", async () => {
+    const user = userEvent.setup();
+    render(
+      <RegisterCart branchId="branch-1" branchName="Centro" offers={offers} />,
+    );
+    await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
+    expect(screen.getByRole("button", { name: "Cobrar" })).toBeEnabled();
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Cobrar" })).toBeDisabled();
+    });
   });
 });

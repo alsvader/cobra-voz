@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { TextField } from "@/components/ui/text-field";
@@ -22,8 +25,29 @@ export function ProductForm({
   submitLabel: string;
   productId?: string;
 }) {
+  const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    // Alta nueva: Next deja la pantalla montada al salir (cacheComponents).
+    // Al volver, el nombre del producto anterior seguía en el campo.
+    if (productId) return;
+    const form = formRef.current;
+    form?.reset();
+    function onPageShow(event: PageTransitionEvent) {
+      if (event.persisted) formRef.current?.reset();
+    }
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, [productId]);
+
   return (
-    <form action={action} className="flex flex-col gap-5" noValidate>
+    <form
+      ref={formRef}
+      action={action}
+      className="flex flex-col gap-5"
+      autoComplete="off"
+      noValidate
+    >
       {productId ? (
         <input type="hidden" name="productId" value={productId} />
       ) : null}
@@ -34,7 +58,7 @@ export function ProductForm({
       ) : null}
       <TextField
         label="Nombre"
-        name="name"
+        name="productName"
         required
         defaultValue={defaults.name}
         autoComplete="off"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -76,6 +76,26 @@ export function RegisterCart({
     setCartStartedAt(null);
     setPriceCorrections(0);
   }
+
+  useEffect(() => {
+    function emptyCart() {
+      setQuantities({});
+      setCancelOpen(false);
+      setMessage(null);
+      setIdempotencyKey(null);
+      setCartStartedAt(null);
+      setPriceCorrections(0);
+    }
+    function onPageShow(event: PageTransitionEvent) {
+      if (event.persisted) emptyCart();
+    }
+    window.addEventListener("pageshow", onPageShow);
+    window.addEventListener("popstate", emptyCart);
+    return () => {
+      window.removeEventListener("pageshow", onPageShow);
+      window.removeEventListener("popstate", emptyCart);
+    };
+  }, []);
 
   async function charge() {
     const key = idempotencyKey ?? newIdempotencyKey();

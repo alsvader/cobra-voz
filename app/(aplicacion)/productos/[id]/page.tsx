@@ -13,6 +13,7 @@ import {
 } from "@/app/(aplicacion)/productos/actions";
 import { catalogErrorMessage } from "@/components/catalog/messages";
 import { ProductForm } from "@/components/catalog/product-form";
+import { ProductPhotoForm } from "@/components/catalog/product-photo-form";
 import { AppShell } from "@/components/ui/app-shell";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
@@ -121,24 +122,7 @@ async function DetailContent({
           />
         ) : null}
 
-        <form action={uploadPhotoAction} className="flex flex-col gap-3">
-          <input type="hidden" name="productId" value={product.id} />
-          <label className="flex flex-col gap-2 text-base font-semibold">
-            Foto
-            <input
-              type="file"
-              name="photo"
-              accept="image/jpeg,image/png,image/webp"
-              className="text-sm font-normal"
-            />
-          </label>
-          <p className="text-sm text-muted-foreground">
-            Opcional. Al cambiarla, se ve igual en todas las sucursales.
-          </p>
-          <Button type="submit" variant="outline" size="md">
-            Guardar foto
-          </Button>
-        </form>
+        <ProductPhotoForm productId={product.id} action={uploadPhotoAction} />
 
         <ProductForm
           action={updateProductAction}

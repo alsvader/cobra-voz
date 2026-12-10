@@ -1,8 +1,9 @@
 import "server-only";
 import { readSignupAuthConfig } from "@/adapters/auth/admin";
+import { sniffImageType } from "@/modules/catalog/photo";
 
 const BUCKET = "product-photos";
-const MAX_BYTES = 1_500_000;
+const MAX_BYTES = 4_000_000;
 
 const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp"]);
 
@@ -35,10 +36,20 @@ export function acceptedPhoto(file: {
   type: string;
   size: number;
 }): PhotoError | null {
-  if (!ALLOWED.has(file.type) || file.size <= 0 || file.size > MAX_BYTES) {
-    return "rejected";
-  }
+  if (file.size <= 0 || file.size > MAX_BYTES) return "rejected";
+  if (!ALLOWED.has(file.type)) return "rejected";
   return null;
+}
+
+async function ensureBucket(config: {
+  supabaseUrl: string;
+  secretKey: string;
+}): Promise<void> {
+  await fetch(`${config.supabaseUrl}/storage/v1/bucket`, {
+    method: "POST",
+    headers: storageHeaders(config.secretKey, "application/json"),
+    body: JSON.stringify({ id: BUCKET, name: BUCKET, public: false }),
+  }).catch(() => undefined);
 }
 
 /** Sube la foto del producto. La clave la decide el catálogo, no el archivo. */
@@ -47,8 +58,13 @@ export async function uploadProductPhoto(input: {
   bytes: Uint8Array;
   contentType: string;
 }): Promise<{ ok: true } | { ok: false; error: PhotoError }> {
+  const sniffed = sniffImageType(input.bytes);
+  const contentType = ALLOWED.has(input.contentType)
+    ? input.contentType
+    : sniffed;
+  if (!contentType) return { ok: false, error: "rejected" };
   const rejected = acceptedPhoto({
-    type: input.contentType,
+    type: contentType,
     size: input.bytes.byteLength,
   });
   if (rejected) return { ok: false, error: rejected };
@@ -56,12 +72,13 @@ export async function uploadProductPhoto(input: {
   if (!config) return { ok: false, error: "unavailable" };
 
   try {
+    await ensureBucket(config);
     const response = await fetch(
       objectUrl(config.supabaseUrl, input.objectKey),
       {
         method: "POST",
         headers: {
-          ...storageHeaders(config.secretKey, input.contentType),
+          ...storageHeaders(config.secretKey, contentType),
           "x-upsert": "true",
         },
         body: new Uint8Array(input.bytes),

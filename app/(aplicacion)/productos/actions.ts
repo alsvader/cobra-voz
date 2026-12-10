@@ -5,6 +5,7 @@ import { getDb } from "@/adapters/db/client";
 import { uploadProductPhoto } from "@/adapters/storage/product-photos";
 import { loginUrl, productPath, ROUTES } from "@/lib/routes";
 import { parseAmountToCents } from "@/modules/charges/amount";
+import { sniffImageType } from "@/modules/catalog/photo";
 import {
   adjustOfferStock,
   assignProductToBranch,
@@ -38,7 +39,7 @@ function kindOf(value: FormDataEntryValue | null): ProductKind {
 function productFields(formData: FormData) {
   const price = parseAmountToCents(String(formData.get("price") ?? ""));
   return {
-    name: String(formData.get("name") ?? ""),
+    name: String(formData.get("productName") ?? ""),
     category: String(formData.get("category") ?? ""),
     description: String(formData.get("description") ?? ""),
     basePriceCents: price.ok ? price.cents : 0,
@@ -49,7 +50,7 @@ function productFields(formData: FormData) {
 
 function retryNew(error: string, formData: FormData): never {
   const params = new URLSearchParams({ error });
-  const name = String(formData.get("name") ?? "")
+  const name = String(formData.get("productName") ?? "")
     .trim()
     .slice(0, 80);
   if (name) params.set("nombre", name);
@@ -113,11 +114,21 @@ export async function uploadPhotoAction(formData: FormData) {
     redirect(productPath(productId) + "?error=photo_rejected");
   }
   const bytes = new Uint8Array(await file.arrayBuffer());
+  const sniffed = sniffImageType(bytes);
+  const contentType =
+    file.type === "image/jpeg" ||
+    file.type === "image/png" ||
+    file.type === "image/webp"
+      ? file.type
+      : sniffed;
+  if (!contentType) {
+    redirect(productPath(productId) + "?error=photo_rejected");
+  }
   const objectKey = productPhotoKey(context.merchantId, productId);
   const uploaded = await uploadProductPhoto({
     objectKey,
     bytes,
-    contentType: file.type,
+    contentType,
   });
   if (!uploaded.ok) {
     const code =

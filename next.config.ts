@@ -29,6 +29,9 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {
+    serverActions: {
+      bodySizeLimit: "4mb",
+    },
     // Detección de conectividad (useOffline) para el banner global.
     useOffline: true,
   },
