@@ -36,7 +36,7 @@ Hoy un comerciante puede cobrar un importe dictado o capturado y consultar sus v
 
 ## Reglas de negocio
 
-**Importes durante las pruebas.** CobraVoz calcula y guarda el total de los productos (por ejemplo, $30.00 MXN), pero envía a Pey un cobro de $0.01 MXN. El importe liquidado se registra por separado con su referencia bancaria. El servidor confirma el pago cuando la transacción coincide con el importe enviado en esa etapa. En producción se enviará el total real del carrito. Al retirar el tratamiento de prueba se conservará el historial de los cobros y pagos ya registrados.
+**Importes durante esta fase.** La fase actual es de pruebas a un centavo y, a la vez, medio productiva: el cobro CoDi sí se hace con el banco y queda conciliado. CobraVoz calcula y guarda el total de los productos (por ejemplo, $30.00 MXN), pero envía a Pey $0.01 MXN. El importe liquidado se registra por separado con su referencia bancaria. El servidor confirma el pago cuando la transacción coincide con ese centavo. Enviar a Pey el total del carrito queda para después de salir de esta fase. Al hacerlo se conserva el historial de los cobros y pagos ya registrados.
 
 - El producto pertenece a un negocio. Existencias, precio propio y disponibilidad pertenecen a su oferta por sucursal. Caja usa las ofertas de la sucursal activa y autorizada.
 - La sucursal de la venta queda fijada al iniciar el cobro. Cambiar de sucursal después no reubica el pago ni su efecto en existencias.
@@ -77,7 +77,7 @@ La consulta de un QR devuelve sus transacciones y el enlace informa su estado de
 | CA-12 | Agregar productos y confirmar **Cancelar venta** antes de iniciar el pago. | El carrito queda vacío, Caja queda lista para una nueva venta y no se genera un cobro, un movimiento en Ventas ni un cambio de stock. |
 | CA-13 | Abrir y cerrar la confirmación de cancelación sin aceptar, y luego iniciar el cobro. | El carrito conserva sus renglones. Una vez iniciado el cobro, el cierre sigue la conciliación y reserva del cobro emitido. |
 
-**Medición del piloto.** Medir el tiempo desde el primer artículo seleccionado hasta que aparece el QR, y registrar cuántas ventas con carrito requieren corregir el total antes de cobrar. Esa medición todavía no se ha tomado.
+**Medición del piloto.** Medir el tiempo desde el primer artículo seleccionado hasta que aparece el QR, y registrar cuántas ventas con carrito requieren corregir el total antes de cobrar. La primera medición con banco está en la verificación de esta entrega.
 
 **Propuestas para el piloto.** Una taquería, una sucursal y cinco artículos, incluido un combo. Una segunda sucursal de prueba permite validar precios, existencias e identidad de sucursal aunque la demo muestre una sola.
 
@@ -87,21 +87,22 @@ El menú público, el enlace, WhatsApp y las comandas pertenecen al PRD 02. Esta
 
 ### Todavía no
 
-- Enviar a Pey el total real del carrito. Sigue el cobro de prueba de $0.01.
-- Un cobro CoDi real desde la caja hasta Ventas. En local el recorrido llega al QR, pero ese código dice «QR de prueba · no sirve para pagar». El simulador de Pey no deja liquidarlo con un banco.
+- Enviar a Pey el total del carrito en lugar del centavo. Queda para después de salir de esta fase de pruebas. Hoy el cobro es real: el banco liquida $0.01 y Ventas guarda aparte el total del carrito como importe solicitado.
 
 No hay pantalla para surtir o devolver un pago en revisión. El negocio no tiene un segundo departamento que revise el pago antes de seguir con el pedido. Ese pago se conserva en el historial como **Pago recibido · En revisión** y no abre otra acción.
 
 La foto ya se vio en la ficha compartida: la misma imagen de «Combo pastor» carga para Principal y Norte, sin cambiar el precio ni el agotado de cada una. El almacenamiento local quedó encendido y el bucket privado `product-photos` existe.
 
-La medición ya se guarda. En la venta de prueba de Principal, Ventas mostró **Hasta el QR** en 3 s y **Correcciones del total** en 0. Cancelar el carrito antes de cobrar dejó el total en $0.00 y no creó un cobro.
+La medición ya se guarda. En local, una venta de Principal mostró **Hasta el QR** en 3 s y **Correcciones del total** en 0. Cancelar el carrito antes de cobrar dejó el total en $0.00 y no creó un cobro.
+
+El 9 de diciembre de 2026 se recorrió una venta real hasta el pago. Ventas la dejó en **Pagado**: origen Caja, sucursal Principal, referencia `CV-650DBE19`, referencia numérica `9343955`, concepto «Venta en caja» y método CoDi. El carrito fue Capuchino clásico (1 × $55.00) y Latte helado de caramelo (1 × $75.00). El total del carrito y el importe solicitado quedaron en $130.00. El importe recibido fue $0.01. Hasta el QR tardó 8 s y las correcciones del total fueron 0. El cobro es de las 23:47 y el pago y el registro, de las 23:48.
 
 | Qué | Cómo se comprobó | Qué falta probar |
 | --- | --- | --- |
 | CA-01 · Mismo producto en dos sucursales | Prueba de base de datos, recorrido en el navegador y la foto compartida cargada en la ficha de Principal y Norte. | |
-| CA-02 · Total de $30.00 y pago de $0.01 | Prueba de base de datos: el cobro guarda el total del carrito, Pey real recibe 0.01 y el pago conciliado guarda 1 centavo. | Un cobro con banco. En local el QR es de prueba y no se puede pagar. |
+| CA-02 · Total del carrito y pago de $0.01 | Prueba de base de datos y la venta `CV-650DBE19`: carrito e importe solicitado de $130.00, importe recibido de $0.01, dos renglones y sucursal Principal. | |
 | CA-12 y CA-13 · Cancelar antes de cobrar | Prueba del carrito y recorrido en el navegador: cancelar deja el total en $0.00. Luego el cobro abre el QR. | |
-| Medición | Ventas muestra el tiempo hasta el QR y las correcciones del total. La venta de prueba tardó 3 s y no corrigió el total. | |
+| Medición | Ventas muestra el tiempo hasta el QR y las correcciones del total. En local, 3 s y 0 correcciones. En la venta `CV-650DBE19`, 8 s y 0 correcciones. | |
 | CA-03 a CA-11 · Reserva, segundo pago y vencimiento | Pruebas de base de datos, con reloj y consultas a Pey simuladas. | Repetir esos casos con un cobro real o con el almacenamiento y el banco del piloto, no solo con la base local. |
 | Pago en revisión | El segundo pago y el pago tardío quedan registrados para revisión y no mueven el inventario otra vez. | No hay un segundo departamento que surta o devuelva. El pago permanece en el historial. |
 
