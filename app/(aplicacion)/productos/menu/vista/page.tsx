@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getDb } from "@/adapters/db/client";
 import { PublicMenu } from "@/components/menu/public-menu";
 import { AppShell } from "@/components/ui/app-shell";
 import { PageHeader } from "@/components/ui/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ROUTES } from "@/lib/routes";
 import { requireMerchantContext } from "@/modules/identity/guards";
 import { catalogLabels } from "@/modules/menu/labels";
@@ -30,7 +32,16 @@ export default function MenuPreviewPage({
         />
       }
     >
-      <Preview searchParams={searchParams} />
+      <Suspense
+        fallback={
+          <div className="flex flex-col gap-3 py-4">
+            <Skeleton className="h-16 rounded-lg" />
+            <Skeleton className="h-24 rounded-lg" />
+          </div>
+        }
+      >
+        <Preview searchParams={searchParams} />
+      </Suspense>
     </AppShell>
   );
 }

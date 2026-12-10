@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import { getDb } from "@/adapters/db/client";
 import { MenuLinkQr } from "@/components/menu/menu-link-qr";
@@ -6,6 +7,7 @@ import { AppShell } from "@/components/ui/app-shell";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
 import { TextField } from "@/components/ui/text-field";
 import { getPublicConfig } from "@/lib/config/public-env";
 import { menuPreviewPath, publicMenuPath, ROUTES } from "@/lib/routes";
@@ -43,8 +45,19 @@ export default function MenuDeskPage({
         />
       }
     >
-      <Desk searchParams={searchParams} />
+      <Suspense fallback={<DeskSkeleton />}>
+        <Desk searchParams={searchParams} />
+      </Suspense>
     </AppShell>
+  );
+}
+
+function DeskSkeleton() {
+  return (
+    <div className="flex flex-col gap-4 py-4">
+      <Skeleton className="h-52 rounded-lg" />
+      <Skeleton className="h-40 rounded-lg" />
+    </div>
   );
 }
 

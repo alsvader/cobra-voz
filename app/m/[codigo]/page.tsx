@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/ui/app-shell";
 import { Notice } from "@/components/ui/notice";
+import { Skeleton } from "@/components/ui/skeleton";
 import { PublicMenu } from "@/components/menu/public-menu";
 import { getDb } from "@/adapters/db/client";
 import { catalogLabels } from "@/modules/menu/labels";
@@ -12,20 +14,10 @@ import { publicMenuPath } from "@/lib/routes";
 type Search = Promise<{ sucursal?: string }>;
 type Params = Promise<{ codigo: string }>;
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Params;
-}): Promise<Metadata> {
-  const { codigo } = await params;
-  const menu = await getPublicMenu(getDb(), codigo);
-  if (menu.kind === "missing") return { title: "Menú" };
-  const title =
-    menu.kind === "unavailable"
-      ? menu.merchantName
-      : `${catalogLabels(menu.catalogKind).noun} · ${menu.merchantName}`;
-  return { title, robots: { index: false, follow: false } };
-}
+export const metadata: Metadata = {
+  title: "Menú",
+  robots: { index: false, follow: false },
+};
 
 export default function PublicMenuPage({
   params,
@@ -34,7 +26,23 @@ export default function PublicMenuPage({
   params: Params;
   searchParams: Search;
 }) {
-  return <MenuContent params={params} searchParams={searchParams} />;
+  return (
+    <Suspense fallback={<MenuSkeleton />}>
+      <MenuContent params={params} searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+function MenuSkeleton() {
+  return (
+    <AppShell>
+      <div className="flex flex-col gap-3 py-6">
+        <Skeleton className="h-8 w-40" />
+        <Skeleton className="h-20 rounded-lg" />
+        <Skeleton className="h-20 rounded-lg" />
+      </div>
+    </AppShell>
+  );
 }
 
 async function MenuContent({
