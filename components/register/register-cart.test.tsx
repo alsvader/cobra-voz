@@ -82,6 +82,37 @@ describe("carrito de caja", () => {
     expect(String(vi.mocked(fetch).mock.calls[0][0])).toBe(
       "/api/caja/checkout",
     );
+    const sent = JSON.parse(String(vi.mocked(fetch).mock.calls[0][1]?.body));
+    expect(sent.priceCorrections).toBe(0);
+    expect(typeof sent.cartStartedAt).toBe("string");
     expect(push).toHaveBeenCalledWith("/cobro/charge-1");
+  });
+
+  it("un total rechazado cuenta como corrección en el siguiente cobro", async () => {
+    const user = userEvent.setup();
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            stale: [{ name: "Taco" }],
+            error: { message: "Revisa el total." },
+          }),
+          { status: 409 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ charge: { id: "charge-2" } }), {
+          status: 201,
+        }),
+      );
+    render(
+      <RegisterCart branchId="branch-1" branchName="Centro" offers={offers} />,
+    );
+    await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
+    await user.click(screen.getByRole("button", { name: "Cobrar" }));
+    expect(screen.getByText(/Revisa Taco/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Cobrar" }));
+    const sent = JSON.parse(String(vi.mocked(fetch).mock.calls[1][1]?.body));
+    expect(sent.priceCorrections).toBe(1);
   });
 });

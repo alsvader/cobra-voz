@@ -48,6 +48,8 @@ export async function checkoutRegisterSale(
     branchId: string;
     idempotencyKey: string;
     lines: CheckoutLine[];
+    cartStartedAt?: string | null;
+    priceCorrections?: number;
   },
 ): Promise<
   | { ok: true; charge: ChargeDto; replayed: boolean }
@@ -64,6 +66,7 @@ export async function checkoutRegisterSale(
   if (!lines) return { ok: false, error: "empty" };
 
   const now = (deps.now ?? (() => new Date()))();
+  const measure = pilotMeasure(input, now);
   let prepared: Prepared;
   try {
     prepared = await deps.db.transaction(async (tx) => {
@@ -111,6 +114,8 @@ export async function checkoutRegisterSale(
             ? new Date(now.getTime() + RESERVATION_MS)
             : null,
           idempotencyKey: input.idempotencyKey,
+          cartStartedAt: measure.cartStartedAt,
+          priceCorrections: measure.priceCorrections,
         })
         .returning({ id: saleOrders.id });
       if (!sale) stop({ ok: false, error: "unavailable" });
@@ -201,6 +206,27 @@ export async function checkoutRegisterSale(
     );
 
   return { ok: true, charge: created.charge, replayed: created.replayed };
+}
+
+function pilotMeasure(
+  input: { cartStartedAt?: string | null; priceCorrections?: number },
+  now: Date,
+): { cartStartedAt: Date | null; priceCorrections: number } {
+  const raw = input.cartStartedAt ? new Date(input.cartStartedAt) : null;
+  const age = raw ? now.getTime() - raw.getTime() : Number.NaN;
+  const cartStartedAt =
+    raw && !Number.isNaN(raw.getTime()) && age >= -60_000 && age <= 86_400_000
+      ? raw
+      : null;
+  const corrections = input.priceCorrections;
+  const priceCorrections =
+    typeof corrections === "number" &&
+    Number.isInteger(corrections) &&
+    corrections >= 0 &&
+    corrections <= 99
+      ? corrections
+      : 0;
+  return { cartStartedAt, priceCorrections };
 }
 
 function mergeLines(lines: CheckoutLine[]): CheckoutLine[] | null {

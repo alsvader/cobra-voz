@@ -113,6 +113,13 @@
       "when": 1796794714173,
       "tag": "0015_sale_orders",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796870668993,
+      "tag": "0016_sale_pilot_measure",
+      "breakpoints": true
     }
   ]
 }

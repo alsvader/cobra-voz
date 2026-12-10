@@ -87,19 +87,23 @@ El menú público, el enlace, WhatsApp y las comandas pertenecen al PRD 02. Esta
 
 ### Todavía no
 
-- Pantalla para surtir o devolver un pago que quedó en revisión.
 - Enviar a Pey el total real del carrito. Sigue el cobro de prueba de $0.01.
-- Subir y ver la foto de punta a punta. La ficha guarda una sola imagen para todas las sucursales, pero el almacenamiento local está apagado.
-- Un cobro CoDi real desde la caja hasta Ventas. La prueba del navegador llegó hasta el carrito y el agotado por sucursal.
-- Medir el tiempo hasta el QR y cuántas ventas corrigen el total.
+- Un cobro CoDi real desde la caja hasta Ventas. En local el recorrido llega al QR, pero ese código dice «QR de prueba · no sirve para pagar». El simulador de Pey no deja liquidarlo con un banco.
+
+No hay pantalla para surtir o devolver un pago en revisión. El negocio no tiene un segundo departamento que revise el pago antes de seguir con el pedido. Ese pago se conserva en el historial como **Pago recibido · En revisión** y no abre otra acción.
+
+La foto ya se vio en la ficha compartida: la misma imagen de «Combo pastor» carga para Principal y Norte, sin cambiar el precio ni el agotado de cada una. El almacenamiento local quedó encendido y el bucket privado `product-photos` existe.
+
+La medición ya se guarda. En la venta de prueba de Principal, Ventas mostró **Hasta el QR** en 3 s y **Correcciones del total** en 0. Cancelar el carrito antes de cobrar dejó el total en $0.00 y no creó un cobro.
 
 | Qué | Cómo se comprobó | Qué falta probar |
 | --- | --- | --- |
-| CA-01 · Mismo producto en dos sucursales | Prueba de base de datos y recorrido en el navegador: «Combo pastor» a $95 disponible en Principal y a $99 agotado en Norte. La foto comparte una sola clave en la base. | Subir una imagen y verla en las dos sucursales. El almacenamiento local está apagado, así que la subida no se ejercitó. |
-| CA-02 · Total de $30.00 y pago de $0.01 | Prueba de base de datos: el cobro guarda 3000 centavos, Pey recibe 0.01 y el pago conciliado guarda 1 centavo, con renglones y sucursal. | Un cobro CoDi real desde Caja hasta que Ventas muestre los renglones, los $30.00 y los $0.01 liquidados. |
+| CA-01 · Mismo producto en dos sucursales | Prueba de base de datos, recorrido en el navegador y la foto compartida cargada en la ficha de Principal y Norte. | |
+| CA-02 · Total de $30.00 y pago de $0.01 | Prueba de base de datos: el cobro guarda el total del carrito, Pey real recibe 0.01 y el pago conciliado guarda 1 centavo. | Un cobro con banco. En local el QR es de prueba y no se puede pagar. |
+| CA-12 y CA-13 · Cancelar antes de cobrar | Prueba del carrito y recorrido en el navegador: cancelar deja el total en $0.00. Luego el cobro abre el QR. | |
+| Medición | Ventas muestra el tiempo hasta el QR y las correcciones del total. La venta de prueba tardó 3 s y no corrigió el total. | |
 | CA-03 a CA-11 · Reserva, segundo pago y vencimiento | Pruebas de base de datos, con reloj y consultas a Pey simuladas. | Repetir esos casos con un cobro real o con el almacenamiento y el banco del piloto, no solo con la base local. |
-| CA-12 y CA-13 · Cancelar antes de cobrar | Prueba del carrito: confirmar la cancelación no llama al servidor; cerrarla conserva los renglones y luego sí inicia el cobro. | Recorrer cancelar y cobrar en el navegador hasta ver el QR. |
-| Pago en revisión | El segundo pago y el pago tardío quedan registrados para revisión y no mueven el inventario otra vez. | No hay todavía una pantalla para que el operador asigne unidades o registre la devolución. Hay que probar ese cierre con una persona operando la sucursal. |
+| Pago en revisión | El segundo pago y el pago tardío quedan registrados para revisión y no mueven el inventario otra vez. | No hay un segundo departamento que surta o devuelva. El pago permanece en el historial. |
 
 ## Referencias
 

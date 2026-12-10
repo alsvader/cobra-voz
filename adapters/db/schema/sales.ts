@@ -39,6 +39,10 @@ export const saleOrders = pgTable(
       .default("none"),
     reservationExpiresAt: timestamptz("reservation_expires_at"),
     idempotencyKey: text("idempotency_key").notNull(),
+    /** Instante en que el operador eligió el primer artículo. Vacío si no llegó. */
+    cartStartedAt: timestamptz("cart_started_at"),
+    /** Veces que el servidor rechazó el total antes de este cobro. */
+    priceCorrections: integer("price_corrections").notNull().default(0),
     ...timestamps,
   },
   (table) => [
@@ -57,6 +61,10 @@ export const saleOrders = pgTable(
     check(
       "sale_orders_held_has_expiry",
       sql`${table.reservationStatus} <> 'held' OR ${table.reservationExpiresAt} IS NOT NULL`,
+    ),
+    check(
+      "sale_orders_price_corrections_nonnegative",
+      sql`${table.priceCorrections} >= 0`,
     ),
   ],
 ).enableRLS();

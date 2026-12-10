@@ -375,9 +375,15 @@ async function saleBreakdown(
       totalCents: saleOrders.totalCents,
       origin: saleOrders.origin,
       branchName: branches.name,
+      cartStartedAt: saleOrders.cartStartedAt,
+      priceCorrections: saleOrders.priceCorrections,
+      chargeCreatedAt: charges.createdAt,
+      qrCreatedAt: codiQrs.createdAt,
     })
     .from(saleOrders)
     .innerJoin(branches, eq(branches.id, saleOrders.branchId))
+    .innerJoin(charges, eq(charges.id, saleOrders.chargeId))
+    .leftJoin(codiQrs, eq(codiQrs.chargeId, charges.id))
     .where(
       and(
         eq(saleOrders.chargeId, chargeId),
@@ -401,7 +407,24 @@ async function saleBreakdown(
     branchName: order.branchName,
     totalCents: order.totalCents,
     lines,
+    priceCorrections: order.priceCorrections,
+    qrWaitLabel: waitUntilQr(
+      order.cartStartedAt,
+      order.qrCreatedAt ?? order.chargeCreatedAt,
+    ),
   };
+}
+
+function waitUntilQr(started: Date | null, qrAt: Date | null): string | null {
+  if (!started || !qrAt) return null;
+  const seconds = Math.max(
+    0,
+    Math.round((qrAt.getTime() - started.getTime()) / 1000),
+  );
+  if (seconds < 60) return `${seconds} s`;
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  return rest === 0 ? `${minutes} min` : `${minutes} min ${rest} s`;
 }
 
 /** Pago del cobro que no cerró la venta: una incidencia o un aviso tardío. */

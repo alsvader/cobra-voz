@@ -96,6 +96,37 @@ function linesOf(
 }
 
 describe("venta en caja", () => {
+  it("guarda el inicio del carrito y las correcciones del total", () =>
+    withRollback(db, async (tx) => {
+      const setup = await offerPair(tx);
+      const started = new Date(Date.now() - 30_000);
+      const sold = await checkoutRegisterSale(
+        { db: tx as never, pey: createMockPeyAdapter() },
+        {
+          merchantId: setup.merchant.id,
+          branchId: setup.branchId,
+          idempotencyKey: key(),
+          lines: linesOf(setup.tacoId, setup.aguaId),
+          cartStartedAt: started.toISOString(),
+          priceCorrections: 2,
+        },
+      );
+      if (!sold.ok) throw new Error(sold.error);
+      const [order] = await tx
+        .select()
+        .from(saleOrders)
+        .where(eq(saleOrders.chargeId, sold.charge.id));
+      expect(order.priceCorrections).toBe(2);
+      expect(order.cartStartedAt?.toISOString()).toBe(started.toISOString());
+      const detail = await getMovementDetail(
+        { db: tx as never },
+        setup.merchant.id,
+        sold.charge.id,
+      );
+      expect(detail?.sale?.priceCorrections).toBe(2);
+      expect(detail?.sale?.qrWaitLabel).toMatch(/^\d+ s$/);
+    }));
+
   it("cobra $30.00, Pey recibe $0.01 y el pago conciliado guarda 1 centavo", () =>
     withRollback(db, async (tx) => {
       const setup = await offerPair(tx);
