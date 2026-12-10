@@ -91,8 +91,14 @@ BEGIN
     FROM information_schema.tables
     WHERE table_schema = 'storage' AND table_name = 'buckets'
   ) THEN
-    INSERT INTO storage.buckets (id, name, public)
-    VALUES ('product-photos', 'product-photos', false)
-    ON CONFLICT (id) DO NOTHING;
+    -- En el Supabase alojado este insert puede fallar por permisos. No debe
+    -- deshacer las tablas del catálogo: sin ellas /caja no abre.
+    BEGIN
+      INSERT INTO storage.buckets (id, name, public)
+      VALUES ('product-photos', 'product-photos', false)
+      ON CONFLICT (id) DO NOTHING;
+    EXCEPTION WHEN OTHERS THEN
+      RAISE NOTICE 'No se creó el bucket product-photos: %', SQLERRM;
+    END;
   END IF;
 END $$;
