@@ -29,6 +29,8 @@ export function RegisterCart({
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState<string | null>(null);
+  const [cartStartedAt, setCartStartedAt] = useState<string | null>(null);
+  const [priceCorrections, setPriceCorrections] = useState(0);
 
   const visible = useMemo(() => {
     const text = query.trim().toLocaleLowerCase("es-MX");
@@ -50,10 +52,20 @@ export function RegisterCart({
 
   function setQuantity(productId: string, quantity: number) {
     setIdempotencyKey(null);
-    setQuantities((current) => ({
-      ...current,
-      [productId]: Math.max(0, Math.min(99, quantity)),
-    }));
+    setQuantities((current) => {
+      const next = {
+        ...current,
+        [productId]: Math.max(0, Math.min(99, quantity)),
+      };
+      const hadItems = Object.values(current).some((value) => value > 0);
+      const hasItems = Object.values(next).some((value) => value > 0);
+      if (!hadItems && hasItems) setCartStartedAt(new Date().toISOString());
+      if (!hasItems) {
+        setCartStartedAt(null);
+        setPriceCorrections(0);
+      }
+      return next;
+    });
   }
 
   function clearCart() {
@@ -61,6 +73,8 @@ export function RegisterCart({
     setCancelOpen(false);
     setMessage(null);
     setIdempotencyKey(null);
+    setCartStartedAt(null);
+    setPriceCorrections(0);
   }
 
   async function charge() {
@@ -80,6 +94,8 @@ export function RegisterCart({
             quantity: line.quantity,
             unitPriceCents: line.effectivePriceCents,
           })),
+          cartStartedAt,
+          priceCorrections,
         }),
       });
       const body = (await response.json()) as {
@@ -88,6 +104,9 @@ export function RegisterCart({
         stale?: { name: string }[];
       };
       if (!response.ok || !body.charge) {
+        if (body.stale && body.stale.length > 0) {
+          setPriceCorrections((count) => count + 1);
+        }
         const stale = body.stale?.map((line) => line.name).join(", ");
         setMessage(
           stale

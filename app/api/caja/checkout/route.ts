@@ -19,6 +19,8 @@ const bodySchema = z.strictObject({
     )
     .min(1)
     .max(40),
+  cartStartedAt: z.string().max(40).optional(),
+  priceCorrections: z.number().int().min(0).max(99).optional(),
 });
 
 /**
@@ -60,9 +62,11 @@ export const POST = withMerchantApi(
         {
           merchantId,
           branchId,
-          idempotencyKey: parsed.data.idempotencyKey,
-          lines: parsed.data.lines,
-        },
+        idempotencyKey: parsed.data.idempotencyKey,
+        lines: parsed.data.lines,
+        cartStartedAt: parsed.data.cartStartedAt,
+        priceCorrections: parsed.data.priceCorrections,
+      },
       );
       if (!result.ok) {
         if (result.error === "stale") {

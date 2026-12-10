@@ -59,6 +59,9 @@ export type SaleBreakdown = {
     unitPriceCents: number;
     lineTotalCents: number;
   }>;
+  /** Segundos desde el primer artículo hasta el QR. Vacío si no se midió. */
+  qrWaitLabel: string | null;
+  priceCorrections: number;
 };
 
 export type DailySummary = {
