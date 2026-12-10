@@ -9,4 +9,6 @@
 - [x] Después de agregar un producto y regresar de nuevo para guardar uno nuevo, el campo de Nombre queda con el valor del último agregado.
 - [ ] Las categorías deberían de ser un catálogo. Si no encuentras una categoría la agregas tanto en su sección como al crear un nuevo producto.
 - [ ] Hay que implementar standar web hooks https://github.com/standard-webhooks/standard-webhooks
+- [ ] Una venta de caja que el operador mande a cocina, envío a domicilio, mesas, impresión y avisos automáticos.
+- [ ] En productos (inventario) no hay forma de indicar si el producto tiene N cantidades en existencias, en dado caso que sea un producto con un stock.
  
