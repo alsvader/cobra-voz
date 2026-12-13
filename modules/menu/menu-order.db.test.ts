@@ -479,4 +479,103 @@ describe("pedido del menú", () => {
       });
       expect(done.ok).toBe(true);
     }));
+
+  it("la entrega de ayer sale de la cola y la de hoy se queda", () =>
+    withRollback(db, async (tx) => {
+      const setup = await publishedMenu(tx);
+      const pey = createRealPeyAdapter({
+        apiKey: "pey-test",
+        fetch: async () =>
+          new Response(
+            JSON.stringify({
+              id: "link_menu_day",
+              url: "https://app.mipey.mx/payment-link/link_menu_day",
+            }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          ),
+      });
+      const sold = await checkoutRegisterSale(
+        { db: tx as never, pey },
+        {
+          merchantId: setup.merchant.id,
+          branchId: setup.branchId,
+          idempotencyKey: randomUUID(),
+          lines: threeLines(setup.productIds).slice(0, 1),
+          mode: "menu",
+          whatsapp: "5512345678",
+          appUrl: "https://cobravoz.test",
+        },
+      );
+      if (!sold.ok) throw new Error(sold.error);
+      const [link] = await tx
+        .select()
+        .from(paymentLinks)
+        .where(eq(paymentLinks.chargeId, sold.charge.id));
+      await recordPeyPayment({ db: tx as never }, "wh_menu_day", {
+        kind: "link",
+        paymentLinkId: link.peyPaymentLinkId,
+        settles: true,
+        transactionId: "tx-menu-day",
+        amountCents: 1,
+        baseCents: 1,
+        paidAt: new Date("2026-12-11T18:00:00.000Z"),
+        chargeId: sold.charge.id,
+      });
+      const [order] = await tx
+        .select({ id: saleOrders.id })
+        .from(saleOrders)
+        .where(eq(saleOrders.chargeId, sold.charge.id));
+      const yesterday = new Date("2026-12-11T18:00:00.000Z");
+      const today = new Date("2026-12-12T18:00:00.000Z");
+      await tx
+        .update(saleOrders)
+        .set({ confirmedAt: yesterday })
+        .where(eq(saleOrders.id, order.id));
+
+      const stillOpen = await listKitchen(
+        tx as never,
+        setup.merchant.id,
+        setup.branchId,
+        today,
+      );
+      expect(stillOpen.map((card) => card.id)).toEqual([order.id]);
+
+      const ready = await advanceKitchenOrder(tx as never, {
+        merchantId: setup.merchant.id,
+        branchId: setup.branchId,
+        orderId: order.id,
+        step: "ready",
+        now: yesterday,
+      });
+      expect(ready.ok).toBe(true);
+      const delivered = await advanceKitchenOrder(tx as never, {
+        merchantId: setup.merchant.id,
+        branchId: setup.branchId,
+        orderId: order.id,
+        step: "delivered",
+        now: yesterday,
+      });
+      expect(delivered.ok).toBe(true);
+      expect(
+        await listKitchen(
+          tx as never,
+          setup.merchant.id,
+          setup.branchId,
+          today,
+        ),
+      ).toEqual([]);
+
+      await tx
+        .update(saleOrders)
+        .set({ deliveredAt: today })
+        .where(eq(saleOrders.id, order.id));
+      const deliveredToday = await listKitchen(
+        tx as never,
+        setup.merchant.id,
+        setup.branchId,
+        today,
+      );
+      expect(deliveredToday.map((card) => card.id)).toEqual([order.id]);
+      expect(deliveredToday[0]?.fulfillment).toBe("delivered");
+    }));
 });

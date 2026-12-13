@@ -1,14 +1,16 @@
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lt, or, sql } from "drizzle-orm";
 import type { Database } from "@/adapters/db/create-db";
 import {
   branchOffers,
   branches,
   charges,
   merchantPreferences,
+  merchants,
   saleLines,
   saleOrders,
 } from "@/adapters/db/schema";
 import { chargeReference } from "@/modules/charges/reference";
+import { businessDayRange } from "@/modules/sales/business-day";
 import type { CatalogKind } from "./labels";
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -67,7 +69,14 @@ export async function listKitchen(
   db: Database,
   merchantId: string,
   branchId: string,
+  now: Date = new Date(),
 ): Promise<KitchenCard[]> {
+  const [merchant] = await db
+    .select({ timezone: merchants.timezone })
+    .from(merchants)
+    .where(eq(merchants.id, merchantId))
+    .limit(1);
+  const day = businessDayRange(merchant?.timezone, now);
   const orders = await db
     .select({
       id: saleOrders.id,
@@ -87,12 +96,18 @@ export async function listKitchen(
         eq(saleOrders.merchantId, merchantId),
         eq(saleOrders.branchId, branchId),
         eq(saleOrders.origin, "menu"),
-        inArray(saleOrders.fulfillmentStatus, [
-          "confirmed",
-          "preparing",
-          "ready",
-          "delivered",
-        ]),
+        or(
+          inArray(saleOrders.fulfillmentStatus, [
+            "confirmed",
+            "preparing",
+            "ready",
+          ]),
+          and(
+            eq(saleOrders.fulfillmentStatus, "delivered"),
+            gte(saleOrders.deliveredAt, day.start),
+            lt(saleOrders.deliveredAt, day.end),
+          ),
+        ),
       ),
     )
     .orderBy(asc(saleOrders.confirmedAt), asc(saleOrders.id));
@@ -135,7 +150,7 @@ export async function listKitchen(
         confirmedAt: order.confirmedAt.toISOString(),
         waitingMinutes: Math.max(
           0,
-          Math.floor((Date.now() - order.confirmedAt.getTime()) / 60000),
+          Math.floor((now.getTime() - order.confirmedAt.getTime()) / 60000),
         ),
         fulfillment: order.fulfillment,
         customerWhatsapp: order.customerWhatsapp,
