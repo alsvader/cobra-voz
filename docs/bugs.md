@@ -11,4 +11,5 @@
 - [ ] Hay que implementar standar web hooks https://github.com/standard-webhooks/standard-webhooks
 - [ ] Una venta de caja que el operador mande a cocina, envío a domicilio, mesas, impresión y avisos automáticos.
 - [ ] En productos (inventario) no hay forma de indicar si el producto tiene N cantidades en existencias, en dado caso que sea un producto con un stock.
+- [ ] En la página de /comandas me aparece una comanda que ya fue entregada ayer.
  
