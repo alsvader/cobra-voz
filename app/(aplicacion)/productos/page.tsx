@@ -77,6 +77,12 @@ async function ListContent() {
           </ul>
         )}
         <Link
+          href={ROUTES.categories}
+          className={buttonVariants({ variant: "secondary", size: "lg" })}
+        >
+          Categorías
+        </Link>
+        <Link
           href={ROUTES.menuDesk}
           className={buttonVariants({ variant: "secondary", size: "lg" })}
         >

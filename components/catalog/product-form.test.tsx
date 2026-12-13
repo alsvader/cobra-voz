@@ -28,6 +28,7 @@ function Screen() {
           error={null}
           defaults={defaults}
           submitLabel="Crear producto"
+          categories={["Tacos", "Bebidas"]}
         />
       </Activity>
     </>
@@ -46,6 +47,28 @@ describe("alta de producto", () => {
     await user.click(screen.getByRole("button", { name: "Volver" }));
 
     expect(screen.getByRole("textbox", { name: "Nombre" })).toHaveValue("");
+  });
+
+  it("ofrece las categorías del negocio", () => {
+    render(
+      <ProductForm
+        action={vi.fn()}
+        error={null}
+        defaults={defaults}
+        submitLabel="Crear producto"
+        categories={["Tacos", "Bebidas"]}
+      />,
+    );
+    const category = screen.getByRole("combobox", { name: "Categoría" });
+    const listId = category.getAttribute("list");
+    expect(listId).toBeTruthy();
+    const options = document
+      .getElementById(listId ?? "")
+      ?.querySelectorAll("option");
+    expect(Array.from(options ?? []).map((option) => option.value)).toEqual([
+      "Tacos",
+      "Bebidas",
+    ]);
   });
 
   it("la ficha de un producto ya guardado conserva el nombre", async () => {
@@ -67,6 +90,7 @@ describe("alta de producto", () => {
               productId="11111111-1111-4111-8111-111111111111"
               defaults={{ ...defaults, name: "Taco" }}
               submitLabel="Guardar ficha"
+              categories={["Tacos"]}
             />
           </Activity>
         </>

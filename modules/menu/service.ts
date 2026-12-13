@@ -5,6 +5,7 @@ import {
   branches,
   merchantPreferences,
   merchants,
+  productCategories,
   products,
 } from "@/adapters/db/schema";
 import { effectivePriceCents } from "@/modules/catalog/service";
@@ -149,7 +150,7 @@ async function publicOffers(
     .select({
       productId: products.id,
       name: products.name,
-      category: products.category,
+      category: productCategories.name,
       description: products.description,
       basePriceCents: products.basePriceCents,
       priceCentsOverride: branchOffers.priceCentsOverride,
@@ -161,6 +162,7 @@ async function publicOffers(
     })
     .from(branchOffers)
     .innerJoin(products, eq(products.id, branchOffers.productId))
+    .innerJoin(productCategories, eq(productCategories.id, products.categoryId))
     .where(
       and(
         eq(branchOffers.merchantId, merchantId),
@@ -169,7 +171,7 @@ async function publicOffers(
         isNull(products.archivedAt),
       ),
     )
-    .orderBy(asc(products.category), asc(products.name));
+    .orderBy(asc(productCategories.name), asc(products.name));
 
   return rows.map((row) => {
     const availableUnits = row.trackStock

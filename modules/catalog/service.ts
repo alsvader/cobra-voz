@@ -1,6 +1,11 @@
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import type { Database } from "@/adapters/db/create-db";
-import { branchOffers, products, stockAdjustments } from "@/adapters/db/schema";
+import {
+  branchOffers,
+  productCategories,
+  products,
+  stockAdjustments,
+} from "@/adapters/db/schema";
 import { branches } from "@/adapters/db/schema/merchants";
 import { isValidAmountCents } from "@/modules/charges/amount";
 
@@ -17,12 +22,21 @@ export const PRODUCT_NAME_TAKEN_MESSAGE =
   "Ya tienes un producto activo con ese nombre.";
 export const PRODUCT_CATEGORY_MESSAGE =
   "Escribe la categoría, hasta 40 caracteres.";
+export const CATEGORY_TAKEN_MESSAGE = "Ya tienes una categoría con ese nombre.";
 export const PRODUCT_PRICE_MESSAGE = "Escribe un precio mayor que $0.00.";
 export const STOCK_REASON_MESSAGE =
   "Escribe el motivo del ajuste, entre 2 y 140 caracteres.";
 
 export type ProductKind = "item" | "bundle";
 export type OfferAvailability = "available" | "sold_out";
+
+export type CategoryError = "invalid_category" | "category_taken" | "not_found";
+
+export type CategorySummary = {
+  id: string;
+  name: string;
+  productCount: number;
+};
 
 export type CatalogError =
   | "invalid_name"
@@ -100,17 +114,25 @@ function clean(value: string): string {
   return value.trim();
 }
 
+function parseCategoryName(
+  raw: string,
+): { ok: true; name: string } | { ok: false; error: "invalid_category" } {
+  const name = clean(raw);
+  if (name.length < 1 || name.length > CATEGORY_MAX) {
+    return { ok: false, error: "invalid_category" };
+  }
+  return { ok: true, name };
+}
+
 export function parseProductInput(input: ProductInput): ParsedProduct {
   const name = clean(input.name);
-  const category = clean(input.category);
+  const category = parseCategoryName(input.category);
   const description =
     input.description == null ? null : clean(input.description);
   if (name.length < NAME_MIN || name.length > NAME_MAX) {
     return { ok: false, error: "invalid_name" };
   }
-  if (category.length < 1 || category.length > CATEGORY_MAX) {
-    return { ok: false, error: "invalid_category" };
-  }
+  if (!category.ok) return category;
   if (
     description != null &&
     (description.length < 1 || description.length > DESCRIPTION_MAX)
@@ -124,7 +146,7 @@ export function parseProductInput(input: ProductInput): ParsedProduct {
     ok: true,
     value: {
       name,
-      category,
+      category: category.name,
       description: description === "" ? null : description,
       basePriceCents: input.basePriceCents,
       kind: input.kind,
@@ -172,7 +194,7 @@ export async function listProducts(
     .select({
       id: products.id,
       name: products.name,
-      category: products.category,
+      category: productCategories.name,
       basePriceCents: products.basePriceCents,
       kind: products.kind,
       photoObjectKey: products.photoObjectKey,
@@ -180,6 +202,7 @@ export async function listProducts(
       offerCount: sql<number>`count(${branchOffers.id})::int`,
     })
     .from(products)
+    .innerJoin(productCategories, eq(productCategories.id, products.categoryId))
     .leftJoin(branchOffers, eq(branchOffers.productId, products.id))
     .where(
       and(
@@ -187,7 +210,7 @@ export async function listProducts(
         sql`${products.archivedAt} is null`,
       ),
     )
-    .groupBy(products.id)
+    .groupBy(products.id, productCategories.name)
     .orderBy(asc(products.name));
   return rows.map((row) => ({
     ...row,
@@ -202,11 +225,17 @@ export async function getProduct(
 ): Promise<ProductDetail | null> {
   const product = await productInMerchant(db, merchantId, productId);
   if (!product) return null;
+  const [category] = await db
+    .select({ name: productCategories.name })
+    .from(productCategories)
+    .where(eq(productCategories.id, product.categoryId))
+    .limit(1);
+  if (!category) return null;
   const offers = await listOffers(db, merchantId, productId, product);
   return {
     id: product.id,
     name: product.name,
-    category: product.category,
+    category: category.name,
     description: product.description,
     basePriceCents: product.basePriceCents,
     kind: product.kind,
@@ -253,6 +282,52 @@ async function listOffers(
   }));
 }
 
+type CategoryWriter = Pick<Database, "select" | "insert">;
+
+/** Reutiliza la categoría del negocio o la crea. El nombre ya viene recortado. */
+async function resolveCategory(
+  db: CategoryWriter,
+  merchantId: string,
+  name: string,
+): Promise<
+  { ok: true; categoryId: string } | { ok: false; error: "invalid_category" }
+> {
+  const [existing] = await db
+    .select({ id: productCategories.id })
+    .from(productCategories)
+    .where(
+      and(
+        eq(productCategories.merchantId, merchantId),
+        sql`lower(btrim(${productCategories.name})) = lower(${name})`,
+      ),
+    )
+    .limit(1);
+  if (existing) return { ok: true, categoryId: existing.id };
+
+  try {
+    const [created] = await db
+      .insert(productCategories)
+      .values({ merchantId, name })
+      .returning({ id: productCategories.id });
+    if (!created) return { ok: false, error: "invalid_category" };
+    return { ok: true, categoryId: created.id };
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error;
+    const [raced] = await db
+      .select({ id: productCategories.id })
+      .from(productCategories)
+      .where(
+        and(
+          eq(productCategories.merchantId, merchantId),
+          sql`lower(btrim(${productCategories.name})) = lower(${name})`,
+        ),
+      )
+      .limit(1);
+    if (!raced) throw error;
+    return { ok: true, categoryId: raced.id };
+  }
+}
+
 export async function createProduct(
   db: Database,
   merchantId: string,
@@ -263,12 +338,27 @@ export async function createProduct(
   const parsed = parseProductInput(input);
   if (!parsed.ok) return parsed;
   try {
-    const [created] = await db
-      .insert(products)
-      .values({ merchantId, ...parsed.value })
-      .returning({ id: products.id });
-    if (!created) return { ok: false, error: "not_found" };
-    return { ok: true, productId: created.id };
+    return await db.transaction(async (tx) => {
+      const category = await resolveCategory(
+        tx,
+        merchantId,
+        parsed.value.category,
+      );
+      if (!category.ok) return category;
+      const [created] = await tx
+        .insert(products)
+        .values({
+          merchantId,
+          categoryId: category.categoryId,
+          name: parsed.value.name,
+          description: parsed.value.description,
+          basePriceCents: parsed.value.basePriceCents,
+          kind: parsed.value.kind,
+        })
+        .returning({ id: products.id });
+      if (!created) return { ok: false, error: "not_found" as const };
+      return { ok: true as const, productId: created.id };
+    });
   } catch (error) {
     if (isUniqueViolation(error)) return { ok: false, error: "name_taken" };
     throw error;
@@ -284,17 +374,125 @@ export async function updateProduct(
   const parsed = parseProductInput(input);
   if (!parsed.ok) return parsed;
   try {
+    return await db.transaction(async (tx) => {
+      const category = await resolveCategory(
+        tx,
+        merchantId,
+        parsed.value.category,
+      );
+      if (!category.ok) return category;
+      const [updated] = await tx
+        .update(products)
+        .set({
+          name: parsed.value.name,
+          categoryId: category.categoryId,
+          description: parsed.value.description,
+          basePriceCents: parsed.value.basePriceCents,
+          kind: parsed.value.kind,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(eq(products.id, productId), eq(products.merchantId, merchantId)),
+        )
+        .returning({ id: products.id });
+      if (!updated) return { ok: false, error: "not_found" as const };
+      return { ok: true as const };
+    });
+  } catch (error) {
+    if (isUniqueViolation(error)) return { ok: false, error: "name_taken" };
+    throw error;
+  }
+}
+
+export async function listCategories(
+  db: Database,
+  merchantId: string,
+): Promise<CategorySummary[]> {
+  const rows = await db
+    .select({
+      id: productCategories.id,
+      name: productCategories.name,
+      productCount: sql<number>`count(${products.id}) filter (where ${products.archivedAt} is null)::int`,
+    })
+    .from(productCategories)
+    .leftJoin(products, eq(products.categoryId, productCategories.id))
+    .where(eq(productCategories.merchantId, merchantId))
+    .groupBy(productCategories.id, productCategories.name)
+    .orderBy(asc(productCategories.name));
+  return rows.map((row) => ({
+    ...row,
+    productCount: Number(row.productCount),
+  }));
+}
+
+export async function createCategory(
+  db: Database,
+  merchantId: string,
+  name: string,
+): Promise<
+  { ok: true; categoryId: string } | { ok: false; error: CategoryError }
+> {
+  const parsed = parseCategoryName(name);
+  if (!parsed.ok) return parsed;
+  const [existing] = await db
+    .select({ id: productCategories.id })
+    .from(productCategories)
+    .where(
+      and(
+        eq(productCategories.merchantId, merchantId),
+        sql`lower(btrim(${productCategories.name})) = lower(${parsed.name})`,
+      ),
+    )
+    .limit(1);
+  if (existing) return { ok: false, error: "category_taken" };
+  try {
+    const [created] = await db
+      .insert(productCategories)
+      .values({ merchantId, name: parsed.name })
+      .returning({ id: productCategories.id });
+    if (!created) return { ok: false, error: "not_found" };
+    return { ok: true, categoryId: created.id };
+  } catch (error) {
+    if (isUniqueViolation(error)) return { ok: false, error: "category_taken" };
+    throw error;
+  }
+}
+
+export async function renameCategory(
+  db: Database,
+  merchantId: string,
+  categoryId: string,
+  name: string,
+): Promise<{ ok: true } | { ok: false; error: CategoryError }> {
+  const parsed = parseCategoryName(name);
+  if (!parsed.ok) return parsed;
+  const [clash] = await db
+    .select({ id: productCategories.id })
+    .from(productCategories)
+    .where(
+      and(
+        eq(productCategories.merchantId, merchantId),
+        sql`lower(btrim(${productCategories.name})) = lower(${parsed.name})`,
+        sql`${productCategories.id} <> ${categoryId}`,
+      ),
+    )
+    .limit(1);
+  if (clash) return { ok: false, error: "category_taken" };
+  try {
     const [updated] = await db
-      .update(products)
-      .set({ ...parsed.value, updatedAt: new Date() })
+      .update(productCategories)
+      .set({ name: parsed.name, updatedAt: new Date() })
       .where(
-        and(eq(products.id, productId), eq(products.merchantId, merchantId)),
+        and(
+          eq(productCategories.id, categoryId),
+          eq(productCategories.merchantId, merchantId),
+        ),
       )
-      .returning({ id: products.id });
+      .returning({ id: productCategories.id });
     if (!updated) return { ok: false, error: "not_found" };
     return { ok: true };
   } catch (error) {
-    if (isUniqueViolation(error)) return { ok: false, error: "name_taken" };
+    if (isUniqueViolation(error)) return { ok: false, error: "category_taken" };
     throw error;
   }
 }
@@ -610,7 +808,7 @@ export async function listBranchCatalog(
     .select({
       productId: products.id,
       name: products.name,
-      category: products.category,
+      category: productCategories.name,
       kind: products.kind,
       basePriceCents: products.basePriceCents,
       availability: branchOffers.availability,
@@ -621,6 +819,7 @@ export async function listBranchCatalog(
     })
     .from(branchOffers)
     .innerJoin(products, eq(products.id, branchOffers.productId))
+    .innerJoin(productCategories, eq(productCategories.id, products.categoryId))
     .where(
       and(
         eq(branchOffers.merchantId, merchantId),
@@ -628,7 +827,7 @@ export async function listBranchCatalog(
         isNull(products.archivedAt),
       ),
     )
-    .orderBy(asc(products.category), asc(products.name));
+    .orderBy(asc(productCategories.name), asc(products.name));
 
   return rows.map((row) => ({
     productId: row.productId,

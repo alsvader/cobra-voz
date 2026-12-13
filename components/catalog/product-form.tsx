@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { TextField } from "@/components/ui/text-field";
@@ -12,6 +12,7 @@ export function ProductForm({
   defaults,
   submitLabel,
   productId,
+  categories,
 }: {
   action: (formData: FormData) => void | Promise<void>;
   error: string | null;
@@ -24,8 +25,10 @@ export function ProductForm({
   };
   submitLabel: string;
   productId?: string;
+  categories: string[];
 }) {
   const formRef = useRef<HTMLFormElement>(null);
+  const categoryListId = useId();
 
   useEffect(() => {
     // Alta nueva: Next deja la pantalla montada al salir (cacheComponents).
@@ -69,7 +72,14 @@ export function ProductForm({
         required
         defaultValue={defaults.category}
         autoComplete="off"
+        list={categoryListId}
+        hint="Si no está en la lista, se agrega al guardar."
       />
+      <datalist id={categoryListId}>
+        {categories.map((name) => (
+          <option key={name} value={name} />
+        ))}
+      </datalist>
       <TextField
         label="Descripción"
         name="description"

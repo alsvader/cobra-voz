@@ -23,6 +23,7 @@ import { TextField } from "@/components/ui/text-field";
 import { centsToInputValue, formatMxn } from "@/modules/charges/amount";
 import {
   getProduct,
+  listCategories,
   listStockAdjustments,
   type OfferView,
 } from "@/modules/catalog/service";
@@ -65,7 +66,10 @@ async function DetailContent({
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const { merchantId, userId } = await requireMerchantContext();
   const db = getDb();
-  const product = await getProduct(db, merchantId, id);
+  const [product, categories] = await Promise.all([
+    getProduct(db, merchantId, id),
+    listCategories(db, merchantId),
+  ]);
   if (!product) notFound();
   const active = await findActiveBranchForUser(db, userId, merchantId);
   const branches = await listBranchesForMerchant(db, merchantId, active.id, {
@@ -129,6 +133,7 @@ async function DetailContent({
           error={null}
           productId={product.id}
           submitLabel="Guardar ficha"
+          categories={categories.map((category) => category.name)}
           defaults={{
             name: product.name,
             category: product.category,

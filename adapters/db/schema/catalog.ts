@@ -17,6 +17,36 @@ import { offerAvailability, productKind } from "./enums";
 import { branches, merchants } from "./merchants";
 
 /**
+ * Categoría del negocio. El producto apunta aquí; el nombre no se copia.
+ */
+export const productCategories = pgTable(
+  "product_categories",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    merchantId: uuid("merchant_id")
+      .notNull()
+      .references(() => merchants.id, { onDelete: "restrict" }),
+    name: text("name").notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    unique("product_categories_id_merchant_id_key").on(
+      table.id,
+      table.merchantId,
+    ),
+    index("product_categories_merchant_id_idx").on(table.merchantId),
+    uniqueIndex("product_categories_merchant_name_key").on(
+      table.merchantId,
+      sql`lower(btrim(${table.name}))`,
+    ),
+    check(
+      "product_categories_name_length",
+      sql`char_length(btrim(${table.name})) between 1 and 40`,
+    ),
+  ],
+).enableRLS();
+
+/**
  * Artículo del negocio. El nombre, la foto y el precio base se comparten.
  * Lo que cambia por sucursal vive en `branch_offers`.
  */
@@ -27,8 +57,8 @@ export const products = pgTable(
     merchantId: uuid("merchant_id")
       .notNull()
       .references(() => merchants.id, { onDelete: "restrict" }),
+    categoryId: uuid("category_id").notNull(),
     name: text("name").notNull(),
-    category: text("category").notNull(),
     description: text("description"),
     basePriceCents: integer("base_price_cents").notNull(),
     /** Clave en el bucket privado. La foto es una sola para todas las sucursales. */
@@ -41,16 +71,18 @@ export const products = pgTable(
   (table) => [
     unique("products_id_merchant_id_key").on(table.id, table.merchantId),
     index("products_merchant_id_idx").on(table.merchantId),
+    index("products_category_id_idx").on(table.categoryId),
     uniqueIndex("products_merchant_name_active_key")
       .on(table.merchantId, sql`lower(btrim(${table.name}))`)
       .where(sql`${table.archivedAt} is null`),
+    foreignKey({
+      columns: [table.categoryId, table.merchantId],
+      foreignColumns: [productCategories.id, productCategories.merchantId],
+      name: "products_category_merchant_fkey",
+    }).onDelete("restrict"),
     check(
       "products_name_length",
       sql`char_length(btrim(${table.name})) between 2 and 80`,
-    ),
-    check(
-      "products_category_length",
-      sql`char_length(btrim(${table.category})) between 1 and 40`,
     ),
     check(
       "products_description_length",

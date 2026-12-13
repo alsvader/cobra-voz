@@ -1,18 +1,22 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { eq } from "drizzle-orm";
-import { branches, products } from "@/adapters/db/schema";
+import { eq, sql } from "drizzle-orm";
+import { branches, productCategories, products } from "@/adapters/db/schema";
 import {
   createTestDb,
   insertAuthUser,
   insertMerchant,
+  pgErrorFrom,
   withRollback,
 } from "@/adapters/db/testing";
 import { insertAdditionalBranch } from "@/modules/branches/service";
 import {
   adjustOfferStock,
   assignProductToBranch,
+  createCategory,
   createProduct,
   getProduct,
+  listCategories,
+  renameCategory,
   productPhotoKey,
   setProductPhoto,
   updateBranchOffer,
@@ -266,5 +270,141 @@ describe("catálogo por sucursal", () => {
       expect(detail?.name).toBe("Taco de pastor");
       expect(detail?.offers[0]?.availability).toBe("available");
       expect(detail?.offers[0]?.visiblePublicly).toBe(false);
+    }));
+
+  it("guarda la categoría del negocio y no la de otro", () =>
+    withRollback(db, async (tx) => {
+      const owner = await insertMerchant(tx, "Taquería");
+      const other = await insertMerchant(tx, "Ferretería");
+      const created = await createProduct(tx as never, owner.id, {
+        name: "Taco de pastor",
+        category: "Tacos",
+        description: null,
+        basePriceCents: 2500,
+        kind: "item",
+      });
+      const folded = await createProduct(tx as never, owner.id, {
+        name: "Taco de suadero",
+        category: "tacos",
+        description: null,
+        basePriceCents: 2800,
+        kind: "item",
+      });
+      if (!created.ok || !folded.ok) throw new Error("producto");
+
+      const categories = await tx
+        .select()
+        .from(productCategories)
+        .where(eq(productCategories.merchantId, owner.id));
+      expect(categories).toHaveLength(1);
+      expect(categories[0]?.name).toBe("Tacos");
+
+      const rows = await tx
+        .select({ categoryId: products.categoryId })
+        .from(products)
+        .where(eq(products.merchantId, owner.id));
+      expect(rows.every((row) => row.categoryId === categories[0]?.id)).toBe(
+        true,
+      );
+
+      const detail = await getProduct(tx as never, owner.id, folded.productId);
+      expect(detail?.category).toBe("Tacos");
+
+      const foreign = await createProduct(tx as never, other.id, {
+        name: "Clavo",
+        category: "Ferretería",
+        description: null,
+        basePriceCents: 100,
+        kind: "item",
+      });
+      if (!foreign.ok) throw new Error(foreign.error);
+      const [foreignCategory] = await tx
+        .select({ id: productCategories.id })
+        .from(productCategories)
+        .where(eq(productCategories.merchantId, other.id));
+      const error = await pgErrorFrom(tx, async (sp) => {
+        await sp
+          .update(products)
+          .set({ categoryId: foreignCategory.id })
+          .where(eq(products.id, created.productId));
+      });
+      expect(error.code).toBe("23503");
+    }));
+
+  it("la migración junta nombres que solo cambian en mayúsculas", () =>
+    withRollback(db, async (tx) => {
+      const merchant = await insertMerchant(tx);
+      await tx.execute(sql`
+        create temp table legacy_categories (
+          merchant_id uuid not null,
+          category text not null
+        ) on commit drop
+      `);
+      await tx.execute(sql`
+        insert into legacy_categories (merchant_id, category) values
+          (${merchant.id}, 'Tacos'),
+          (${merchant.id}, 'tacos'),
+          (${merchant.id}, ' Bebidas ')
+      `);
+      const merged = await tx.execute<{ name: string }>(sql`
+        select distinct on (merchant_id, lower(btrim(category)))
+          btrim(category) as name
+        from legacy_categories
+        order by
+          merchant_id,
+          lower(btrim(category)),
+          btrim(category) collate "C"
+      `);
+      expect(merged.map((row) => row.name).sort()).toEqual([
+        "Bebidas",
+        "Tacos",
+      ]);
+    }));
+
+  it("renombrar la categoría cambia el nombre que ve el producto", () =>
+    withRollback(db, async (tx) => {
+      const merchant = await insertMerchant(tx, "Taquería");
+      const created = await createProduct(tx as never, merchant.id, {
+        name: "Taco de pastor",
+        category: "Tacos",
+        description: null,
+        basePriceCents: 2500,
+        kind: "item",
+      });
+      if (!created.ok) throw new Error(created.error);
+      const listed = await listCategories(tx as never, merchant.id);
+      expect(listed).toEqual([
+        { id: listed[0]?.id, name: "Tacos", productCount: 1 },
+      ]);
+      const categoryId = listed[0]?.id;
+      if (!categoryId) throw new Error("categoría");
+
+      const intruder = await insertMerchant(tx, "Ferretería");
+      const stolen = await renameCategory(
+        tx as never,
+        intruder.id,
+        categoryId,
+        "Ajeno",
+      );
+      expect(stolen).toEqual({ ok: false, error: "not_found" });
+
+      const duplicate = await createCategory(tx as never, merchant.id, "tacos");
+      expect(duplicate).toEqual({ ok: false, error: "category_taken" });
+
+      const renamed = await renameCategory(
+        tx as never,
+        merchant.id,
+        categoryId,
+        "Antojitos",
+      );
+      expect(renamed).toEqual({ ok: true });
+      const detail = await getProduct(
+        tx as never,
+        merchant.id,
+        created.productId,
+      );
+      expect(detail?.category).toBe("Antojitos");
+      const again = await listCategories(tx as never, merchant.id);
+      expect(again.map((row) => row.name)).toEqual(["Antojitos"]);
     }));
 });

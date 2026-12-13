@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { ProductForm } from "@/components/catalog/product-form";
+import { getDb } from "@/adapters/db/client";
+import { createProductAction } from "@/app/(aplicacion)/productos/actions";
 import { catalogErrorMessage } from "@/components/catalog/messages";
+import { ProductForm } from "@/components/catalog/product-form";
 import { AppShell } from "@/components/ui/app-shell";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
-import { createProductAction } from "@/app/(aplicacion)/productos/actions";
+import { listCategories } from "@/modules/catalog/service";
 import { requireMerchantContext } from "@/modules/identity/guards";
 import { ROUTES } from "@/lib/routes";
 
@@ -30,7 +32,8 @@ export default function NuevoProductoPage({
 
 async function FormContent({ searchParams }: { searchParams: Search }) {
   const params = await searchParams;
-  await requireMerchantContext();
+  const { merchantId } = await requireMerchantContext();
+  const categories = await listCategories(getDb(), merchantId);
 
   return (
     <AppShell
@@ -47,6 +50,7 @@ async function FormContent({ searchParams }: { searchParams: Search }) {
           action={createProductAction}
           error={catalogErrorMessage(params.error)}
           submitLabel="Crear producto"
+          categories={categories.map((category) => category.name)}
           defaults={{
             name: (params.nombre ?? "").slice(0, 80),
             category: "",

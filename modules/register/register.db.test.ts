@@ -12,6 +12,7 @@ import {
   paymentEvents,
   paymentLinks,
   payments,
+  productCategories,
   products,
   saleLines,
   saleOrders,
@@ -703,6 +704,9 @@ async function removeMerchant(merchantId: string) {
     await db.delete(charges).where(inArray(charges.id, chargeIds));
   }
   await db.delete(products).where(eq(products.merchantId, merchantId));
+  await db
+    .delete(productCategories)
+    .where(eq(productCategories.merchantId, merchantId));
   await db.delete(branches).where(eq(branches.merchantId, merchantId));
   await db.delete(merchants).where(eq(merchants.id, merchantId));
 }

@@ -98,6 +98,12 @@ async function SettingsContent() {
         >
           Productos
         </Link>
+        <Link
+          href={ROUTES.categories}
+          className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-teal-700 underline-offset-4 hover:underline"
+        >
+          Categorías
+        </Link>
       </section>
 
       <section

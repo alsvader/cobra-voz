@@ -20,6 +20,8 @@ export const ROUTES = {
   /** Catálogo del negocio. La oferta cambia por sucursal. */
   products: "/productos",
   newProduct: "/productos/nuevo",
+  /** Catálogo de categorías del negocio. */
+  categories: "/productos/categorias",
   /** Venta con carrito en la sucursal activa. */
   caja: "/caja",
   /** El cliente llega aquí después de pagar un enlace. No marca el cobro. */

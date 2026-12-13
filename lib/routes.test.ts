@@ -39,6 +39,7 @@ describe("isPrivatePath", () => {
     expect(isPrivatePath("/sucursales-falsas")).toBe(false);
     expect(isPrivatePath("/productos")).toBe(true);
     expect(isPrivatePath("/productos/nuevo")).toBe(true);
+    expect(isPrivatePath("/productos/categorias")).toBe(true);
     expect(isPrivatePath("/caja")).toBe(true);
     expect(isPrivatePath("/productos-falsos")).toBe(false);
     expect(isPrivatePath("/caja-falsa")).toBe(false);
