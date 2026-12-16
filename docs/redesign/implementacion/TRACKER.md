@@ -7,7 +7,7 @@ Estados: NOT_STARTED / IN_PROGRESS / BLOCKED / READY_FOR_REVIEW / CHANGES_REQUES
 | G01 | Lead | APPROVED_FOR_INTEGRATION | `6aafd86` en `redesign/g01-g07` | Capturas en `docs/redesign/implementacion/evidencia/g01/`. | Vitest de shell y `tsc` en ese corte. | Aún no está en `main`. Badge de `next dev` solo en local. |
 | G02 | Lead | APPROVED_FOR_INTEGRATION | `0313797` | Pendiente de captura del formulario. | Vitest de cobro 73 pruebas y `tsc`. | E2E no reejecutado. |
 | G03 | Lead | APPROVED_FOR_INTEGRATION | `d434a5c` | Pendiente de captura. | Vitest de mostrador 6 pruebas. | QR abierto y audio existentes. |
-| G05 | Lead | IN_PROGRESS | lista en `d434a5c`; ficha y alta en el árbol | Pendiente. | `product-form.test` 3 pruebas. | Menú público y vista previa siguen con la UI anterior. |
+| G05 | Lead | IN_PROGRESS | lista `d434a5c`, ficha `a038294`; menú en el árbol | Pendiente de captura. | `public-menu.test` y formulario. | La apariencia de comprador queda para G06. |
 | G02 | Lead asigna | NOT_STARTED | | | | AUD-001 antes de darlo por verificado |
 | G03 | Lead asigna | NOT_STARTED | | | | |
 | G04 | Lead asigna | NOT_STARTED | | | | Depende de G01, G02 y G05 |

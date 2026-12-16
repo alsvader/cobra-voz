@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getDb } from "@/adapters/db/client";
+import { CatalogShell } from "@/components/catalog/catalog-shell";
 import { PublicMenu } from "@/components/menu/public-menu";
-import { AppShell } from "@/components/ui/app-shell";
-import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ROUTES } from "@/lib/routes";
 import { requireMerchantContext } from "@/modules/identity/guards";
@@ -23,14 +22,10 @@ export default function MenuPreviewPage({
   searchParams: Search;
 }) {
   return (
-    <AppShell
-      header={
-        <PageHeader
-          title="Vista previa"
-          backHref={ROUTES.menuDesk}
-          backLabel="Volver a publicar"
-        />
-      }
+    <CatalogShell
+      title="Vista previa"
+      backHref={ROUTES.menuDesk}
+      backLabel="Volver a publicar"
     >
       <Suspense
         fallback={
@@ -42,7 +37,7 @@ export default function MenuPreviewPage({
       >
         <Preview searchParams={searchParams} />
       </Suspense>
-    </AppShell>
+    </CatalogShell>
   );
 }
 

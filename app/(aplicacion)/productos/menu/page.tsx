@@ -2,11 +2,10 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { getDb } from "@/adapters/db/client";
+import { CatalogShell } from "@/components/catalog/catalog-shell";
 import { MenuLinkQr } from "@/components/menu/menu-link-qr";
-import { AppShell } from "@/components/ui/app-shell";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
-import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TextField } from "@/components/ui/text-field";
 import { getPublicConfig } from "@/lib/config/public-env";
@@ -36,19 +35,11 @@ export default function MenuDeskPage({
   searchParams: Search;
 }) {
   return (
-    <AppShell
-      header={
-        <PageHeader
-          title="Menú público"
-          backHref={ROUTES.products}
-          backLabel="Volver a productos"
-        />
-      }
-    >
+    <CatalogShell title="Menú público" backHref={ROUTES.products}>
       <Suspense fallback={<DeskSkeleton />}>
         <Desk searchParams={searchParams} />
       </Suspense>
-    </AppShell>
+    </CatalogShell>
   );
 }
 
@@ -77,6 +68,7 @@ async function Desk({ searchParams }: { searchParams: Search }) {
           {error}
         </Notice>
       ) : null}
+      <div className="grid gap-8 lg:grid-cols-2 lg:items-start">
       <section className="flex flex-col gap-4">
         <h2 className="text-lg font-semibold">Un enlace para el negocio</h2>
         <MenuLinkQr url={url} />
@@ -105,6 +97,7 @@ async function Desk({ searchParams }: { searchParams: Search }) {
           Guardar negocio
         </Button>
       </form>
+      </div>
 
       <section className="flex flex-col gap-6">
         <h2 className="text-lg font-semibold">Sucursales</h2>
@@ -119,6 +112,15 @@ async function Desk({ searchParams }: { searchParams: Search }) {
               {branch.name}
               {branch.disabled ? " · deshabilitada" : ""}
             </h3>
+            <p className="text-sm font-semibold text-ink-500">
+              {branch.disabled
+                ? "Sin publicar"
+                : branch.published
+                  ? branch.ordersPaused
+                    ? "Pausado"
+                    : "Publicado"
+                  : "Sin publicar"}
+            </p>
             {branch.disabled ? (
               <p className="text-sm text-muted-foreground">
                 Una sucursal deshabilitada no se publica.
@@ -161,7 +163,7 @@ async function Desk({ searchParams }: { searchParams: Search }) {
                   href={menuPreviewPath(branch.id)}
                   className="text-sm font-semibold text-teal-700 underline-offset-4 hover:underline"
                 >
-                  Previsualizar oferta
+                  Vista previa
                 </Link>
               </>
             )}

@@ -141,19 +141,27 @@ export function PublicMenu({
   return (
     <div className="flex flex-col gap-5 py-4">
       <header className="flex flex-col gap-1">
-        <p className="text-sm text-muted-foreground">{merchantName}</p>
-        <h1 className="text-2xl font-bold text-foreground">
-          {`${title} · ${branch.name}`}
-        </h1>
+        {preview ? (
+          <h1 className="text-2xl font-bold text-foreground">{merchantName}</h1>
+        ) : (
+          <p className="text-sm text-muted-foreground">{merchantName}</p>
+        )}
+        {preview ? (
+          <p className="text-base text-ink-500">{`${title} · ${branch.name}`}</p>
+        ) : (
+          <h1 className="text-2xl font-bold text-foreground">
+            {`${title} · ${branch.name}`}
+          </h1>
+        )}
         {branch.address ? (
           <p className="text-sm text-muted-foreground">{branch.address}</p>
         ) : null}
       </header>
 
       {preview ? (
-        <Notice tone="info" label="Vista previa">
-          Así verá el cliente los artículos marcados como visibles. Publicar el
-          menú abre el enlace.
+        <Notice tone="info" label="Vista previa · No genera pedidos">
+          Muestra los artículos visibles de esta sucursal. No crea pedidos ni
+          publica el enlace.
         </Notice>
       ) : null}
 
@@ -297,6 +305,12 @@ export function PublicMenu({
             {busy ? "Abriendo el pago…" : "Pagar"}
           </Button>
         </form>
+      ) : null}
+
+      {preview ? (
+        <p className="pt-4 text-center text-sm text-ink-500">
+          Powered by CobraVoz
+        </p>
       ) : null}
 
       <ConfirmDialog
