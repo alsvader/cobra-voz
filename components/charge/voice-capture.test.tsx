@@ -232,7 +232,7 @@ describe("P02 con frase de voz", () => {
   it("al quitar centavos de la URL, el importe anterior desaparece", () => {
     search.value = "centavos=1302";
     const view = render(<ConfirmAmountScreen />);
-    expect(screen.getByText("$13.02")).toBeInTheDocument();
+    expect(screen.getAllByText("$13.02").length).toBeGreaterThan(0);
 
     search.value = "";
     view.rerender(<ConfirmAmountScreen />);

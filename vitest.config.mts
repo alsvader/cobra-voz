@@ -12,7 +12,12 @@ export default defineConfig({
     setupFiles: ["./vitest.setup.ts"],
     include: ["**/*.test.{ts,tsx}"],
     // `*.db.test.ts` necesita Postgres local: ver `npm run test:db`.
-    exclude: ["node_modules/**", ".next/**", "e2e/**", "**/*.db.test.ts"],
+    exclude: [
+      "**/node_modules/**",
+      ".next/**",
+      "e2e/**",
+      "**/*.db.test.ts",
+    ],
     restoreMocks: true,
   },
 });
