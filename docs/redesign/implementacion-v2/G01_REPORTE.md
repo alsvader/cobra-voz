@@ -170,3 +170,11 @@ independiente hay que recapturar el estado con un fixture reproducible; esta
 verificación de autor no sustituye esa evidencia ni una comparativa poblada.
 `npm test`: 52 archivos / 446 tests PASS. `npm run build`, typecheck,
 ESLint focalizado, Prettier y `git diff --check`: PASS.
+
+## Ajuste de logo en cabecera (observación del PO)
+
+Se mantiene el SVG oficial. Solo en la cabecera de Inicio el alto pasó de
+32 a 40 px en móvil y de 36 a 44 px en tablet; el logo de la sidebar no se
+modificó. Comprobación en runtime: ancho del logo 135 px en 320/390, 149 px
+en 768/1024, sin scroll horizontal y con selector de sucursal disponible.
+No se generaron ni añadieron capturas a esta iteración.

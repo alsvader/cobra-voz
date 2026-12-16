@@ -99,7 +99,7 @@ async function HomeContent({ searchParams }: { searchParams: Search }) {
       workspaceHeader={
         <div className="px-4 pt-3 min-[360px]:px-5 md:flex md:items-center md:justify-between md:gap-6 md:px-6 md:pt-6 xl:hidden">
           <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3 md:w-full md:flex-row md:items-center md:justify-between md:gap-6 md:border-0 md:bg-transparent md:p-0">
-            <Logo className="h-8 shrink-0 md:h-9" />
+            <Logo className="h-10 shrink-0 md:h-11" />
             <ContextSwitches
               {...context}
               compact
