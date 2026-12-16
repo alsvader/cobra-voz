@@ -25,7 +25,9 @@ test.describe("P04 Ventas y A03 Detalle", () => {
     await expect(page.getByRole("region", { name: "Resumen de hoy" })).toContainText(
       "$0.00",
     );
-    await expect(page.getByText("Esperando pago")).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: /\$150\.50/ }).getByText("Esperando pago"),
+    ).toBeVisible();
 
     const charge = (await readCharges(tenant.merchantId!)).charges[0];
     await markChargePaid(charge.id);

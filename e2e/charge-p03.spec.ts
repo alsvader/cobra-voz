@@ -37,7 +37,7 @@ test.describe("P03 — QR y estado «Esperando pago»", () => {
     await expect(page.getByText("Esperando confirmación")).toBeVisible();
     // Next conserva oculta la pantalla anterior (P02): solo cuenta lo visible.
     await expect(
-      page.getByText("$150.50").locator("visible=true"),
+      page.getByText("$150.50").locator("visible=true").first(),
     ).toBeVisible();
     await expect(
       page.getByText(`CV-${charge.id.slice(0, 8).toUpperCase()}`),

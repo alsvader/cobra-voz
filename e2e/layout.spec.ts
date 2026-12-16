@@ -64,7 +64,9 @@ authTest.describe("Layout móvil de pantallas con sesión", () => {
 
         for (const [route, ready] of screens) {
           await page.goto(route);
-          await expect(page.getByText(ready).first()).toBeVisible();
+          await expect(
+            page.getByText(ready).locator("visible=true").first(),
+          ).toBeVisible();
           const overflow = await page.evaluate(
             () =>
               document.documentElement.scrollWidth -

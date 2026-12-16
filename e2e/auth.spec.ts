@@ -1,4 +1,4 @@
-import { test as plain } from "@playwright/test";
+import { test as plain, type Page } from "@playwright/test";
 import {
   authCookieName,
   expect,
@@ -14,6 +14,15 @@ import {
 
 const ORIGIN = `http://localhost:${process.env.PORT ?? 3100}`;
 const SAME_ORIGIN = { Origin: ORIGIN };
+
+/** En móvil, Configuración vive dentro de Más. */
+async function openSettings(page: Page) {
+  await page.getByRole("button", { name: "Más", exact: true }).click();
+  await page
+    .getByRole("dialog", { name: "Más" })
+    .getByRole("link", { name: "Configuración" })
+    .click();
+}
 
 test.describe("Acceso (A01)", () => {
   test("muestra el formulario con el CTA principal", async ({ page }) => {
@@ -36,7 +45,9 @@ test.describe("Acceso (A01)", () => {
     await login(page, tenant);
 
     await expect(page).toHaveURL(/\/inicio$/);
-    await expect(page.getByText(tenant.merchantName!)).toBeVisible();
+    await expect(
+      page.getByText(tenant.merchantName!).locator("visible=true"),
+    ).toBeVisible();
   });
 
   test("con contraseña incorrecta explica el problema y no abre sesión", async ({
@@ -278,7 +289,7 @@ test.describe("Configuración (A02) y cierre de sesión", () => {
     tenant,
   }) => {
     await signIn(page, tenant);
-    await page.getByRole("link", { name: "Configuración" }).click();
+    await openSettings(page);
 
     await expect(page).toHaveURL(/\/configuracion$/);
     await expect(
@@ -307,7 +318,7 @@ test.describe("Configuración (A02) y cierre de sesión", () => {
     tenant,
   }) => {
     await signIn(page, tenant);
-    await page.getByRole("link", { name: "Configuración" }).click();
+    await openSettings(page);
     await expect(page).toHaveURL(/\/configuracion$/);
     await expect(page.getByRole("textbox")).toHaveCount(0);
 
@@ -323,10 +334,7 @@ test.describe("Configuración (A02) y cierre de sesión", () => {
     await page.getByRole("link", { name: "Volver a Inicio" }).click();
     await expect(page).toHaveURL(/\/inicio$/);
     await expect(
-      page
-        .locator("header")
-        .filter({ hasNot: page.getByRole("heading") })
-        .getByText(nextName),
+      page.getByText(nextName).locator("visible=true"),
     ).toBeVisible();
   });
 

@@ -290,7 +290,10 @@ test.describe("API /api/charges", () => {
 
     const own = await owner.request.get(`/api/charges/${charge.id}`);
     expect(own.status()).toBe(200);
-    expect((await own.json()).charge).toEqual(charge);
+    expect((await own.json()).charge).toEqual({
+      ...charge,
+      receivedCents: null,
+    });
     expect(own.headers()["cache-control"]).toContain("no-store");
 
     const intruderContext = await browser.newContext();
