@@ -160,15 +160,13 @@ El título financiero se mantiene 16/700 en compacto para evitar partir
 Metadatos y valores reales no se alteraron. El rail pasa de 12 a 14 px;
 la sidebar global mantiene su densidad para no esconder destinos.
 
-Capturas actuales de demo local (vacío recibido, historial real de demo),
-viewport y scroll en `evidence/G01/e616a10/typography-revision/` para
-320×800, 390×844, 768×1024, 1024×768 y 1440×900. No hubo desbordamiento
-horizontal ni invasión del texto de atajos en los cinco anchos; 320 apila el
-CTA financiero y permite scroll. Son nuevas capturas del worktree sobre
-`e616a10`, no prueba de aprobación ni comparativa poblada con la misma
-fixture anterior. Por decisión del PO estas diez PNG quedan solo en el
-workspace local, fuera del commit; la ruta no será accesible desde otro
-checkout. Para una revisión visual remota hay que compartirlas aparte o
-reproducirlas con el fixture local.
+Se comprobó la app real con el demo local (vacío recibido e historial
+histórico) a 320×800, 390×844, 768×1024, 1024×768 y 1440×900, con scroll.
+No hubo desbordamiento horizontal ni invasión del texto de atajos en los
+cinco anchos; 320 apila el CTA financiero y permite scroll. Las diez PNG de
+esta iteración se revisaron localmente y se retiraron por petición del PO:
+no están en el repositorio ni en el workspace. Antes del veredicto visual
+independiente hay que recapturar el estado con un fixture reproducible; esta
+verificación de autor no sustituye esa evidencia ni una comparativa poblada.
 `npm test`: 52 archivos / 446 tests PASS. `npm run build`, typecheck,
 ESLint focalizado, Prettier y `git diff --check`: PASS.
