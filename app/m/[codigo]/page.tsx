@@ -6,6 +6,7 @@ import { AppShell } from "@/components/ui/app-shell";
 import { Notice } from "@/components/ui/notice";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PublicMenu } from "@/components/menu/public-menu";
+import { isMockPeyAllowed } from "@/adapters/pey";
 import { getDb } from "@/adapters/db/client";
 import { catalogLabels } from "@/modules/menu/labels";
 import { getPublicMenu } from "@/modules/menu/service";
@@ -109,6 +110,12 @@ async function MenuContent({
         branches={menu.branches}
         branch={menu.branch}
         offers={menu.offers}
+        pilotFixedCent={
+          !isMockPeyAllowed({
+            NEXT_PUBLIC_APP_ENV: process.env.NEXT_PUBLIC_APP_ENV,
+            VERCEL_ENV: process.env.VERCEL_ENV,
+          })
+        }
       />
     </AppShell>
   );

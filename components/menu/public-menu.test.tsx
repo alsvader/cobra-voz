@@ -63,7 +63,7 @@ describe("menú público", () => {
       />,
     );
     expect(
-      screen.getByRole("heading", { name: "Menú · Centro" }),
+      screen.getByRole("heading", { name: "Taquería" }),
     ).toBeInTheDocument();
     expect(screen.getByText(/\$20\.00 · Quedan 4/)).toBeInTheDocument();
     expect(screen.getByText(/\$15\.00 · Agotado/)).toBeInTheDocument();
@@ -120,7 +120,7 @@ describe("menú público", () => {
     );
     await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
     await user.type(screen.getByLabelText("WhatsApp"), "55123");
-    await user.click(screen.getByRole("button", { name: "Pagar" }));
+    await user.click(screen.getByRole("button", { name: "Pagar con CoDi" }));
     expect(screen.getByText(/10 dígitos/)).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });

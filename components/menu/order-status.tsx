@@ -68,10 +68,10 @@ export function OrderStatus({
   return (
     <div className="flex flex-col gap-5 py-4">
       <header className="flex flex-col gap-1">
-        <p className="text-sm text-muted-foreground">{order.merchantName}</p>
-        <h1 className="text-2xl font-bold">
+        <h1 className="text-2xl font-bold">{order.merchantName}</h1>
+        <p className="text-lg font-semibold">
           {order.reference ?? "Pedido guardado"}
-        </h1>
+        </p>
         <p className="text-sm text-muted-foreground">
           {order.branchName}
           {order.address ? ` · ${order.address}` : ""}
@@ -115,10 +115,9 @@ export function OrderStatus({
       <p className="text-lg font-semibold tabular-nums">
         {`Total del pedido ${formatMxn(order.totalCents)}`}
       </p>
-      {order.receivedCents != null &&
-      order.receivedCents !== order.totalCents ? (
-        <p className="text-sm text-muted-foreground tabular-nums">
-          {`Importe liquidado ${formatMxn(order.receivedCents)}`}
+      {paid && order.receivedCents != null ? (
+        <p className="text-sm font-semibold tabular-nums">
+          {`Importe recibido ${formatMxn(order.receivedCents)}`}
         </p>
       ) : null}
 
@@ -137,8 +136,9 @@ export function OrderStatus({
         size="md"
         onClick={() => void copy()}
       >
-        {copied ? "Enlace copiado" : "Copiar enlace"}
+        {copied ? "Enlace copiado" : "Copiar enlace de seguimiento"}
       </Button>
+      <p className="pt-4 text-center text-sm text-ink-500">Powered by CobraVoz</p>
       {share ? (
         <a
           href={share}

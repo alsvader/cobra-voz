@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Notice } from "@/components/ui/notice";
 import { TextField } from "@/components/ui/text-field";
+import { requestedProviderCents } from "@/components/charge/provider-amount";
 import { formatMxn } from "@/modules/charges/amount";
 import { newIdempotencyKey } from "@/modules/charges/client";
 import { normalizeMxPhone } from "@/modules/charges/phone";
@@ -20,6 +21,7 @@ export function PublicMenu({
   branch,
   offers,
   preview = false,
+  pilotFixedCent = false,
 }: {
   publicCode: string;
   merchantName: string;
@@ -28,6 +30,8 @@ export function PublicMenu({
   branch: PublicBranch;
   offers: PublicOffer[];
   preview?: boolean;
+  /** En el piloto real el enlace pide un centavo, no el total del pedido. */
+  pilotFixedCent?: boolean;
 }) {
   const router = useRouter();
   const [quantities, setQuantities] = useState<Record<string, number>>({});
@@ -60,7 +64,12 @@ export function PublicMenu({
     (sum, line) => sum + line.priceCents * line.quantity,
     0,
   );
+  const units = lines.reduce((sum, line) => sum + line.quantity, 0);
   const others = branches.filter((item) => item.id !== branch.id);
+  const trialCents =
+    pilotFixedCent && totalCents > 0
+      ? requestedProviderCents(totalCents, { pilotFixedCent: true })
+      : null;
 
   function setQuantity(productId: string, quantity: number) {
     setIdempotencyKey(null);
@@ -141,18 +150,8 @@ export function PublicMenu({
   return (
     <div className="flex flex-col gap-5 py-4">
       <header className="flex flex-col gap-1">
-        {preview ? (
-          <h1 className="text-2xl font-bold text-foreground">{merchantName}</h1>
-        ) : (
-          <p className="text-sm text-muted-foreground">{merchantName}</p>
-        )}
-        {preview ? (
-          <p className="text-base text-ink-500">{`${title} · ${branch.name}`}</p>
-        ) : (
-          <h1 className="text-2xl font-bold text-foreground">
-            {`${title} · ${branch.name}`}
-          </h1>
-        )}
+        <h1 className="text-2xl font-bold text-foreground">{merchantName}</h1>
+        <p className="text-base text-ink-500">{`${title} · ${branch.name}`}</p>
         {branch.address ? (
           <p className="text-sm text-muted-foreground">{branch.address}</p>
         ) : null}
@@ -261,9 +260,36 @@ export function PublicMenu({
         </ul>
       )}
 
-      <p className="text-lg font-semibold tabular-nums">
-        {`Total ${formatMxn(totalCents)}`}
-      </p>
+      <section id="pedido" className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">Tu pedido</h2>
+        {lines.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Todavía no agregas nada.</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {lines.map((line) => (
+              <li key={line.productId} className="flex flex-col gap-1">
+                <span className="font-semibold">
+                  {line.quantity} × {line.name}
+                </span>
+                <span className="text-sm text-ink-500 tabular-nums">
+                  {`Precio unitario ${formatMxn(line.priceCents)} · Subtotal ${formatMxn(line.priceCents * line.quantity)}`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {units > 0 ? (
+          <p className="text-sm font-semibold text-ink-500">{`${units} unidades`}</p>
+        ) : null}
+        <p className="text-lg font-semibold tabular-nums">
+          {`Total ${formatMxn(totalCents)}`}
+        </p>
+        {trialCents != null ? (
+          <p className="text-sm text-ink-500">
+            {`Importe de prueba ${formatMxn(trialCents)}. No es el total del pedido.`}
+          </p>
+        ) : null}
+      </section>
 
       {lastOrder ? (
         <a
@@ -302,16 +328,12 @@ export function PublicMenu({
             </Notice>
           ) : null}
           <Button type="submit" size="lg" disabled={busy || lines.length === 0}>
-            {busy ? "Abriendo el pago…" : "Pagar"}
+            {busy ? "Abriendo el pago…" : "Pagar con CoDi"}
           </Button>
         </form>
       ) : null}
 
-      {preview ? (
-        <p className="pt-4 text-center text-sm text-ink-500">
-          Powered by CobraVoz
-        </p>
-      ) : null}
+      <p className="pt-4 text-center text-sm text-ink-500">Powered by CobraVoz</p>
 
       <ConfirmDialog
         open={pendingBranchId != null}
