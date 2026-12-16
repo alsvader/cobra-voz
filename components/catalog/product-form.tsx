@@ -73,7 +73,7 @@ export function ProductForm({
         defaultValue={defaults.category}
         autoComplete="off"
         list={categoryListId}
-        hint="Si no está en la lista, se agrega al guardar."
+        hint="Si no existe, se agrega al guardar."
       />
       <datalist id={categoryListId}>
         {categories.map((name) => (
@@ -87,12 +87,12 @@ export function ProductForm({
         hint="Opcional."
       />
       <TextField
-        label="Precio base"
+        label="Precio base (MXN)"
         name="price"
         inputMode="decimal"
         required
         defaultValue={defaults.price}
-        hint="En pesos. Cada sucursal puede usar otro precio."
+        hint="Pesos mexicanos. Cada sucursal puede usar otro precio."
       />
       <label className="flex flex-col gap-2 text-base font-semibold text-foreground">
         Tipo

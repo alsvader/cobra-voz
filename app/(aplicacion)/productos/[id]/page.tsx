@@ -12,12 +12,12 @@ import {
   uploadPhotoAction,
 } from "@/app/(aplicacion)/productos/actions";
 import { catalogErrorMessage } from "@/components/catalog/messages";
+import { CatalogShell } from "@/components/catalog/catalog-shell";
 import { ProductForm } from "@/components/catalog/product-form";
 import { ProductPhotoForm } from "@/components/catalog/product-photo-form";
 import { AppShell } from "@/components/ui/app-shell";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
-import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TextField } from "@/components/ui/text-field";
 import { centsToInputValue, formatMxn } from "@/modules/charges/amount";
@@ -95,53 +95,59 @@ async function DetailContent({
   );
 
   return (
-    <AppShell
-      header={
-        <PageHeader
-          title={product.name}
-          backHref={ROUTES.products}
-          backLabel="Volver a productos"
-        />
-      }
-    >
-      <div className="flex flex-col gap-8 py-4">
-        {product.archivedAt ? (
-          <Notice tone="warning" label="Archivado">
-            No aparece en el catálogo ni se puede vender. Puedes restaurarlo.
-          </Notice>
-        ) : null}
-        {error ? (
-          <Notice tone="error" label="No se guardó">
-            {error}
-          </Notice>
-        ) : null}
+    <CatalogShell title={product.name} backHref={ROUTES.products}>
+      <div className="flex flex-col gap-8 py-4 lg:grid lg:grid-cols-2 lg:items-start">
+        <div className="flex flex-col gap-8">
+          {product.archivedAt ? (
+            <Notice tone="warning" label="Archivado">
+              No aparece en el catálogo ni se puede vender. Puedes restaurarlo.
+            </Notice>
+          ) : null}
+          {error ? (
+            <Notice tone="error" label="No se guardó">
+              {error}
+            </Notice>
+          ) : null}
 
-        {product.photoObjectKey ? (
-          // La foto es del producto: las sucursales no tienen una copia propia.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={`/api/productos/${product.id}/foto`}
-            alt=""
-            className="h-40 w-full rounded-lg object-cover"
+          {product.photoObjectKey ? (
+            // La foto es del producto: las sucursales no tienen una copia propia.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={`/api/productos/${product.id}/foto`}
+              alt=""
+              className="h-40 w-full rounded-lg object-cover"
+            />
+          ) : null}
+
+          <ProductPhotoForm productId={product.id} action={uploadPhotoAction} />
+
+          <ProductForm
+            action={updateProductAction}
+            error={null}
+            productId={product.id}
+            submitLabel="Guardar ficha"
+            categories={categories.map((category) => category.name)}
+            defaults={{
+              name: product.name,
+              category: product.category,
+              description: product.description ?? "",
+              price: centsToInputValue(product.basePriceCents),
+              kind: product.kind,
+            }}
           />
-        ) : null}
 
-        <ProductPhotoForm productId={product.id} action={uploadPhotoAction} />
-
-        <ProductForm
-          action={updateProductAction}
-          error={null}
-          productId={product.id}
-          submitLabel="Guardar ficha"
-          categories={categories.map((category) => category.name)}
-          defaults={{
-            name: product.name,
-            category: product.category,
-            description: product.description ?? "",
-            price: centsToInputValue(product.basePriceCents),
-            kind: product.kind,
-          }}
-        />
+          <form action={archiveProductAction}>
+            <input type="hidden" name="productId" value={product.id} />
+            <input
+              type="hidden"
+              name="archived"
+              value={product.archivedAt ? "false" : "true"}
+            />
+            <Button type="submit" variant="outline" size="md">
+              {product.archivedAt ? "Restaurar producto" : "Archivar producto"}
+            </Button>
+          </form>
+        </div>
 
         <section className="flex flex-col gap-4">
           <h2 className="text-lg font-semibold">Sucursales</h2>
@@ -167,20 +173,8 @@ async function DetailContent({
             />
           ))}
         </section>
-
-        <form action={archiveProductAction}>
-          <input type="hidden" name="productId" value={product.id} />
-          <input
-            type="hidden"
-            name="archived"
-            value={product.archivedAt ? "false" : "true"}
-          />
-          <Button type="submit" variant="outline" size="md">
-            {product.archivedAt ? "Restaurar producto" : "Archivar producto"}
-          </Button>
-        </form>
       </div>
-    </AppShell>
+    </CatalogShell>
   );
 }
 

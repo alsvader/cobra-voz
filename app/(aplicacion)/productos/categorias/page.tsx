@@ -5,9 +5,9 @@ import {
   createCategoryAction,
   renameCategoryAction,
 } from "@/app/(aplicacion)/productos/categorias/actions";
+import { CatalogShell } from "@/components/catalog/catalog-shell";
 import { CategoryDesk } from "@/components/catalog/category-desk";
 import { AppShell } from "@/components/ui/app-shell";
-import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   CATEGORY_TAKEN_MESSAGE,
@@ -50,14 +50,10 @@ async function ListContent({ searchParams }: { searchParams: Search }) {
   const error = params.error ? (CATEGORY_ERRORS[params.error] ?? null) : null;
 
   return (
-    <AppShell
-      header={
-        <PageHeader
-          title="Categorías"
-          backHref={ROUTES.products}
-          backLabel="Volver a productos"
-        />
-      }
+    <CatalogShell
+      title="Categorías"
+      backHref={ROUTES.products}
+      backLabel="Volver a productos"
     >
       <CategoryDesk
         categories={categories}
@@ -66,7 +62,7 @@ async function ListContent({ searchParams }: { searchParams: Search }) {
         createAction={createCategoryAction}
         renameAction={renameCategoryAction}
       />
-    </AppShell>
+    </CatalogShell>
   );
 }
 
