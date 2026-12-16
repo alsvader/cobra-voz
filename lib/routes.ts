@@ -19,6 +19,8 @@ export const ROUTES = {
   newBranch: "/sucursales/nuevo",
   /** Catálogo del negocio. La oferta cambia por sucursal. */
   products: "/productos",
+  /** Misma ruta del catálogo. La vista lee las ofertas de la sucursal activa. */
+  inventory: "/productos?vista=inventario",
   newProduct: "/productos/nuevo",
   /** Catálogo de categorías del negocio. */
   categories: "/productos/categorias",

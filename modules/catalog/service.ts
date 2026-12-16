@@ -796,6 +796,8 @@ export type BranchCatalogItem = {
   trackStock: boolean;
   /** Unidades que todavía se pueden vender. Null si no hay conteo. */
   availableUnits: number | null;
+  /** Existencias de la oferta. Null si no hay conteo. No resta las apartadas. */
+  quantityOnHand: number | null;
 };
 
 /** Ofertas de una sucursal, sin productos archivados. Incluye los agotados. */
@@ -843,5 +845,6 @@ export async function listBranchCatalog(
     availableUnits: row.trackStock
       ? (row.quantityOnHand ?? 0) - row.quantityReserved
       : null,
+    quantityOnHand: row.trackStock ? row.quantityOnHand : null,
   }));
 }

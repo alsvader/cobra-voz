@@ -200,7 +200,11 @@ function OfferCard({
           Cobra {formatMxn(offer.effectivePriceCents)}
         </p>
       </header>
-      <form action={updateOfferAction} className="flex flex-col gap-4">
+      <form
+        id={`oferta-${offer.branchId}`}
+        action={updateOfferAction}
+        className="flex flex-col gap-4"
+      >
         <input type="hidden" name="productId" value={productId} />
         <input type="hidden" name="branchId" value={offer.branchId} />
         <label className="flex flex-col gap-2 text-sm font-semibold">
@@ -258,7 +262,11 @@ function OfferCard({
       </form>
 
       {offer.trackStock ? (
-        <form action={adjustStockAction} className="flex flex-col gap-3">
+        <form
+          id={`existencias-${offer.branchId}`}
+          action={adjustStockAction}
+          className="flex flex-col gap-3"
+        >
           <input type="hidden" name="productId" value={productId} />
           <input type="hidden" name="branchId" value={offer.branchId} />
           <p className="text-sm text-muted-foreground">

@@ -27,6 +27,7 @@ export type NavCurrent =
   | "comandas"
   | "caja"
   | "productos"
+  | "inventario"
   | "mostrador";
 
 type Icon = ComponentType<{ className?: string }>;
@@ -50,6 +51,7 @@ const moreChoices: Destination[] = [
   { id: "comandas", label: "Comandas", href: ROUTES.kitchen, icon: ClipboardList },
   { id: "productos", label: "Productos", href: ROUTES.products, icon: Package },
   { id: "categorias", label: "Categorías", href: ROUTES.categories, icon: Tags },
+  { id: "inventario", label: "Inventario", href: ROUTES.inventory, icon: Package },
   { id: "menu", label: "Menú público", href: ROUTES.menuDesk, icon: UtensilsCrossed },
   { id: "negocios", label: "Negocios", href: ROUTES.businesses, icon: Store },
   { id: "sucursales", label: "Sucursales", href: ROUTES.branches, icon: MapPin },
@@ -208,7 +210,11 @@ export function AppBar({
         label="Más"
         icon={Ellipsis}
         items={moreChoices}
-        active={current === "comandas" || current === "productos"}
+        active={
+          current === "comandas" ||
+          current === "productos" ||
+          current === "inventario"
+        }
         compact={false}
       />
     </nav>
@@ -257,7 +263,11 @@ export function AppRail({ current }: { current: NavCurrent }) {
         label="Más"
         icon={Ellipsis}
         items={moreChoices}
-        active={current === "comandas" || current === "productos"}
+        active={
+          current === "comandas" ||
+          current === "productos" ||
+          current === "inventario"
+        }
         compact
       />
     </nav>
@@ -347,10 +357,10 @@ export function AppSidebar({ current }: { current: NavCurrent }) {
           item={{
             id: "inventario",
             label: "Inventario",
-            href: ROUTES.products,
+            href: ROUTES.inventory,
             icon: Package,
           }}
-          active={false}
+          active={current === "inventario"}
         />
         <SideLink
           item={{
