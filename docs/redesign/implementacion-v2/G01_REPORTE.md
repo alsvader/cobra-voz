@@ -178,3 +178,28 @@ Se mantiene el SVG oficial. Solo en la cabecera de Inicio el alto pasó de
 modificó. Comprobación en runtime: ancho del logo 135 px en 320/390, 149 px
 en 768/1024, sin scroll horizontal y con selector de sucursal disponible.
 No se generaron ni añadieron capturas a esta iteración.
+
+## Jerarquía de Movimientos recientes (observación del PO)
+
+Comparadas las tres láminas, la lista ya era una sola tarjeta pero el estado,
+el importe y los datos de la derecha no tenían suficiente jerarquía:
+
+| Elemento | Antes | Ahora |
+| --- | --- | --- |
+| Estado | 14/600 e icono 16 px | 16/700 desde 360 px, 18/700 en escritorio; icono 20 px |
+| Importe | 18/700 | 20/700 desde 360 px, 24/700 en escritorio |
+| Fecha / tipo | 14/400 y 12/400 | 14/500 y 14/500 desde 360 px; fecha 16/500 en escritorio |
+
+Se conserva 14/700 para estado y 18/700 para importe a 320 px, con metadatos
+de tipo a 12/500, para permitir reflow. En escritorio el importe aparece
+arriba como en la referencia; en móvil/tablet se mantiene la fecha arriba.
+«Importe comercial» y «Importe recibido» permanecen explícitos porque el
+raster es ilustrativo y no debe confundir un cobro pendiente con dinero
+recibido. La variante del historial completo de Ventas no cambió.
+
+Comprobado en runtime con demo a 320, 390, 768, 1024 y 1440 px: sin scroll
+horizontal ni colisiones entre estado e importe, incluso con etiquetas
+largas y un importe extenso simulados solo en el DOM. En tablet estrecha una
+etiqueta larga puede aumentar la altura de su fila para conservar la lectura.
+Las capturas temporales de esta comprobación se eliminaron; no se añaden
+imágenes al repositorio. G01 sigue sin revisión visual independiente.

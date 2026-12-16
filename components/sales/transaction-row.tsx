@@ -50,34 +50,34 @@ export function TransactionRow({
       <li>
         <Link
           href={href}
-          className="flex min-h-16 items-center gap-3 bg-surface p-3 md:px-0"
+          className="flex min-h-16 flex-wrap items-center gap-3 bg-surface p-3 md:gap-2 md:px-0 lg:gap-3"
         >
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary">
-            <Icon aria-hidden="true" className="size-5" />
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary xl:size-12">
+            <Icon aria-hidden="true" className="size-6" />
           </span>
-          <span className="min-w-0 flex-1">
-            <span className="block break-words text-lg font-bold text-foreground">
+          <span className="min-w-16 flex-1 min-[360px]:min-w-[5.5rem] md:min-w-20 lg:min-w-[5.5rem]">
+            <span className="block break-words text-lg font-bold text-foreground xl:text-xl">
               {movementTitle(movement)}
             </span>
             <span className="mt-1 block">
               <StatusBadge
                 tone={status.tone}
                 label={status.label}
-                className="min-h-0 bg-transparent px-0"
+                className="min-h-0 max-w-full flex-wrap bg-transparent px-0 font-bold min-[360px]:text-base min-[360px]:[&_svg]:size-5 xl:text-lg"
               />
             </span>
             <span className="sr-only">, referencia {movement.reference}</span>
           </span>
-          <span className="shrink-0 text-right">
-            <span className="block text-sm text-ink-500">
+          <span className="ml-auto flex shrink-0 flex-col items-end text-right">
+            <span className="order-1 text-sm font-medium text-ink-500 xl:order-3 xl:text-base">
               {movement.occurredLabel}
             </span>
-            <span className="block text-xs text-ink-500">
+            <span className="order-2 text-xs font-medium text-ink-500 min-[360px]:text-sm">
               {movement.methodLabel === "QR de mostrador"
                 ? "Importe recibido"
                 : "Importe comercial"}
             </span>
-            <span className="mt-1 block text-lg font-bold tabular-nums text-foreground">
+            <span className="order-3 mt-1 text-lg font-bold tabular-nums text-foreground min-[360px]:text-xl xl:order-1 xl:mt-0 xl:text-2xl">
               {formatMxn(movement.amountCents)}
             </span>
           </span>
