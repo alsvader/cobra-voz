@@ -1,0 +1,8 @@
+{
+  "sha": "b9ab813",
+  "base": "http://localhost:3000",
+  "merchant": "Café Central",
+  "branch": "Centro",
+  "capturedAt": "2026-12-16T07:32:57.667Z",
+  "note": "Fixture local. Sin cobro emitido. El badge de next dev, si aparece, no es de la UI."
+}

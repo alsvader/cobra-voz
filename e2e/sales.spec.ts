@@ -58,11 +58,10 @@ test.describe("P04 Ventas y A03 Detalle", () => {
       page.getByRole("navigation", { name: "Principal" }),
     ).toBeVisible();
 
-    await page.getByRole("link", { name: "Ventas" }).click();
-    await expect(page.getByRole("link", { name: "Ventas" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    await page.getByRole("link", { name: "Ventas", exact: true }).click();
+    await expect(
+      page.getByRole("link", { name: "Ventas", exact: true }),
+    ).toHaveAttribute("aria-current", "page");
 
     await page.goto("/cobro/confirmar");
     await expect(page.getByRole("navigation")).toHaveCount(0);

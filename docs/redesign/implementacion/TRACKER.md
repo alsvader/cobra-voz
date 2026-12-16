@@ -2,24 +2,26 @@
 
 Estados: NOT_STARTED / IN_PROGRESS / BLOCKED / READY_FOR_REVIEW / CHANGES_REQUESTED / APPROVED_FOR_INTEGRATION / INTEGRATED_VERIFIED.
 
+SHA de trabajo: `b9ab813` en `redesign/g01-g07`, más el arreglo de la barra de Ventas aún sin commit. No está en `main`.
+
 | Grupo | Owner | Estado | Rama | Gate visual | Gate funcional | Bloqueos |
 |---|---|---|---|---|---|---|
-| G01 | Lead | APPROVED_FOR_INTEGRATION | `6aafd86` en `redesign/g01-g07` | Capturas en `docs/redesign/implementacion/evidencia/g01/`. | Vitest de shell y `tsc` en ese corte. | Aún no está en `main`. Badge de `next dev` solo en local. |
-| G02 | Lead | APPROVED_FOR_INTEGRATION | `0313797` | Pendiente de captura del formulario. | Vitest de cobro 73 pruebas y `tsc`. | E2E no reejecutado. |
-| G03 | Lead | APPROVED_FOR_INTEGRATION | `d434a5c` | Pendiente de captura. | Vitest de mostrador 6 pruebas. | QR abierto y audio existentes. |
-| G05 | Lead | APPROVED_FOR_INTEGRATION | menú `9985df9` | Pendiente de captura. | `public-menu.test` 4 pruebas. | |
-| G04 | Lead | APPROVED_FOR_INTEGRATION | `8e1c4bc` | Pendiente de captura. | `register-cart.test` 4 pruebas. | |
-| G07 | Lead | APPROVED_FOR_INTEGRATION | `346407d` | Pendiente de captura. | `tsc --noEmit`. | Sin drag ni botón en entregadas. |
-| G06 | Lead | APPROVED_FOR_INTEGRATION | `9859a4f` | Pendiente de captura. | `public-menu.test` 4 pruebas. | |
-| G02 | Lead asigna | NOT_STARTED | | | | AUD-001 antes de darlo por verificado |
-| G03 | Lead asigna | NOT_STARTED | | | | |
-| G04 | Lead asigna | NOT_STARTED | | | | Depende de G01, G02 y G05 |
-| G05 | Lead asigna | NOT_STARTED | | | | |
-| G06 | Lead asigna | NOT_STARTED | | | | Depende de G02 y G05 |
-| G07 | Lead asigna | NOT_STARTED | | | | Depende de G01 y G06 |
+| G01 | Lead | READY_FOR_REVIEW | `6aafd86` | `evidencia/gate/b9ab813/*-inicio*`. Sin P0/P1. | Vitest de shell. E2E de Inicio en la suite. | Badge de `next dev` solo en local. |
+| G02 | Lead | READY_FOR_REVIEW | `0313797` | `*-cobro-confirmar`. Sin espera ni pago capturados. | Vitest de cobro. E2E de importe. | No se emitió cobro en la evidencia. |
+| G03 | Lead | READY_FOR_REVIEW | `d434a5c` | `*-mostrador`. | Vitest de mostrador. | QR de prueba del simulador. |
+| G04 | Lead | READY_FOR_REVIEW | `8e1c4bc` | `*-caja`. | `register-cart.test`. | |
+| G05 | Lead | READY_FOR_REVIEW | `fc0159f` | `*-productos`, `*-inventario`, `*-ficha`, `*-categorias`, `*-menu`, `*-vista`. | Prueba de inventario. | Sin fotos en el fixture. |
+| G06 | Lead | READY_FOR_REVIEW | `b9ab813` | `*-menu-publico*`. Seguimiento sin pedido. | `public-menu.test` 5 pruebas. | |
+| G07 | Lead | READY_FOR_REVIEW | `346407d` | `*-comandas` vacías. | `tsc` en el build. | Sin comandas de ejemplo. |
 
 ## Validación integrada
 
 - SHA de partida: `55444a3edf240f27dd47616651f346dfff7c1263`
-- Pruebas y capturas cruzadas: pendientes
-- Fuera de alcance: G08–G10, landing, marca
+- Informe visual: `docs/redesign/implementacion/GATE_VISUAL.md`
+- Build de producción: `npm run build` correcto el 16 de diciembre de 2026
+- Playwright `chromium-mobile`: 120 passed en 31.9 s, el 16 de diciembre de 2026, contra el build de `b9ab813`. La primera pasada tuvo 119 y 1 fallo: el enlace «Ver ventas» también coincidía con «Ventas». El spec ahora pide el nombre exacto.
+- Fuera de alcance: G08–G11, landing, marca, merge a `main`
+
+## P2 aceptados en esta tanda
+
+Fotos ausentes, una sola sucursal, «Quedan N» cuando hay conteo, botones deshabilitados con el color primario atenuado, comandas vacías sin cuerpo de columna, y estados de cobro o seguimiento sin pedido. Detalle en el informe visual.
