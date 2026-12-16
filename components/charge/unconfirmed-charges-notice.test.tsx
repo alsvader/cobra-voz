@@ -18,4 +18,13 @@ describe("UnconfirmedChargesNotice", () => {
       "/ventas?estado=qr_uncertain",
     );
   });
+
+  it("con varias sucursales abre el estado sin ocultar otra sucursal", () => {
+    render(<UnconfirmedChargesNotice allBranches />);
+
+    expect(screen.getByRole("link", { name: "Ver en Ventas" })).toHaveAttribute(
+      "href",
+      "/ventas?estado=qr_uncertain&alcance=negocio",
+    );
+  });
 });

@@ -10,4 +10,12 @@ describe("OlderUnconfirmedChargesLink", () => {
       screen.getByRole("link", { name: "Ver cobros sin confirmar anteriores" }),
     ).toHaveAttribute("href", "/ventas?estado=qr_uncertain");
   });
+
+  it("incluye todas las sucursales si el aviso abarca el negocio", () => {
+    render(<OlderUnconfirmedChargesLink allBranches />);
+
+    expect(
+      screen.getByRole("link", { name: "Ver cobros sin confirmar anteriores" }),
+    ).toHaveAttribute("href", "/ventas?estado=qr_uncertain&alcance=negocio");
+  });
 });

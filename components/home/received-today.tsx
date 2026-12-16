@@ -22,24 +22,24 @@ export function ReceivedToday({
   return (
     <section
       aria-label="Cobros recibidos hoy"
-      className="flex flex-col gap-4 rounded-lg bg-financial p-4 text-on-financial shadow-card min-[400px]:flex-row min-[400px]:items-end min-[400px]:justify-between md:flex-col lg:flex-row lg:items-end lg:justify-between"
+      className="flex flex-col gap-4 rounded-lg bg-financial p-4 text-on-financial shadow-card min-[380px]:flex-row min-[380px]:items-center min-[380px]:justify-between md:min-h-56 md:flex-col md:items-stretch md:p-6"
     >
       <div className="min-w-0">
-        <h2 className="text-sm font-semibold">Cobros recibidos hoy</h2>
+        <h2 className="text-base font-bold">Cobros recibidos hoy</h2>
         <p className="mt-1 flex flex-wrap items-baseline gap-2">
-          <span className="text-amount font-bold tabular-nums">
+          <span className="text-amount-sm font-bold tabular-nums xl:text-amount">
             {formatMxn(totalCents)}
           </span>
           <span className="text-sm font-semibold">MXN</span>
         </p>
-        <p className="text-sm">{countLabel(count)}</p>
+        <p className="text-base">{countLabel(count)}</p>
       </div>
       <Link
         href={ROUTES.sales}
-        className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-md border border-on-financial/50 px-4 text-sm font-semibold"
+        className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-md border border-on-financial px-4 text-base font-bold md:mt-auto md:w-full xl:w-fit"
       >
         Ver ventas
-        <ArrowRight aria-hidden="true" className="size-4" />
+        <ArrowRight aria-hidden="true" className="hidden size-4 md:block" />
       </Link>
     </section>
   );

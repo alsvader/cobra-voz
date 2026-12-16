@@ -126,7 +126,9 @@ export function MovementHistory({
     <div className="flex flex-col gap-3">
       <ul
         className={
-          variant === "recent" ? "flex flex-col gap-2" : "divide-y divide-border"
+          variant === "recent"
+            ? "flex flex-col divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface md:rounded-none md:border-0"
+            : "divide-y divide-border"
         }
       >
         {initial.map((movement) => (

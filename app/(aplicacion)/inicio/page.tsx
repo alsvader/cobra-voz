@@ -43,20 +43,15 @@ type Search = Promise<{ alcance?: string }>;
 
 export default function InicioPage({ searchParams }: { searchParams: Search }) {
   return (
-    <AppShell
-      frame="workspace"
-      sideNav={
-        <>
-          <AppSidebar current="inicio" />
-          <AppRail current="inicio" />
-        </>
+    <Suspense
+      fallback={
+        <AppShell frame="workspace">
+          <HomeSkeleton />
+        </AppShell>
       }
-      bottomNav={<AppBar current="inicio" collapse />}
     >
-      <Suspense fallback={<HomeSkeleton />}>
-        <HomeContent searchParams={searchParams} />
-      </Suspense>
-    </AppShell>
+      <HomeContent searchParams={searchParams} />
+    </Suspense>
   );
 }
 
@@ -92,31 +87,42 @@ async function HomeContent({ searchParams }: { searchParams: Search }) {
   };
 
   return (
-    <>
+    <AppShell
+      frame="workspace"
+      sideNav={
+        <>
+          <AppSidebar current="inicio" />
+          <AppRail current="inicio" />
+        </>
+      }
+      bottomNav={<AppBar current="inicio" collapse />}
+      workspaceHeader={
+        <div className="px-4 pt-3 min-[360px]:px-5 md:flex md:items-center md:justify-between md:gap-6 md:px-6 md:pt-6 xl:hidden">
+          <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3 md:w-full md:flex-row md:items-center md:justify-between md:gap-6 md:border-0 md:bg-transparent md:p-0">
+            <Logo className="h-8 shrink-0 md:h-9" />
+            <ContextSwitches
+              {...context}
+              compact
+              className="md:max-w-[35rem]"
+            />
+          </div>
+        </div>
+      }
+    >
       <RefreshOnShow />
-      <header className="mb-6 flex flex-col gap-4">
-        <div className="flex items-center justify-between gap-4">
-          <h1 className="text-[28px] font-bold leading-9 text-foreground max-lg:sr-only">
-            Inicio
-          </h1>
-          <ContextSwitches {...context} className="hidden max-w-xl lg:flex" />
-        </div>
-        <div className="rounded-lg border border-border bg-surface p-4 md:hidden">
-          <Logo />
-          <ContextSwitches {...context} className="mt-3" />
-        </div>
-        <div className="hidden items-center justify-between gap-4 md:flex lg:hidden">
-          <Logo />
-          <ContextSwitches {...context} className="max-w-xl" />
-        </div>
+      <header className="mb-4 hidden items-center justify-between gap-6 xl:flex">
+        <h1 className="text-[28px] font-bold leading-9 text-foreground">
+          Inicio
+        </h1>
+        <ContextSwitches {...context} className="max-w-[35rem]" />
       </header>
 
-      <div className="flex flex-col gap-6 md:grid md:grid-cols-2 md:items-start">
-        <div className="contents md:flex md:flex-col md:gap-6">
+      <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start xl:gap-6">
+        <div className="contents md:flex md:min-w-0 md:flex-col md:gap-4 xl:gap-5">
           <section
             id="cobro-voz"
             aria-label="Cobrar"
-            className="order-2 flex scroll-mt-4 flex-col gap-3 md:order-none"
+            className="order-2 flex scroll-mt-4 flex-col gap-3 md:order-none md:rounded-lg md:border md:border-border md:bg-surface md:p-4"
           >
             <h2 className="text-lg font-semibold text-foreground max-md:sr-only">
               Cobros
@@ -137,30 +143,38 @@ async function HomeContent({ searchParams }: { searchParams: Search }) {
             </Link>
             {pending ? <PendingChargeNotice /> : null}
           </section>
-          <div className="order-3 md:order-none">
+          <div className="order-3 md:order-none md:rounded-lg md:border md:border-border md:bg-surface md:p-4">
             <OperationShortcuts />
           </div>
         </div>
 
-        <div className="contents md:flex md:flex-col md:gap-6">
+        <div className="contents md:flex md:min-w-0 md:flex-col md:gap-4 xl:gap-5">
           <div className="order-1 flex flex-col gap-3 md:order-none">
             <ReceivedToday
               totalCents={summary.totalCents}
               count={summary.count}
             />
-            <BranchScopeLink
-              branchCount={enabledBranchCount}
-              scope={scope}
-              surface="inicio"
-            />
-            {unconfirmed.today ? <UnconfirmedChargesNotice /> : null}
-            {!unconfirmed.today && unconfirmed.older ? (
-              <OlderUnconfirmedChargesLink />
+            {enabledBranchCount > 1 ? (
+              <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 rounded-md border border-border bg-surface px-3 md:px-4">
+                <p className="text-sm font-medium text-ink-500">
+                  Ámbito:{" "}
+                  <span className="font-semibold text-foreground">
+                    {scope === "negocio"
+                      ? "Todo el negocio"
+                      : activeBranch.name}
+                  </span>
+                </p>
+                <BranchScopeLink
+                  branchCount={enabledBranchCount}
+                  scope={scope}
+                  surface="inicio"
+                />
+              </div>
             ) : null}
           </div>
           <section
             aria-label="Movimientos recientes"
-            className="order-4 flex flex-col gap-3 md:order-none"
+            className="order-4 flex flex-col gap-3 md:order-none md:rounded-lg md:border md:border-border md:bg-surface md:p-4"
           >
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-lg font-semibold text-foreground">
@@ -168,6 +182,14 @@ async function HomeContent({ searchParams }: { searchParams: Search }) {
               </h2>
               {recent.nextCursor ? <AllSalesLink /> : null}
             </div>
+            {unconfirmed.today ? (
+              <UnconfirmedChargesNotice allBranches={enabledBranchCount > 1} />
+            ) : null}
+            {!unconfirmed.today && unconfirmed.older ? (
+              <OlderUnconfirmedChargesLink
+                allBranches={enabledBranchCount > 1}
+              />
+            ) : null}
             <MovementHistory
               variant="recent"
               from="inicio"
@@ -176,7 +198,7 @@ async function HomeContent({ searchParams }: { searchParams: Search }) {
           </section>
         </div>
       </div>
-    </>
+    </AppShell>
   );
 }
 

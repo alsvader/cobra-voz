@@ -1,14 +1,18 @@
 import Link from "next/link";
 import { Notice } from "@/components/ui/notice";
 import { buttonVariants } from "@/components/ui/button";
-import { salesFilterPath } from "@/modules/sales/filter";
+import { salesListPath } from "@/modules/sales/filter";
 import { cn } from "@/lib/utils";
 
 /**
  * Aviso de Inicio cuando hay cobros sin confirmar de hoy. No elige uno:
  * abre Ventas ya filtrado a ese estado, incluidos los de otros días.
  */
-export function UnconfirmedChargesNotice() {
+export function UnconfirmedChargesNotice({
+  allBranches = false,
+}: {
+  allBranches?: boolean;
+}) {
   return (
     <Notice
       tone="incident"
@@ -16,7 +20,10 @@ export function UnconfirmedChargesNotice() {
       className="w-full"
       action={
         <Link
-          href={salesFilterPath("qr_uncertain")}
+          href={salesListPath({
+            status: "qr_uncertain",
+            scope: allBranches ? "negocio" : undefined,
+          })}
           className={cn(
             buttonVariants({ variant: "secondary", size: "md" }),
             "w-full",

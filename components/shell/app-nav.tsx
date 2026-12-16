@@ -13,10 +13,10 @@ import {
   Package,
   Settings,
   Store,
-  ShoppingCart,
   Tags,
   UtensilsCrossed,
 } from "lucide-react";
+import { CashRegisterIcon } from "@/components/shell/cash-register-icon";
 import { Logo } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
 import { ROUTES } from "@/lib/routes";
@@ -43,19 +43,54 @@ const voiceHref = `${ROUTES.app}#cobro-voz`;
 
 const chargeChoices: Destination[] = [
   { id: "voz", label: "Cobro por voz", href: voiceHref, icon: Mic },
-  { id: "manual", label: "Cobro manual", href: ROUTES.confirmAmount, icon: Keyboard },
+  {
+    id: "manual",
+    label: "Cobro manual",
+    href: ROUTES.confirmAmount,
+    icon: Keyboard,
+  },
   { id: "mostrador", label: "Mostrador", href: ROUTES.counter, icon: Store },
 ];
 
 const moreChoices: Destination[] = [
-  { id: "comandas", label: "Comandas", href: ROUTES.kitchen, icon: ClipboardList },
+  {
+    id: "comandas",
+    label: "Comandas",
+    href: ROUTES.kitchen,
+    icon: ClipboardList,
+  },
   { id: "productos", label: "Productos", href: ROUTES.products, icon: Package },
-  { id: "categorias", label: "Categorías", href: ROUTES.categories, icon: Tags },
-  { id: "inventario", label: "Inventario", href: ROUTES.inventory, icon: Package },
-  { id: "menu", label: "Menú público", href: ROUTES.menuDesk, icon: UtensilsCrossed },
+  {
+    id: "categorias",
+    label: "Categorías",
+    href: ROUTES.categories,
+    icon: Tags,
+  },
+  {
+    id: "inventario",
+    label: "Inventario",
+    href: ROUTES.inventory,
+    icon: Package,
+  },
+  {
+    id: "menu",
+    label: "Menú público",
+    href: ROUTES.menuDesk,
+    icon: UtensilsCrossed,
+  },
   { id: "negocios", label: "Negocios", href: ROUTES.businesses, icon: Store },
-  { id: "sucursales", label: "Sucursales", href: ROUTES.branches, icon: MapPin },
-  { id: "configuracion", label: "Configuración", href: ROUTES.settings, icon: Settings },
+  {
+    id: "sucursales",
+    label: "Sucursales",
+    href: ROUTES.branches,
+    icon: MapPin,
+  },
+  {
+    id: "configuracion",
+    label: "Configuración",
+    href: ROUTES.settings,
+    icon: Settings,
+  },
 ];
 
 function isCurrent(current: NavCurrent, id: string): boolean {
@@ -64,9 +99,9 @@ function isCurrent(current: NavCurrent, id: string): boolean {
 
 function barClass(active: boolean) {
   return cn(
-    "flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 text-xs font-semibold",
+    "relative flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 text-sm font-medium",
     active
-      ? "text-primary shadow-[inset_0_-2px_0_0_var(--color-primary)]"
+      ? "text-primary font-semibold after:absolute after:bottom-0 after:h-1 after:w-3/5 after:rounded-full after:bg-primary"
       : "text-ink-500",
   );
 }
@@ -81,7 +116,9 @@ function railClass(active: boolean) {
 function sideClass(active: boolean) {
   return cn(
     "flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-semibold",
-    active ? "bg-primary-soft text-primary" : "text-foreground hover:bg-surface-subtle",
+    active
+      ? "bg-primary-soft text-primary"
+      : "text-foreground hover:bg-surface-subtle",
   );
 }
 
@@ -114,7 +151,9 @@ function NavSheet({
       </button>
       <dialog ref={ref} className="nav-sheet" aria-label={label}>
         <div className="flex flex-col gap-1 p-3">
-          <p className="px-3 py-2 text-sm font-semibold text-ink-500">{label}</p>
+          <p className="px-3 py-2 text-sm font-semibold text-ink-500">
+            {label}
+          </p>
           {items.map((item) => (
             <Link
               key={item.id}
@@ -152,7 +191,7 @@ function TabLink({
       aria-current={active ? "page" : undefined}
       className={compact ? railClass(active) : barClass(active)}
     >
-      <Icon aria-hidden="true" className="size-5" />
+      <Icon aria-hidden="true" className={compact ? "size-5" : "size-6"} />
       {label}
     </Link>
   );
@@ -171,7 +210,7 @@ export function AppBar({
     <nav
       aria-label="Principal"
       className={cn(
-        "sticky bottom-0 z-10 flex border-t border-border bg-canvas pb-[env(safe-area-inset-bottom)] print:hidden",
+        "sticky bottom-0 z-10 mx-1 mb-1 flex rounded-xl border border-border bg-surface pb-[env(safe-area-inset-bottom)] shadow-card print:hidden",
         collapse && "md:hidden",
       )}
     >
@@ -194,7 +233,7 @@ export function AppBar({
         id="caja"
         href={ROUTES.caja}
         label="Caja"
-        icon={ShoppingCart}
+        icon={CashRegisterIcon}
         active={isCurrent(current, "caja")}
         compact={false}
       />
@@ -226,7 +265,7 @@ export function AppRail({ current }: { current: NavCurrent }) {
   return (
     <nav
       aria-label="Principal"
-      className="hidden w-[4.75rem] shrink-0 flex-col gap-1 border-r border-border bg-canvas px-1 py-3 print:hidden md:flex lg:hidden"
+      className="hidden w-[5.25rem] shrink-0 flex-col gap-1 rounded-lg border border-border bg-surface px-1 py-3 print:hidden md:ml-3 md:my-2 md:flex xl:hidden"
     >
       <TabLink
         id="inicio"
@@ -247,7 +286,7 @@ export function AppRail({ current }: { current: NavCurrent }) {
         id="caja"
         href={ROUTES.caja}
         label="Caja"
-        icon={ShoppingCart}
+        icon={CashRegisterIcon}
         active={isCurrent(current, "caja")}
         compact
       />
@@ -287,10 +326,18 @@ function SideLink({ item, active }: { item: Destination; active: boolean }) {
   );
 }
 
-function SideGroup({ title, children }: { title: string; children: ReactNode }) {
+function SideGroup({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
   return (
     <div className="flex flex-col gap-0.5">
-      <p className="px-3 pb-1 pt-3 text-xs font-semibold text-ink-500">{title}</p>
+      <p className="px-3 pb-1 pt-3 text-xs font-semibold text-ink-500">
+        {title}
+      </p>
       {children}
     </div>
   );
@@ -301,7 +348,7 @@ export function AppSidebar({ current }: { current: NavCurrent }) {
   return (
     <nav
       aria-label="Principal"
-      className="hidden w-60 shrink-0 flex-col border-r border-border bg-canvas px-3 py-4 print:hidden lg:flex"
+      className="hidden w-60 shrink-0 flex-col border-r border-border bg-surface px-3 py-4 print:hidden xl:flex"
     >
       <Link href={ROUTES.app} className="mb-3 rounded-md px-3 py-2">
         <Logo />
@@ -321,7 +368,12 @@ export function AppSidebar({ current }: { current: NavCurrent }) {
       </SideGroup>
       <SideGroup title="Operación">
         <SideLink
-          item={{ id: "caja", label: "Caja", href: ROUTES.caja, icon: ShoppingCart }}
+          item={{
+            id: "caja",
+            label: "Caja",
+            href: ROUTES.caja,
+            icon: CashRegisterIcon,
+          }}
           active={current === "caja"}
         />
         <SideLink

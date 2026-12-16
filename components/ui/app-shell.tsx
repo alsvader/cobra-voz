@@ -12,6 +12,8 @@ export type AppShellProps = Omit<ComponentProps<"div">, "children"> & {
   frame?: "focused" | "workspace";
   /** Rail o sidebar. Solo se pinta en `workspace`; cada pieza se oculta sola. */
   sideNav?: ReactNode;
+  /** Cabecera transversal de workspace (G01); no altera las tareas enfocadas. */
+  workspaceHeader?: ReactNode;
   children: ReactNode;
 };
 
@@ -24,6 +26,7 @@ export function AppShell({
   bottomNav,
   frame = "focused",
   sideNav,
+  workspaceHeader,
   children,
   className,
   ...props
@@ -32,18 +35,21 @@ export function AppShell({
     return (
       <div
         className={cn(
-          "fixed inset-0 flex w-full overflow-hidden bg-canvas print:static print:h-auto print:overflow-visible",
+          "fixed inset-0 flex w-full flex-col overflow-hidden bg-canvas print:static print:h-auto print:overflow-visible",
           className,
         )}
         {...props}
       >
-        {sideNav}
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          {header}
-          <main className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4 print:overflow-visible min-[360px]:px-5 md:px-6 md:py-6">
-            {children}
-          </main>
-          {bottomNav}
+        {workspaceHeader}
+        <div className="flex min-h-0 flex-1">
+          {sideNav}
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            {header}
+            <main className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4 print:overflow-visible min-[360px]:px-5 md:px-6 md:py-6 xl:px-8">
+              {children}
+            </main>
+            {bottomNav}
+          </div>
         </div>
       </div>
     );

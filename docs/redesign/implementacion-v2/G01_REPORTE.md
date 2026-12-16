@@ -1,0 +1,147 @@
+# G01 - Entrega para revision visual independiente
+
+**Estado: READY_FOR_REVIEW, NO aprobado.** Autor: agente principal. Revisor:
+pendiente de asignacion humana independiente. PO: checkpoint pendiente. Rama:
+`redesign/f09-g01-pilot`, base `59a60bf34aa969a182d2561e20bc78eaad1ae971`;
+worktree sin commit. Servidor Next dev `localhost:3101` con ese worktree.
+Chromium headless, DPR 1, zoom 100%, es-MX, 16 diciembre 2026.
+
+## Contrato entregado
+
+- `AppShell` conserva `focused` y extiende `workspace` con `workspaceHeader`
+  opcional. Inicio pasa contexto y logo al header transversal mobile/tablet;
+  desktop conserva titulo y selectores en el espacio principal.
+- Nav inferior hasta 767 CSS px, rail de 768 a 1279, sidebar de 1280 en
+  adelante (240 CSS px); un activo visible. Cobrar sigue siendo un dialogo
+  de eleccion (voz/manual/Mostrador), sin emitir pagos.
+- Inicio ordena mobile como resumen, cobro, operacion, actividad; tablet y
+  desktop tienen dos columnas con paneles blancos y resumen financiero
+  dominante. Selector de negocio/sucursal mantiene rutas reales sin truncar
+  nombres; a 320 se apilan. Icono de Caja compartido con el trazo de Lucide.
+- `ReceivedToday` conserva suma conciliada y conteo existentes; la actividad
+  rotula el monto comercial por fila, distinto de recibido agregado. Mostrador
+  rotula importe recibido. Sin cambiar consultas, cobros, proveedor o landing.
+
+## Evidencia y verificaciones del autor
+
+| Referencia congelada | Capturas de app real y observacion |
+|---|---|
+| `INICIO_MOBILE.png` a308904a | `evidence/G01/59a60bf/after/{320,390}-inicio-{empty,populated}-after.png` y `-scroll-after.png`; resumen antes de cobro, contexto visible, 320 CTA bajo importe, 390 CTA lateral. |
+| `INICIO_TABLET.png` 6e4c7b1b | `evidence/G01/59a60bf/after/{768,1024}-inicio-{empty,populated}-after.png`; rail hasta 1024, header y dos paneles. |
+| `INICIO_DESKTOP.png` 70593b92 | `evidence/G01/59a60bf/after/1440-inicio-{empty,populated}-after.png`; sidebar, columnas y CTA debajo del importe. |
+
+Antes con MISMO fixture demo (total recibido cero, actividad historica 5):
+`evidence/G01/59a60bf/baseline/{320,390,768,1024,1440}-inicio-empty-before.png`.
+Despues comparables:
+`evidence/G01/59a60bf/after/{320,390,768,1024,1440}-inicio-zero-received-after.png`.
+El sufijo `empty` del baseline no significa actividad vacia. Los estados
+verdaderamente vacio y poblado se capturaron despues con tenants sinteticos
+locales, mediante `g01-local-fixtures.ts`; **no hay antes poblado del mismo
+fixture**. Nombres e importes son exclusivamente sinteticos. No se ha
+comparado un PNG historico como si fuera UI implementada.
+
+CSS computado en demo: canvas `rgb(246,248,245)`, resumen
+`rgb(33,77,75)`, radio 16px, fuente DM Sans. Resumen en 1024:
+`x568 y92 w432 h224`; panel Cobros `x120 y92 w432 h220`. En 1440:
+resumen `x852 y84 w556 h224`, Cobros `x272 y84 w556 h220`. A
+320/390/768/1024/1440: scrollWidth igual viewport, nav visible
+bottom/bottom/rail/rail/sidebar y exactamente un `aria-current=page`
+en el nav visible. Dialogo Cobrar ofrece tres enlaces reales y cierra con
+Escape. Voz con permiso denegado simulado muestra aviso y deja manual
+disponible; grabacion/transcripcion real no se ejecuto.
+
+Comandos: `shasum -a 256 -c MANIFEST_SHA256.txt` PASS;
+`npm run typecheck` PASS; `npm run build` PASS; `npm test` PASS
+(52 archivos, 444 tests); ESLint dirigido a archivos tocados PASS;
+`npm run check` FAIL en `components/landing/reveal.tsx:29`
+(`react-hooks/set-state-in-effect`, preexistente, fuera de alcance y landing
+intacta); `git diff --check` PASS. No E2E con limpieza de tenants ni
+transacciones reales. `ACCEPTANCE_TEST_MATRIX.csv` conserva los criterios
+sin marcar PASS: el revisor debe firmarlos.
+
+## Bloqueos de aprobacion
+
+1. Revisor independiente distinto del autor debe abrir las tres referencias
+   y capturas reales, reproducir UI/DOM, verificar cada G01-001..008,
+   VIS-001..003 y FUNC-G01-01..05, foco, voz y contexto; marcar
+   PASS/FAIL/BLOCKED en matriz. El autor no puede autoaprobarse.
+2. Comparativa *antes* poblada con fixture equivalente no existe: la matriz
+   indica explicitamente su ausencia. No declarar gate completo sin criterio
+   independiente o decision del PO sobre evidencia equivalente.
+3. AUD-001 (importes comercial/solicitado/recibido) sigue P0 abierto para
+   rutas G02/G08 e integracion. No se prueba proveedor real. Locales
+   sinteticos creados para QA permanecen en DB/Auth local (incluido uno
+   intermedio de intento fallido); **no eliminarlos sin confirmacion**.
+
+No hay VISUAL_QA_PASSED, READY_TO_INTEGRATE ni grupos dependientes iniciados.
+No push, merge, despliegue, reset ni cambios de pagos.
+
+## Revisión móvil tras observación del PO (16 diciembre)
+
+Se abrió `INICIO_MOBILE.png` a tamaño completo y se contrastó con la captura
+real poblada a 390 CSS px y su estado con scroll. La primera entrega tenía
+contexto en dos botones altos, actividad en tarjetas separadas, navegación
+rectangular y demasiado espacio vertical antes de los movimientos. Se redujo
+el header sin truncar el negocio, se mantuvieron dos enlaces independientes,
+se agruparon los movimientos en una superficie con separadores, se dio más
+peso a iconos/atajos y se recuperó el contorno/indicador de la barra inferior.
+El CTA mobile de ventas ya no lleva la flecha decorativa del desktop.
+
+Capturas nuevas y scrolled de ambos estados, cinco anchuras:
+`evidence/G01/59a60bf/mobile-revision/`. A 390, la actividad comienza aún
+debajo de la mitad de la pantalla y la lista completa requiere scroll:
+el raster ilustrativo muestra tres filas completas, pero el SPEC permite
+desplazamiento y los controles no deben perder su altura táctil. Se conserva
+la instrucción visible «Mantén pulsado mientras hablas» (comportamiento real),
+el logo oficial y los datos/estados del servidor; ninguno aparece así en la
+ilustración. Los nombres específicos «Venta en Caja» / «Cobro CoDi» no se
+infieren desde el DTO actual de Inicio: dice «Cobro» salvo que la fuente
+identifique explícitamente «QR de mostrador». No inventar origen por raster.
+Esta revisión NO reemplaza el control independiente pendiente.
+
+## Ajuste puntual de cabecera y resumen (observación posterior del PO)
+
+En mobile el comercio es un enlace independiente en tipografía 18px/700, sin
+chevron decorativo que choque con la sucursal; esta queda alineada a la
+derecha, sin borde, con texto 16px/400 y su chevron visible. En tablet/desktop
+ambos selectores conservan su presentación con borde y 44px de alto. La
+tarjeta financiera usa título 16px/700, contador 16px y CTA 16px/700. A
+390 CSS px, el centro vertical del botón y el de la tarjeta coincide
+(`y=209px` en el fixture demo). A 320 el CTA se apila bajo el importe según
+el SPEC y se mantienen los nombres completos.
+
+Capturas comparables con el demo anterior (cero recibido y movimientos
+históricos), sin datos alterados:
+`evidence/G01/59a60bf/mobile-revision/{320,390}-context-financial-after.png`.
+El estado sigue READY_FOR_REVIEW; no se han actualizado aprobaciones.
+
+## Enlaces fuera de composición (observación del PO)
+
+`Todo el negocio` no es un CTA de cobro: alterna el ámbito de resumen recibido
+y movimientos cuando hay varias sucursales. Se conserva en Inicio porque
+retirarlo ocultaría el ámbito del total. Ahora pertenece a una fila blanca
+rotulada «Ámbito: [sucursal]» o «Ámbito: Todo el negocio» justo bajo la tarjeta
+financiera; solo aparece con dos o más sucursales habilitadas. No se tocó el
+agregado ni el enlace de ámbito de Ventas.
+
+`Ver cobros sin confirmar anteriores` es recuperación de una incertidumbre
+real, no dinero recibido ni actividad pagada. Se sitúa como acceso de estado
+en Movimientos recientes, antes de la lista, en vez de debajo del total.
+El aviso de sin confirmar de hoy se ubica en la misma sección; cuando hay
+ambos casos el aviso de hoy lleva al mismo filtro que incluye los antiguos.
+Como la detección es por negocio, con varias sucursales el enlace abre Ventas
+con `estado=qr_uncertain&alcance=negocio` para que el filtro de la sucursal
+activa no esconda los registros que motivaron el aviso. Con una sucursal se
+conserva la URL original.
+
+Evidencia runtime del ámbito a 320 y 390 y vuelta al ámbito de sucursal:
+`evidence/G01/59a60bf/mobile-revision/{320,390}-scope-integrated-after.png`
+y `390-business-scope-after.png`. Se verificó responsive a 320, 390, 768 y
+1440 sin desbordamiento, y las URLs de ambos avisos con tests de componentes.
+Para el estado de incertidumbre antigua se creó otro tenant ficticio solo en
+Supabase local con dos pagos conciliados y un cobro `qr_uncertain` fechado dos
+días antes. Capturas reales: `390-inicio-older-unconfirmed-scroll-after.png`,
+`320-inicio-older-unconfirmed-scroll-after.png` y
+`1440-inicio-older-unconfirmed-after.png` en `mobile-revision/`. Esta nueva
+fixture local permanece sin borrar; no se usó proveedor ni pago real.
+No hay aprobación visual independiente.

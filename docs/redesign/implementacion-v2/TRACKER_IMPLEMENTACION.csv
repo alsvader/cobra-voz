@@ -1,0 +1,11 @@
+grupo,estado,autor,revisor,branch,sha,criterios_pass,criterios_propios_total,p0_p1_abiertos,evidencia,checkpoint_PO,post_integracion,pendientes
+G01,READY_FOR_REVIEW,agente principal,revisor independiente pendiente,redesign/f09-g01-pilot,59a60bf,0,16,revision independiente y AUD-001 transversal,evidence/G01/59a60bf/,pendiente,no,comparativa poblada previa no disponible; no liberar dependencias
+G02,NOT_STARTED,,,,,0,16,,,,,
+G03,NOT_STARTED,,,,,0,8,,,,,
+G04,NOT_STARTED,,,,,0,11,,,,,
+G05,NOT_STARTED,,,,,0,18,,,,,
+G06,NOT_STARTED,,,,,0,12,,,,,
+G07,NOT_STARTED,,,,,0,9,,,,,
+G08,NOT_STARTED,,,,,0,7,,,,,
+G09,NOT_STARTED,,,,,0,9,,,,,
+G10,NOT_STARTED,,,,,0,8,,,,,
