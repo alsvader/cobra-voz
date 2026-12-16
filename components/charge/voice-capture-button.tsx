@@ -56,10 +56,11 @@ export function VoiceCaptureButton({
         aria-pressed={state === "listening" ? true : undefined}
         disabled={state === "unavailable" || busy}
         className={cn(
-          "flex h-14 w-full items-center justify-center gap-2 rounded-button bg-primary px-4 text-base font-semibold text-primary-foreground",
+          "flex h-14 w-full items-center justify-center gap-2 rounded-button bg-primary px-4 text-lg font-bold text-primary-foreground md:text-xl",
           "transition-colors duration-150 ease-out hover:bg-primary-hover active:bg-primary-pressed",
           "disabled:bg-muted disabled:text-ink-400",
-          state === "listening" && "ring-2 ring-primary ring-offset-2 ring-offset-canvas",
+          state === "listening" &&
+            "ring-2 ring-primary ring-offset-2 ring-offset-canvas",
           className,
         )}
         {...props}

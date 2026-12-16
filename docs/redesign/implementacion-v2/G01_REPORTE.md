@@ -145,3 +145,30 @@ días antes. Capturas reales: `390-inicio-older-unconfirmed-scroll-after.png`,
 `1440-inicio-older-unconfirmed-after.png` en `mobile-revision/`. Esta nueva
 fixture local permanece sin borrar; no se usó proveedor ni pago real.
 No hay aprobación visual independiente.
+
+## Escala tipográfica G01 (observación del PO)
+
+La comparación con las tres láminas mostró una jerarquía demasiado débil en
+acciones, títulos de panel y filas. Se elevó Cobrar por voz y Cobro manual de
+16/600 a 18/700 en móvil y 20/700 desde tablet; los títulos Cobros, Operación
+y Movimientos recientes de 18/600 a 20/700 (24/700 en escritorio). Los
+atajos usan 16/700 a 320 px y 18/700 a partir de 360 px, con adaptación
+vertical a 768 px para que «Mostrador» no desborde su celda. Los movimientos
+de Inicio muestran título e importe a 18/700, sin truncar el título.
+El título financiero se mantiene 16/700 en compacto para evitar partir
+«Cobros recibidos hoy» junto al CTA, pero sube a 20/700 en tablet/escritorio.
+Metadatos y valores reales no se alteraron. El rail pasa de 12 a 14 px;
+la sidebar global mantiene su densidad para no esconder destinos.
+
+Capturas actuales de demo local (vacío recibido, historial real de demo),
+viewport y scroll en `evidence/G01/e616a10/typography-revision/` para
+320×800, 390×844, 768×1024, 1024×768 y 1440×900. No hubo desbordamiento
+horizontal ni invasión del texto de atajos en los cinco anchos; 320 apila el
+CTA financiero y permite scroll. Son nuevas capturas del worktree sobre
+`e616a10`, no prueba de aprobación ni comparativa poblada con la misma
+fixture anterior. Por decisión del PO estas diez PNG quedan solo en el
+workspace local, fuera del commit; la ruta no será accesible desde otro
+checkout. Para una revisión visual remota hay que compartirlas aparte o
+reproducirlas con el fixture local.
+`npm test`: 52 archivos / 446 tests PASS. `npm run build`, typecheck,
+ESLint focalizado, Prettier y `git diff --check`: PASS.

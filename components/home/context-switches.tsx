@@ -21,7 +21,7 @@ export function ContextSwitches({
   compact?: boolean;
 }) {
   const field =
-    "flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 rounded-md border border-border-interactive bg-surface px-3 py-2 text-left text-sm font-semibold text-foreground";
+    "flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 rounded-md border border-border-interactive bg-surface px-3 py-2 text-left text-base font-semibold text-foreground";
 
   return (
     <div
@@ -36,8 +36,9 @@ export function ContextSwitches({
         href={businessesPath(desde)}
         className={cn(
           field,
-          compact &&
-            "border-0 bg-transparent px-0 text-lg font-bold md:border md:border-border-interactive md:bg-surface md:px-3 md:text-sm md:font-semibold",
+          compact
+            ? "border-0 bg-transparent px-0 text-lg font-bold md:border md:border-border-interactive md:bg-surface md:px-3 md:text-base"
+            : "font-bold",
         )}
       >
         <span className="min-w-0 break-words">{merchantName}</span>
@@ -54,8 +55,9 @@ export function ContextSwitches({
         href={branchesPath(desde)}
         className={cn(
           field,
-          compact &&
-            "w-auto max-w-[52%] flex-none justify-end gap-2 rounded-none border-0 bg-transparent px-0 text-base font-normal md:max-w-none md:flex-1 md:justify-between md:rounded-md md:border md:border-border-interactive md:bg-surface md:px-3 md:text-sm md:font-semibold",
+          compact
+            ? "w-auto max-w-[52%] flex-none justify-end gap-2 rounded-none border-0 bg-transparent px-0 text-base font-normal md:max-w-none md:flex-1 md:justify-between md:rounded-md md:border md:border-border-interactive md:bg-surface md:px-3 md:font-medium"
+            : "font-medium",
         )}
       >
         <span className="min-w-0 break-words">{branchName}</span>

@@ -56,7 +56,7 @@ export function TransactionRow({
             <Icon aria-hidden="true" className="size-5" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate font-semibold text-foreground">
+            <span className="block break-words text-lg font-bold text-foreground">
               {movementTitle(movement)}
             </span>
             <span className="mt-1 block">
@@ -77,7 +77,7 @@ export function TransactionRow({
                 ? "Importe recibido"
                 : "Importe comercial"}
             </span>
-            <span className="mt-1 block text-base font-semibold tabular-nums text-foreground">
+            <span className="mt-1 block text-lg font-bold tabular-nums text-foreground">
               {formatMxn(movement.amountCents)}
             </span>
           </span>

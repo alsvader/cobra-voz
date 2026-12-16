@@ -124,7 +124,7 @@ async function HomeContent({ searchParams }: { searchParams: Search }) {
             aria-label="Cobrar"
             className="order-2 flex scroll-mt-4 flex-col gap-3 md:order-none md:rounded-lg md:border md:border-border md:bg-surface md:p-4"
           >
-            <h2 className="text-lg font-semibold text-foreground max-md:sr-only">
+            <h2 className="text-xl font-bold text-foreground max-md:sr-only xl:text-2xl">
               Cobros
             </h2>
             <VoiceCapture
@@ -135,7 +135,7 @@ async function HomeContent({ searchParams }: { searchParams: Search }) {
               href={ROUTES.confirmAmount}
               className={cn(
                 buttonVariants({ variant: "outline", size: "md" }),
-                "w-full border-border-interactive",
+                "w-full border-border-interactive text-lg font-bold md:text-xl",
               )}
             >
               <Keyboard aria-hidden="true" />
@@ -176,8 +176,8 @@ async function HomeContent({ searchParams }: { searchParams: Search }) {
             aria-label="Movimientos recientes"
             className="order-4 flex flex-col gap-3 md:order-none md:rounded-lg md:border md:border-border md:bg-surface md:p-4"
           >
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="text-lg font-semibold text-foreground">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="shrink-0 text-xl font-bold text-foreground xl:text-2xl">
                 Movimientos recientes
               </h2>
               {recent.nextCursor ? <AllSalesLink /> : null}

@@ -108,7 +108,7 @@ function barClass(active: boolean) {
 
 function railClass(active: boolean) {
   return cn(
-    "flex min-h-16 w-full flex-col items-center justify-center gap-1 rounded-md px-1 py-2 text-xs font-semibold",
+    "flex min-h-16 w-full flex-col items-center justify-center gap-1 rounded-md px-1 py-2 text-sm font-semibold",
     active ? "bg-primary-soft text-primary" : "text-ink-500",
   );
 }
