@@ -5,6 +5,13 @@ export type AppShellProps = Omit<ComponentProps<"div">, "children"> & {
   header?: ReactNode;
   /** Barra inferior: solo P01 y P04 (UX §2). P02/P03 no la reciben. */
   bottomNav?: ReactNode;
+  /**
+   * `focused` conserva la columna de 480 px (cobro, auth, ventas y lo aún
+   * no rediseñado). `workspace` es el shell operativo de G01: ancho fluido.
+   */
+  frame?: "focused" | "workspace";
+  /** Rail o sidebar. Solo se pinta en `workspace`; cada pieza se oculta sola. */
+  sideNav?: ReactNode;
   children: ReactNode;
 };
 
@@ -15,10 +22,33 @@ export type AppShellProps = Omit<ComponentProps<"div">, "children"> & {
 export function AppShell({
   header,
   bottomNav,
+  frame = "focused",
+  sideNav,
   children,
   className,
   ...props
 }: AppShellProps) {
+  if (frame === "workspace") {
+    return (
+      <div
+        className={cn(
+          "fixed inset-0 flex w-full overflow-hidden bg-canvas",
+          className,
+        )}
+        {...props}
+      >
+        {sideNav}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {header}
+          <main className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4 min-[360px]:px-5 md:px-6 md:py-6">
+            {children}
+          </main>
+          {bottomNav}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       className={cn(

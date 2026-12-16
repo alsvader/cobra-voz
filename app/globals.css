@@ -14,8 +14,18 @@
   --color-teal-700: #0e635f;
   --color-teal-600: #107b75;
   --color-teal-100: #e3f1ef;
+  /* Alias del design system v1.0. Los tokens previos siguen vigentes. */
+  --color-primary-hover: #0d6964;
+  --color-primary-pressed: #095b57;
+  --color-primary-soft: #e0f2ef;
+  --color-financial: #214d4b;
+  --color-on-financial: #ffffff;
+  --color-surface-subtle: #eff4f1;
+  --color-border-interactive: #667f79;
   --color-ink-900: #172d32;
   --color-ink-600: #506369;
+  /* Secundario del design system v1.0. No sustituye ink-600: otras pantallas lo usan. */
+  --color-ink-500: #456067;
   --color-ink-400: #6c7c80;
   --color-canvas: #f6f8f5;
   --color-surface: #ffffff;
@@ -124,6 +134,21 @@
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
     box-shadow: var(--shadow-focus);
+  }
+
+  dialog.nav-sheet {
+    margin: auto;
+    width: min(24rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    padding: 0;
+    border: 1px solid var(--color-border);
+    border-radius: 16px;
+    background: var(--color-surface);
+    color: inherit;
+  }
+
+  dialog.nav-sheet::backdrop {
+    background: rgb(23 45 50 / 0.4);
   }
 
   /* Motion mínimo: se anula toda animación no esencial. */

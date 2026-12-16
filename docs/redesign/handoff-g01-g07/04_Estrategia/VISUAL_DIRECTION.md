@@ -1,0 +1,7 @@
+# CobraVoz — Visual Direction
+
+**Fase 04 · v1.0 · Aprobada y congelada · 15 diciembre 2026**
+
+Se aprobaron las exploraciones A Fintech, B Comercial y C Híbrida como comparación estética en una muestra común de Inicio. El Product Owner eligió la dirección C Híbrida con ajustes recomendados: tarjeta financiera de mayor jerarquía, fondo neutro, superficies blancas diferenciadas mediante elevación sutil, acentos cromáticos controlados, botones claros, jerarquía tipográfica y sombras menores que en el mockup. Conservar identidad temporal vigente y activos congelados. Referencia visual de comparación: [Tres sistemas visuales para CobraVoz.png](https://chatgpt.com/library?file_id=libfile_3537a190f0808191a3ae2a8ea401930d&account_id=personal). La variante C es la tercera columna. No se aprueban por este acto colores exactos extraídos del raster, logo recreado, navegación, datos ficticios, disposición de Inicio ni pantallas finales.
+Principios: confianza financiera sin apariencia bancaria rígida; accesibilidad comercial sin estética infantil; composición con jerarquía, espacio y separación funcional; una identidad compartida con especialización según contexto; mantener dirección coherente entre comerciante y comprador. Evitar exceso de sombras, gradientes ornamentales, tarjetas redundantes y acentos arbitrarios que simulen estados financieros.
+Decisión DEC-0401: adoptar C Híbrida y avanzar a evolución del sistema de diseño. Aprobación registrada en conversación.

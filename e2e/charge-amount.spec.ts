@@ -10,7 +10,7 @@ test.describe("P01 Inicio → captura manual", () => {
   }) => {
     await signIn(page, tenant);
 
-    const mic = page.getByRole("button", { name: "Hablar para cobrar" });
+    const mic = page.getByRole("button", { name: "Cobrar por voz" });
     await expect(mic).toBeVisible();
     // Aún sin la clave de voz el control está inhabilitado y se explica por qué.
     // Con la clave, el mismo botón se pulsa para grabar.
@@ -24,11 +24,11 @@ test.describe("P01 Inicio → captura manual", () => {
     }
 
     const box = await mic.boundingBox();
-    expect(box?.width).toBe(112);
-    expect(box?.height).toBe(112);
+    expect(box?.height).toBeGreaterThanOrEqual(48);
+    expect(box?.width).toBeGreaterThan(200);
 
     await expect(
-      page.getByRole("link", { name: "Ingresar importe manualmente" }),
+      page.getByRole("link", { name: "Cobro manual" }),
     ).toBeVisible();
     const nav = page.getByRole("navigation", { name: "Principal" });
     await expect(nav.getByRole("link", { name: "Inicio" })).toHaveAttribute(
@@ -36,7 +36,7 @@ test.describe("P01 Inicio → captura manual", () => {
       "page",
     );
     await expect(nav.getByRole("link", { name: "Ventas" })).toBeVisible();
-    await expect(page.getByText("Total cobrado hoy")).toBeVisible();
+    await expect(page.getByText("Cobros recibidos hoy")).toBeVisible();
   });
 
   test("«Ingresar importe manualmente» abre P02 con el campo enfocado", async ({
@@ -45,7 +45,7 @@ test.describe("P01 Inicio → captura manual", () => {
   }) => {
     await signIn(page, tenant);
     await page
-      .getByRole("link", { name: "Ingresar importe manualmente" })
+      .getByRole("link", { name: "Cobro manual" })
       .click();
 
     await expect(page).toHaveURL(/\/cobro\/confirmar$/);

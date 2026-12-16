@@ -42,7 +42,13 @@ function messageFrom(body: unknown): string | null {
  * Pulsar y mantener para grabar. Suelta, o al llegar a 15 s, envía el audio.
  * Un importe claro abre P02 para confirmarlo. Esta pantalla no crea el cobro.
  */
-export function VoiceCapture({ enabled }: { enabled: boolean }) {
+export function VoiceCapture({
+  enabled,
+  appearance = "orb",
+}: {
+  enabled: boolean;
+  appearance?: "orb" | "bar";
+}) {
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>("idle");
   const [message, setMessage] = useState<string | null>(null);
@@ -220,7 +226,7 @@ export function VoiceCapture({ enabled }: { enabled: boolean }) {
 
   const state: VoiceCaptureState = enabled ? phase : "unavailable";
 
-  return (
+  const body = (
     <>
       {enabled ? (
         <MicrophonePrimer
@@ -229,6 +235,7 @@ export function VoiceCapture({ enabled }: { enabled: boolean }) {
         />
       ) : null}
       <VoiceCaptureButton
+        appearance={appearance}
         state={state}
         className="touch-none"
         onPointerDown={(event) => {
@@ -266,4 +273,9 @@ export function VoiceCapture({ enabled }: { enabled: boolean }) {
       ) : null}
     </>
   );
+
+  if (appearance === "bar") {
+    return <div className="flex w-full flex-col gap-3">{body}</div>;
+  }
+  return body;
 }

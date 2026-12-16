@@ -124,9 +124,18 @@ export function MovementHistory({
 
   return (
     <div className="flex flex-col gap-3">
-      <ul className="divide-y divide-border">
+      <ul
+        className={
+          variant === "recent" ? "flex flex-col gap-2" : "divide-y divide-border"
+        }
+      >
         {initial.map((movement) => (
-          <TransactionRow key={movement.id} movement={movement} from={from} />
+          <TransactionRow
+            key={movement.id}
+            movement={movement}
+            from={from}
+            layout={variant === "recent" ? "card" : "row"}
+          />
         ))}
       </ul>
       {showPager ? (

@@ -1,0 +1,402 @@
+"use client";
+
+import { useRef, type ComponentType, type ReactNode } from "react";
+import Link from "next/link";
+import {
+  ChartColumn,
+  ClipboardList,
+  Ellipsis,
+  House,
+  Keyboard,
+  MapPin,
+  Mic,
+  Package,
+  Settings,
+  Store,
+  ShoppingCart,
+  Tags,
+  UtensilsCrossed,
+} from "lucide-react";
+import { Logo } from "@/components/brand/logo";
+import { cn } from "@/lib/utils";
+import { ROUTES } from "@/lib/routes";
+
+export type NavCurrent =
+  | "inicio"
+  | "ventas"
+  | "comandas"
+  | "caja"
+  | "productos";
+
+type Icon = ComponentType<{ className?: string }>;
+
+type Destination = {
+  id: string;
+  label: string;
+  href: string;
+  icon: Icon;
+};
+
+const voiceHref = `${ROUTES.app}#cobro-voz`;
+
+const chargeChoices: Destination[] = [
+  { id: "voz", label: "Cobro por voz", href: voiceHref, icon: Mic },
+  { id: "manual", label: "Cobro manual", href: ROUTES.confirmAmount, icon: Keyboard },
+  { id: "mostrador", label: "Mostrador", href: ROUTES.counter, icon: Store },
+];
+
+const moreChoices: Destination[] = [
+  { id: "comandas", label: "Comandas", href: ROUTES.kitchen, icon: ClipboardList },
+  { id: "productos", label: "Productos", href: ROUTES.products, icon: Package },
+  { id: "categorias", label: "Categorías", href: ROUTES.categories, icon: Tags },
+  { id: "menu", label: "Menú público", href: ROUTES.menuDesk, icon: UtensilsCrossed },
+  { id: "negocios", label: "Negocios", href: ROUTES.businesses, icon: Store },
+  { id: "sucursales", label: "Sucursales", href: ROUTES.branches, icon: MapPin },
+  { id: "configuracion", label: "Configuración", href: ROUTES.settings, icon: Settings },
+];
+
+function isCurrent(current: NavCurrent, id: string): boolean {
+  return current === id;
+}
+
+function barClass(active: boolean) {
+  return cn(
+    "flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 text-xs font-semibold",
+    active
+      ? "text-primary shadow-[inset_0_-2px_0_0_var(--color-primary)]"
+      : "text-ink-500",
+  );
+}
+
+function railClass(active: boolean) {
+  return cn(
+    "flex min-h-16 w-full flex-col items-center justify-center gap-1 rounded-md px-1 py-2 text-xs font-semibold",
+    active ? "bg-primary-soft text-primary" : "text-ink-500",
+  );
+}
+
+function sideClass(active: boolean) {
+  return cn(
+    "flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-semibold",
+    active ? "bg-primary-soft text-primary" : "text-foreground hover:bg-surface-subtle",
+  );
+}
+
+function NavSheet({
+  label,
+  icon: Icon,
+  items,
+  active,
+  compact,
+}: {
+  label: string;
+  icon: Icon;
+  items: Destination[];
+  active: boolean;
+  compact: boolean;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-current={active ? "page" : undefined}
+        className={compact ? railClass(active) : barClass(active)}
+        onClick={() => ref.current?.showModal()}
+      >
+        <Icon aria-hidden="true" className="size-5" />
+        {label}
+      </button>
+      <dialog ref={ref} className="nav-sheet" aria-label={label}>
+        <div className="flex flex-col gap-1 p-3">
+          <p className="px-3 py-2 text-sm font-semibold text-ink-500">{label}</p>
+          {items.map((item) => (
+            <Link
+              key={item.id}
+              href={item.href}
+              className="flex min-h-11 items-center gap-2 rounded-md px-3 font-semibold text-foreground hover:bg-surface-subtle"
+              onClick={() => ref.current?.close()}
+            >
+              <item.icon aria-hidden="true" className="size-5 text-primary" />
+              {item.label}
+            </Link>
+          ))}
+          <button
+            type="button"
+            className="mt-1 min-h-11 rounded-md px-3 text-left font-semibold text-ink-500 hover:bg-surface-subtle"
+            onClick={() => ref.current?.close()}
+          >
+            Cerrar
+          </button>
+        </div>
+      </dialog>
+    </>
+  );
+}
+
+function TabLink({
+  href,
+  label,
+  icon: Icon,
+  active,
+  compact,
+}: Destination & { active: boolean; compact: boolean }) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={compact ? railClass(active) : barClass(active)}
+    >
+      <Icon aria-hidden="true" className="size-5" />
+      {label}
+    </Link>
+  );
+}
+
+/** Cinco destinos de móvil. Cobrar elige voz, manual o mostrador y no emite. */
+export function AppBar({
+  current,
+  collapse = false,
+}: {
+  current: NavCurrent;
+  /** En el workspace, el rail y el sidebar ocupan el lugar desde 768 px. */
+  collapse?: boolean;
+}) {
+  return (
+    <nav
+      aria-label="Principal"
+      className={cn(
+        "sticky bottom-0 z-10 flex border-t border-border bg-canvas pb-[env(safe-area-inset-bottom)]",
+        collapse && "md:hidden",
+      )}
+    >
+      <TabLink
+        id="inicio"
+        href={ROUTES.app}
+        label="Inicio"
+        icon={House}
+        active={isCurrent(current, "inicio")}
+        compact={false}
+      />
+      <NavSheet
+        label="Cobrar"
+        icon={Mic}
+        items={chargeChoices}
+        active={false}
+        compact={false}
+      />
+      <TabLink
+        id="caja"
+        href={ROUTES.caja}
+        label="Caja"
+        icon={ShoppingCart}
+        active={isCurrent(current, "caja")}
+        compact={false}
+      />
+      <TabLink
+        id="ventas"
+        href={ROUTES.sales}
+        label="Ventas"
+        icon={ChartColumn}
+        active={isCurrent(current, "ventas")}
+        compact={false}
+      />
+      <NavSheet
+        label="Más"
+        icon={Ellipsis}
+        items={moreChoices}
+        active={current === "comandas" || current === "productos"}
+        compact={false}
+      />
+    </nav>
+  );
+}
+
+/** Rail de tablet. Mismos cinco destinos, en columna. */
+export function AppRail({ current }: { current: NavCurrent }) {
+  return (
+    <nav
+      aria-label="Principal"
+      className="hidden w-[4.75rem] shrink-0 flex-col gap-1 border-r border-border bg-canvas px-1 py-3 md:flex lg:hidden"
+    >
+      <TabLink
+        id="inicio"
+        href={ROUTES.app}
+        label="Inicio"
+        icon={House}
+        active={isCurrent(current, "inicio")}
+        compact
+      />
+      <NavSheet
+        label="Cobrar"
+        icon={Mic}
+        items={chargeChoices}
+        active={false}
+        compact
+      />
+      <TabLink
+        id="caja"
+        href={ROUTES.caja}
+        label="Caja"
+        icon={ShoppingCart}
+        active={isCurrent(current, "caja")}
+        compact
+      />
+      <TabLink
+        id="ventas"
+        href={ROUTES.sales}
+        label="Ventas"
+        icon={ChartColumn}
+        active={isCurrent(current, "ventas")}
+        compact
+      />
+      <NavSheet
+        label="Más"
+        icon={Ellipsis}
+        items={moreChoices}
+        active={current === "comandas" || current === "productos"}
+        compact
+      />
+    </nav>
+  );
+}
+
+function SideLink({ item, active }: { item: Destination; active: boolean }) {
+  return (
+    <Link
+      href={item.href}
+      aria-current={active ? "page" : undefined}
+      className={sideClass(active)}
+    >
+      <item.icon aria-hidden="true" className="size-5" />
+      {item.label}
+    </Link>
+  );
+}
+
+function SideGroup({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <p className="px-3 pb-1 pt-3 text-xs font-semibold text-ink-500">{title}</p>
+      {children}
+    </div>
+  );
+}
+
+/** Sidebar de escritorio, agrupado. Inventario abre el catálogo: no hay otra ruta. */
+export function AppSidebar({ current }: { current: NavCurrent }) {
+  return (
+    <nav
+      aria-label="Principal"
+      className="hidden w-60 shrink-0 flex-col border-r border-border bg-canvas px-3 py-4 lg:flex"
+    >
+      <Link href={ROUTES.app} className="mb-3 rounded-md px-3 py-2">
+        <Logo />
+      </Link>
+      <SideLink
+        item={{ id: "inicio", label: "Inicio", href: ROUTES.app, icon: House }}
+        active={current === "inicio"}
+      />
+      <SideGroup title="Cobros">
+        {chargeChoices.map((item) => (
+          <SideLink key={item.id} item={item} active={false} />
+        ))}
+      </SideGroup>
+      <SideGroup title="Operación">
+        <SideLink
+          item={{ id: "caja", label: "Caja", href: ROUTES.caja, icon: ShoppingCart }}
+          active={current === "caja"}
+        />
+        <SideLink
+          item={{
+            id: "comandas",
+            label: "Comandas",
+            href: ROUTES.kitchen,
+            icon: ClipboardList,
+          }}
+          active={current === "comandas"}
+        />
+      </SideGroup>
+      <SideGroup title="Gestión">
+        <SideLink
+          item={{
+            id: "productos",
+            label: "Productos",
+            href: ROUTES.products,
+            icon: Package,
+          }}
+          active={current === "productos"}
+        />
+        <SideLink
+          item={{
+            id: "categorias",
+            label: "Categorías",
+            href: ROUTES.categories,
+            icon: Tags,
+          }}
+          active={false}
+        />
+        <SideLink
+          item={{
+            id: "inventario",
+            label: "Inventario",
+            href: ROUTES.products,
+            icon: Package,
+          }}
+          active={false}
+        />
+        <SideLink
+          item={{
+            id: "menu",
+            label: "Menú público",
+            href: ROUTES.menuDesk,
+            icon: UtensilsCrossed,
+          }}
+          active={false}
+        />
+      </SideGroup>
+      <SideGroup title="Finanzas">
+        <SideLink
+          item={{
+            id: "ventas",
+            label: "Ventas",
+            href: ROUTES.sales,
+            icon: ChartColumn,
+          }}
+          active={current === "ventas"}
+        />
+      </SideGroup>
+      <SideGroup title="Administración">
+        <SideLink
+          item={{
+            id: "negocios",
+            label: "Negocios",
+            href: ROUTES.businesses,
+            icon: Store,
+          }}
+          active={false}
+        />
+        <SideLink
+          item={{
+            id: "sucursales",
+            label: "Sucursales",
+            href: ROUTES.branches,
+            icon: MapPin,
+          }}
+          active={false}
+        />
+        <SideLink
+          item={{
+            id: "configuracion",
+            label: "Configuración",
+            href: ROUTES.settings,
+            icon: Settings,
+          }}
+          active={false}
+        />
+      </SideGroup>
+    </nav>
+  );
+}

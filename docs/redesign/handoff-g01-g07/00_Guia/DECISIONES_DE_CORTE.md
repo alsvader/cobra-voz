@@ -1,0 +1,13 @@
+# Decisiones vigentes y control del corte
+- F00–F05 aprobadas en conversación; F06 G01–G07 congelados. El consolidado histórico F00 conserva encabezado de propuesta aunque fue aprobado después. No modificar originales. Master plan v1.0 del ZIP F00 es la copia aprobada/sincronizada, frente a v0.1 en Library. La copia del ZIP F00 gobierna discrepancias de snapshots F00; contrastar requisitos de repo. 
+- **Nombre y marca CobraVoz actuales** para Hackathon. Rebranding completo después, antes de evolución comercial según decisión futura. No inventar logo o cambiar landing.
+- Dirección C híbrida y Design System v1.0. La imagen A/B/C es orientación estética únicamente y no sustituye G01.
+- G01 mobile: usar solo INICIO_MOBILE.png (resumen financiero primero). Versión anterior en histórico, prohibida para implementación.
+- G02: originales QR COBROS_FLUJO_PRINCIPAL y COBROS_ESTADOS; radio circular, CTA #107B75, Notificación requiere campo teléfono como indica SPEC. Las visualizaciones alternativas posteriores descartadas por el usuario no son fuentes y no se incluyen. Correcciones textuales mandan. 
+- G03: QR abierto real, no piloto $0.01 automático, sonido activado disabled, anuncios nuevos verificados sin duplicados.
+- G04: Opción A, cobro QR directo desde Caja, sin confirmación redundante ni selector.
+- G05: precios y stock según oferta/sucursal, mantener asignación, guardados independientes, categoría editable, moneda MXN fija, no nueva ruta de inventario.
+- G06: marca del comercio y Powered by CobraVoz; fuente de verdad de cantidad, stock y seguimiento; no falsas confirmaciones; criterio de imágenes según SPEC.
+- G07: aprobación de las 2 láminas y COMANDAS_SPEC v1.0. Cuatro etapas reales, sin drag ni automatizaciones nuevas.
+- G08 concepto propuesto al cierre, **NO aprobado ni incluido como artefacto de implementación**; G09 y G10 pendientes. Landing G11 preservada. 
+- El plan de orquestación, QA y prompts de este paquete son nuevos documentos operativos elaborados para la implementación; no son aprobación de nuevos diseños ni evidencia de código.

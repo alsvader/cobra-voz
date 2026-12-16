@@ -9,11 +9,18 @@ export type VoiceCaptureState =
   /** Servicio de voz no disponible: la captura manual sigue disponible. */
   | "unavailable";
 
-const LABELS: Record<VoiceCaptureState, string> = {
+const ORB_LABELS: Record<VoiceCaptureState, string> = {
   idle: "Hablar para cobrar",
   listening: "Escuchando…",
   processing: "Reconociendo importe…",
   unavailable: "Hablar para cobrar",
+};
+
+const BAR_LABELS: Record<VoiceCaptureState, string> = {
+  idle: "Cobrar por voz",
+  listening: "Escuchando…",
+  processing: "Procesando voz…",
+  unavailable: "Cobrar por voz",
 };
 
 export type VoiceCaptureButtonProps = Omit<
@@ -21,6 +28,8 @@ export type VoiceCaptureButtonProps = Omit<
   "children" | "disabled"
 > & {
   state: VoiceCaptureState;
+  /** `orb` es el control circular histórico. `bar` es el CTA de Inicio. */
+  appearance?: "orb" | "bar";
 };
 
 /**
@@ -31,11 +40,42 @@ export type VoiceCaptureButtonProps = Omit<
  */
 export function VoiceCaptureButton({
   state,
+  appearance = "orb",
   className,
   ...props
 }: VoiceCaptureButtonProps) {
-  const label = LABELS[state];
+  const label = (appearance === "bar" ? BAR_LABELS : ORB_LABELS)[state];
   const busy = state === "processing";
+
+  if (appearance === "bar") {
+    return (
+      <button
+        type="button"
+        aria-label={label}
+        aria-busy={busy || undefined}
+        aria-pressed={state === "listening" ? true : undefined}
+        disabled={state === "unavailable" || busy}
+        className={cn(
+          "flex h-14 w-full items-center justify-center gap-2 rounded-button bg-primary px-4 text-base font-semibold text-primary-foreground",
+          "transition-colors duration-150 ease-out hover:bg-primary-hover active:bg-primary-pressed",
+          "disabled:bg-muted disabled:text-ink-400",
+          state === "listening" && "ring-2 ring-primary ring-offset-2 ring-offset-canvas",
+          className,
+        )}
+        {...props}
+      >
+        {busy ? (
+          <LoaderCircle
+            aria-hidden="true"
+            className="size-6 motion-safe:animate-spin"
+          />
+        ) : (
+          <Mic aria-hidden="true" className="size-6" />
+        )}
+        <span data-testid="voice-capture-label">{label}</span>
+      </button>
+    );
+  }
 
   return (
     <div className="flex flex-col items-center gap-4">

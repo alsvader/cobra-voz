@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
-import { Keyboard, Package, QrCode, Settings } from "lucide-react";
+import { Keyboard } from "lucide-react";
 import { getDb } from "@/adapters/db/client";
-import { BranchNameControl } from "@/components/merchant/branch-name-control";
 import { BranchScopeLink } from "@/components/merchant/branch-scope-link";
-import { MerchantNameControl } from "@/components/merchant/merchant-name-control";
+import { Logo } from "@/components/brand/logo";
+import { ContextSwitches } from "@/components/home/context-switches";
+import { OperationShortcuts } from "@/components/home/operation-shortcuts";
+import { ReceivedToday } from "@/components/home/received-today";
 import { AppShell } from "@/components/ui/app-shell";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,10 +16,9 @@ import { PendingChargeNotice } from "@/components/charge/pending-charge-notice";
 import { UnconfirmedChargesNotice } from "@/components/charge/unconfirmed-charges-notice";
 import { VoiceCapture } from "@/components/charge/voice-capture";
 import { AllSalesLink } from "@/components/sales/all-sales-link";
-import { AppNav } from "@/components/sales/app-nav";
-import { DailySummary } from "@/components/sales/daily-summary";
 import { MovementHistory } from "@/components/sales/movement-history";
 import { RefreshOnShow } from "@/components/sales/refresh-on-show";
+import { AppBar, AppRail, AppSidebar } from "@/components/shell/app-nav";
 import {
   hasPendingCharge,
   unconfirmedChargeWindow,
@@ -42,8 +43,16 @@ type Search = Promise<{ alcance?: string }>;
 
 export default function InicioPage({ searchParams }: { searchParams: Search }) {
   return (
-    <AppShell bottomNav={<AppNav current="inicio" />}>
-      {/* El contenido depende de la sesión: se resuelve en la petición, tras Suspense. */}
+    <AppShell
+      frame="workspace"
+      sideNav={
+        <>
+          <AppSidebar current="inicio" />
+          <AppRail current="inicio" />
+        </>
+      }
+      bottomNav={<AppBar current="inicio" collapse />}
+    >
       <Suspense fallback={<HomeSkeleton />}>
         <HomeContent searchParams={searchParams} />
       </Suspense>
@@ -76,112 +85,106 @@ async function HomeContent({ searchParams }: { searchParams: Search }) {
   ]);
   const active = memberships.find((merchant) => merchant.id === merchantId);
   const unconfirmed = await unconfirmedChargeWindow({ db }, merchantId);
+  const context = {
+    merchantName: active?.name ?? "Tu comercio",
+    branchName: activeBranch.name,
+    desde: ROUTES.app,
+  };
 
   return (
     <>
       <RefreshOnShow />
-      <header className="-mx-4 flex min-h-16 items-center justify-between gap-2 px-4 min-[360px]:-mx-5 min-[360px]:px-5">
-        <div className="min-w-0 flex-1">
-          <MerchantNameControl
-            name={active?.name ?? "Tu comercio"}
-            merchantCount={memberships.length}
-            desde={ROUTES.app}
-          />
-          <BranchNameControl
-            name={activeBranch.name}
-            branchCount={branchList.length}
-            desde={ROUTES.app}
-          />
+      <header className="mb-6 flex flex-col gap-4">
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="text-[28px] font-bold leading-9 text-foreground max-lg:sr-only">
+            Inicio
+          </h1>
+          <ContextSwitches {...context} className="hidden max-w-xl lg:flex" />
         </div>
-        <Link
-          href={ROUTES.settings}
-          aria-label="Configuración"
-          className="flex size-11 shrink-0 items-center justify-center rounded-md text-foreground hover:bg-muted"
-        >
-          <Settings aria-hidden="true" className="size-5" />
-        </Link>
+        <div className="rounded-lg border border-border bg-surface p-4 md:hidden">
+          <Logo />
+          <ContextSwitches {...context} className="mt-3" />
+        </div>
+        <div className="hidden items-center justify-between gap-4 md:flex lg:hidden">
+          <Logo />
+          <ContextSwitches {...context} className="max-w-xl" />
+        </div>
       </header>
 
-      {/* P01: la voz es la acción dominante; la captura manual siempre está a mano. */}
-      <h1 className="sr-only">Inicio</h1>
-      <section
-        aria-label="Cobrar"
-        className="flex flex-col items-center gap-6 py-8"
-      >
-        <VoiceCapture enabled={Boolean(process.env.OPENAI_API_KEY?.trim())} />
-
-        <Link
-          href={ROUTES.confirmAmount}
-          className={cn(
-            buttonVariants({ variant: "outline", size: "md" }),
-            "w-full",
-          )}
-        >
-          <Keyboard aria-hidden="true" />
-          Ingresar importe manualmente
-        </Link>
-        <Link
-          href={ROUTES.caja}
-          className={cn(
-            buttonVariants({ variant: "secondary", size: "md" }),
-            "w-full",
-          )}
-        >
-          <Package aria-hidden="true" />
-          Cobrar productos
-        </Link>
-        <Link
-          href={ROUTES.counter}
-          className={cn(
-            buttonVariants({ variant: "secondary", size: "md" }),
-            "w-full",
-          )}
-        >
-          <QrCode aria-hidden="true" />
-          QR del mostrador
-        </Link>
-
-        {pending ? <PendingChargeNotice /> : null}
-      </section>
-
-      <section aria-label="Hoy" className="flex flex-col gap-4 pb-4">
-        <DailySummary
-          variant="compact"
-          totalCents={summary.totalCents}
-          count={summary.count}
-        />
-        <BranchScopeLink
-          branchCount={enabledBranchCount}
-          scope={scope}
-          surface="inicio"
-        />
-        {unconfirmed.today ? <UnconfirmedChargesNotice /> : null}
-        {!unconfirmed.today && unconfirmed.older ? (
-          <OlderUnconfirmedChargesLink />
-        ) : null}
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-base font-semibold text-foreground">
-              Movimientos recientes
+      <div className="flex flex-col gap-6 md:grid md:grid-cols-2 md:items-start">
+        <div className="contents md:flex md:flex-col md:gap-6">
+          <section
+            id="cobro-voz"
+            aria-label="Cobrar"
+            className="order-2 flex scroll-mt-4 flex-col gap-3 md:order-none"
+          >
+            <h2 className="text-lg font-semibold text-foreground max-md:sr-only">
+              Cobros
             </h2>
-            {recent.nextCursor ? <AllSalesLink /> : null}
+            <VoiceCapture
+              appearance="bar"
+              enabled={Boolean(process.env.OPENAI_API_KEY?.trim())}
+            />
+            <Link
+              href={ROUTES.confirmAmount}
+              className={cn(
+                buttonVariants({ variant: "outline", size: "md" }),
+                "w-full border-border-interactive",
+              )}
+            >
+              <Keyboard aria-hidden="true" />
+              Cobro manual
+            </Link>
+            {pending ? <PendingChargeNotice /> : null}
+          </section>
+          <div className="order-3 md:order-none">
+            <OperationShortcuts />
           </div>
-          <MovementHistory
-            variant="recent"
-            from="inicio"
-            initial={recent.movements}
-          />
         </div>
-      </section>
+
+        <div className="contents md:flex md:flex-col md:gap-6">
+          <div className="order-1 flex flex-col gap-3 md:order-none">
+            <ReceivedToday
+              totalCents={summary.totalCents}
+              count={summary.count}
+            />
+            <BranchScopeLink
+              branchCount={enabledBranchCount}
+              scope={scope}
+              surface="inicio"
+            />
+            {unconfirmed.today ? <UnconfirmedChargesNotice /> : null}
+            {!unconfirmed.today && unconfirmed.older ? (
+              <OlderUnconfirmedChargesLink />
+            ) : null}
+          </div>
+          <section
+            aria-label="Movimientos recientes"
+            className="order-4 flex flex-col gap-3 md:order-none"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-lg font-semibold text-foreground">
+                Movimientos recientes
+              </h2>
+              {recent.nextCursor ? <AllSalesLink /> : null}
+            </div>
+            <MovementHistory
+              variant="recent"
+              from="inicio"
+              initial={recent.movements}
+            />
+          </section>
+        </div>
+      </div>
     </>
   );
 }
 
 function HomeSkeleton() {
   return (
-    <div className="flex flex-col gap-6 py-4" aria-hidden="true">
-      <Skeleton className="h-10 w-2/3" />
-      <Skeleton className="mx-auto size-28 rounded-full" />
+    <div className="flex flex-col gap-4" aria-hidden="true">
+      <Skeleton className="h-24 rounded-lg" />
+      <Skeleton className="h-28 rounded-lg" />
       <Skeleton className="h-14 rounded-button" />
     </div>
   );

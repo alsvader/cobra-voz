@@ -10,12 +10,12 @@ test.describe("P04 Ventas y A03 Detalle", () => {
   }) => {
     await signIn(page, tenant);
 
-    await expect(page.getByText("Total cobrado hoy")).toBeVisible();
+    await expect(page.getByText("Cobros recibidos hoy")).toBeVisible();
     await expect(page.getByText("$0.00").first()).toBeVisible();
     await expect(page.getByText("0 pagos confirmados").first()).toBeVisible();
     await expect(page.getByText("Aún no tienes movimientos.")).toBeVisible();
 
-    await page.getByRole("link", { name: "Ingresar importe manualmente" }).click();
+    await page.getByRole("link", { name: "Cobro manual" }).click();
     await page.getByLabel(AMOUNT_FIELD).fill("150.50");
     await page.getByRole("button", { name: "Confirmar importe" }).click();
     await expect(page).toHaveURL(/\/cobro\/[0-9a-f-]{36}$/);
