@@ -8,9 +8,12 @@ import { Notice } from "@/components/ui/notice";
 import { ROUTES, salePath } from "@/lib/routes";
 import { formatMxn } from "@/modules/charges/amount";
 import type { ChargeDto } from "@/modules/charges/types";
+import { requestedProviderCents } from "@/components/charge/provider-amount";
 
 export type ChargeViewProps = {
   charge: ChargeDto;
+  /** El cliente real de Pey pide un centavo. El simulador local no. */
+  pilotFixedCent?: boolean;
   /** Tiempo restante según el servidor; `null` si no aplica. */
   remainingMs: number | null;
   /** `unavailable` = no pudimos consultar al servidor (no es un rechazo). */
@@ -42,8 +45,14 @@ export function ChargeView({
   closeError,
   onRefresh,
   onRequestClose,
+  pilotFixedCent = false,
 }: ChargeViewProps) {
   const amount = formatMxn(charge.amountCents);
+  const requested = requestedProviderCents(charge.amountCents, {
+    pilotFixedCent,
+    simulatedQr: charge.qr?.simulated,
+    openAmount: charge.openAmount,
+  });
   const heading = (
     <AmountDisplay
       cents={charge.amountCents}
@@ -115,7 +124,7 @@ export function ChargeView({
       const qr = charge.qr;
       return (
         <Stack>
-          <Notice tone="warning" label="Esperando pago">
+          <Notice tone="warning" label="Esperando confirmación">
             {charge.collectionMethod === "pn"
               ? `Le enviamos el cobro al celular${charge.phoneLast4 ? ` terminado en ${charge.phoneLast4}` : ""}. Tu cliente lo acepta en su app bancaria. Solo marcaremos «Pagado» cuando el banco lo confirme.`
               : charge.collectionMethod === "link"
@@ -127,7 +136,10 @@ export function ChargeView({
                   : "No encontramos el código de este cobro. No cobres con él; vuelve a Inicio y crea un cobro nuevo."}
           </Notice>
           <Unavailable connection={connection} />
-          {heading}
+          <AmountFacts
+            commercial={charge.amountCents}
+            requested={requested}
+          />
           {charge.collectionMethod === "link" && charge.paymentLink ? (
             <PaymentLinkCard url={charge.paymentLink.url} />
           ) : null}
@@ -135,7 +147,7 @@ export function ChargeView({
             <CoDiQrCard
               payload={qr.payload}
               simulated={qr.simulated}
-              label={`Código QR de CoDi para cobrar ${amount}`}
+              label={`Código QR de CoDi. Importe solicitado ${formatMxn(requested ?? charge.amountCents)}. Importe comercial ${amount}.`}
             />
           ) : null}
           {referenceLine}
@@ -163,7 +175,7 @@ export function ChargeView({
           ) : null}
           <div className="flex flex-col gap-6">
             <Button onClick={onRefresh} disabled={refreshing}>
-              {refreshing ? "Consultando…" : "Consultar nuevamente"}
+              {refreshing ? "Consultando…" : "Consultar estado"}
             </Button>
             <Button variant="outline" size="md" onClick={onRequestClose}>
               Cerrar cobro
@@ -176,10 +188,19 @@ export function ChargeView({
     case "paid":
       return (
         <Stack>
-          <Notice tone="success" label="¡Pago recibido!">
-            El banco confirmó el pago de {amount}.
+          <Notice tone="success" label="Pago confirmado">
+            {typeof charge.receivedCents === "number"
+              ? `El banco confirmó el importe recibido de ${formatMxn(charge.receivedCents)}.`
+              : "El banco confirmó el pago. Esta pantalla todavía no tiene el monto conciliado."}
           </Notice>
-          {heading}
+          <AmountFacts
+            commercial={charge.amountCents}
+            requested={requested}
+            received={charge.receivedCents}
+          />
+          <p className="text-center text-base text-foreground">
+            {methodName(charge)}
+          </p>
           {referenceLine}
           <div className="flex flex-col gap-3">
             {goHome("Nuevo cobro")}
@@ -191,7 +212,7 @@ export function ChargeView({
     case "expired":
       return (
         <Stack>
-          <Notice tone="closed" label="Cobro expirado">
+          <Notice tone="closed" label="Código expirado">
             Este cobro venció. Eso no significa que el pago se haya rechazado:
             si tu cliente ya pagó, el banco puede confirmarlo más tarde.
           </Notice>
@@ -280,6 +301,60 @@ function uncertainCopy(charge: ChargeDto, amount: string): string {
 
 function Stack({ children }: { children: React.ReactNode }) {
   return <div className="flex flex-col gap-5 py-4">{children}</div>;
+}
+
+function methodName(charge: ChargeDto): string {
+  if (charge.openAmount) return "QR de mostrador";
+  if (charge.collectionMethod === "pn") return "CoDi · Notificación";
+  if (charge.collectionMethod === "link") return "CoDi · Enlace";
+  return "CoDi · QR";
+}
+
+function AmountFacts({
+  commercial,
+  requested,
+  received,
+}: {
+  commercial: number;
+  requested: number | null;
+  received?: number | null;
+}) {
+  return (
+    <dl className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4">
+      {typeof received === "number" ? (
+        <Fact label="Importe recibido" value={formatMxn(received)} emphasis />
+      ) : null}
+      <Fact label="Importe comercial" value={formatMxn(commercial)} />
+      {requested !== null ? (
+        <Fact label="Importe solicitado" value={formatMxn(requested)} />
+      ) : null}
+    </dl>
+  );
+}
+
+function Fact({
+  label,
+  value,
+  emphasis = false,
+}: {
+  label: string;
+  value: string;
+  emphasis?: boolean;
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <dt className="text-sm text-ink-500">{label}</dt>
+      <dd
+        className={
+          emphasis
+            ? "text-2xl font-bold tabular-nums text-foreground"
+            : "font-semibold tabular-nums text-foreground"
+        }
+      >
+        {value}
+      </dd>
+    </div>
+  );
 }
 
 function Unavailable({ connection }: { connection: "ok" | "unavailable" }) {

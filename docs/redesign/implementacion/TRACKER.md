@@ -4,7 +4,8 @@ Estados: NOT_STARTED / IN_PROGRESS / BLOCKED / READY_FOR_REVIEW / CHANGES_REQUES
 
 | Grupo | Owner | Estado | Rama | Gate visual | Gate funcional | Bloqueos |
 |---|---|---|---|---|---|---|
-| G01 | Lead | READY_FOR_REVIEW | `redesign/g01-g07` (sin commit) | Capturas en `docs/redesign/implementacion/evidencia/g01/` a 320, 390, 768, 1024, 1440 y hoja Cobrar. Cero real, sin movimientos. | `tsc --noEmit` ok. Vitest de shell, voz e historial ok. E2E de Playwright no reejecutado. | El badge de `next dev` tapa la etiqueta Inicio en local. No hay fila con pago conciliado en la evidencia. |
+| G01 | Lead | APPROVED_FOR_INTEGRATION | `6aafd86` en `redesign/g01-g07` | Capturas en `docs/redesign/implementacion/evidencia/g01/`. | Vitest de shell y `tsc` en ese corte. | Aún no está en `main`. Badge de `next dev` solo en local. |
+| G02 | Lead | IN_PROGRESS | working tree sobre `6aafd86` | Pendiente de captura del formulario nuevo. | Vitest de cobro 73 pruebas ok. | E2E no reejecutado. |
 | G02 | Lead asigna | NOT_STARTED | | | | AUD-001 antes de darlo por verificado |
 | G03 | Lead asigna | NOT_STARTED | | | | |
 | G04 | Lead asigna | NOT_STARTED | | | | Depende de G01, G02 y G05 |

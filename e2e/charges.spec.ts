@@ -15,10 +15,10 @@ test.describe("P02 → creación de cobro", () => {
     await signIn(page, tenant);
     await page.goto("/cobro/confirmar");
     await page.getByLabel(AMOUNT_FIELD).fill("150.50");
-    await page.getByRole("button", { name: "Confirmar importe" }).click();
+    await page.getByRole("button", { name: "Confirmar cobro" }).click();
 
     await expect(page).toHaveURL(/\/cobro\/[0-9a-f-]{36}$/);
-    await expect(page.getByText("Esperando pago")).toBeVisible();
+    await expect(page.getByText("Esperando confirmación")).toBeVisible();
     await expect(page.getByText(/CV-[0-9A-F]{8}/)).toBeVisible();
     await expect(page.getByText(/QR de prueba/)).toBeVisible();
     await expect(page.getByTestId("codi-qr")).toBeVisible();
@@ -38,7 +38,7 @@ test.describe("P02 → creación de cobro", () => {
     await signIn(page, tenant);
     await page.goto("/cobro/confirmar");
     await page.getByLabel(AMOUNT_FIELD).fill("80");
-    const confirm = page.getByRole("button", { name: "Confirmar importe" });
+    const confirm = page.getByRole("button", { name: "Confirmar cobro" });
 
     await confirm.dblclick();
     await expect(page).toHaveURL(/\/cobro\/[0-9a-f-]{36}$/);
@@ -65,9 +65,9 @@ test.describe("P02 → creación de cobro", () => {
     });
 
     await page.getByLabel(AMOUNT_FIELD).fill("99.90");
-    await page.getByRole("button", { name: "Confirmar importe" }).click();
+    await page.getByRole("button", { name: "Confirmar cobro" }).click();
     await expect(page.getByText(/no se duplicará/i)).toBeVisible();
-    await page.getByRole("button", { name: "Confirmar importe" }).click();
+    await page.getByRole("button", { name: "Confirmar cobro" }).click();
 
     await expect(page).toHaveURL(/\/cobro\/[0-9a-f-]{36}$/);
     expect((await readCharges(tenant.merchantId!)).charges).toHaveLength(1);
@@ -80,13 +80,13 @@ test.describe("P02 → creación de cobro", () => {
     await signIn(page, tenant);
     await page.goto("/cobro/confirmar?centavos=10000");
     await page.route("**/api/charges", (route) => route.abort());
-    await page.getByRole("button", { name: "Confirmar importe" }).click();
+    await page.getByRole("button", { name: "Confirmar cobro" }).click();
     await expect(page.getByText(/no se duplicará/i)).toBeVisible();
     await page.unroute("**/api/charges");
 
     await page.getByRole("button", { name: "Corregir importe" }).click();
     await page.getByLabel(AMOUNT_FIELD).fill("200");
-    await page.getByRole("button", { name: "Confirmar importe" }).click();
+    await page.getByRole("button", { name: "Confirmar cobro" }).click();
 
     await expect(page).toHaveURL(/\/cobro\/[0-9a-f-]{36}$/);
     const { charges } = await readCharges(tenant.merchantId!);
@@ -102,13 +102,13 @@ test.describe("P02 → creación de cobro", () => {
     await page.goto("/cobro/confirmar");
     // $13.01 es el importe mágico del simulador que fuerza un timeout.
     await page.getByLabel(AMOUNT_FIELD).fill("13.01");
-    await page.getByRole("button", { name: "Confirmar importe" }).click();
+    await page.getByRole("button", { name: "Confirmar cobro" }).click();
 
     await expect(page.getByText("No pudimos confirmar el QR")).toBeVisible();
     await expect(page.getByText(/no repetiremos la solicitud/)).toBeVisible();
     await expect(page).toHaveURL(/\/cobro\/[0-9a-f-]{36}$/);
     await expect(page.getByTestId("codi-qr")).toHaveCount(0);
-    await expect(page.getByText("Esperando pago")).toHaveCount(0);
+    await expect(page.getByText("Esperando confirmación")).toHaveCount(0);
 
     const { charges, qrs, incidents } = await readCharges(tenant.merchantId!);
     expect(charges).toHaveLength(1);
@@ -127,7 +127,7 @@ test.describe("P02 → creación de cobro", () => {
     await page.goto("/cobro/confirmar");
     await page.getByLabel(AMOUNT_FIELD).fill("50");
     await context.clearCookies();
-    await page.getByRole("button", { name: "Confirmar importe" }).click();
+    await page.getByRole("button", { name: "Confirmar cobro" }).click();
 
     await expect(page).toHaveURL(/\/acceso\?motivo=sesion-expirada/);
     expect((await readCharges(tenant.merchantId!)).charges).toHaveLength(0);

@@ -17,6 +17,13 @@ export type ChargeDto = {
   /** Referencia humana `CV-XXXXXXXX`. */
   reference: string;
   amountCents: number;
+  /**
+   * Dinero conciliado. Solo existe con un pago `reconciled`. Nunca se rellena
+   * con el importe comercial.
+   */
+  receivedCents?: number | null;
+  /** QR de mostrador: el cliente escribe el importe. No es el centavo del piloto. */
+  openAmount?: boolean;
   currency: "MXN";
   status: ChargeStatus;
   /** `qr` muestra un código. `pn` envió el aviso. `link` creó un enlace. */

@@ -6,6 +6,7 @@ import {
   codiQrs,
   paymentIncidents,
   paymentLinks,
+  payments,
   merchants,
 } from "@/adapters/db/schema";
 import { canonicalCodiId } from "@/adapters/pey/contract";
@@ -106,7 +107,26 @@ function toDto(
           simulated: isSimulatedQr(qr.qrPayload),
         }
       : null,
+    openAmount: charge.collectionMethod === "counter",
   };
+}
+
+/** Monto conciliado del pago que cerró el cobro. Sin eso, no hay «recibido». */
+async function receivedCentsOf(
+  db: Database,
+  charge: ChargeRow,
+): Promise<number | null> {
+  if (charge.status !== "paid" || !charge.paidPaymentId) return null;
+  const [row] = await db
+    .select({
+      amountCents: payments.amountCents,
+      reconciliationStatus: payments.reconciliationStatus,
+    })
+    .from(payments)
+    .where(eq(payments.id, charge.paidPaymentId))
+    .limit(1);
+  if (!row || row.reconciliationStatus !== "reconciled") return null;
+  return row.amountCents;
 }
 
 async function loadCharge(
@@ -588,8 +608,10 @@ export async function loadSettledCharge(
   const found = await loadCharge(deps.db, merchantId, eq(charges.id, chargeId));
   if (!found) return null;
   const settled = await settleCharge(deps, merchantId, found);
+  const charge = toDto(settled.charge, settled.qr, settled.link);
+  charge.receivedCents = await receivedCentsOf(deps.db, settled.charge);
   return {
-    charge: toDto(settled.charge, settled.qr, settled.link),
+    charge,
     peyQrId: settled.qr?.peyQrId ?? null,
     peyTransactionId: settled.notification?.peyTransactionId ?? null,
     peyPaymentLinkId: settled.link?.peyPaymentLinkId ?? null,

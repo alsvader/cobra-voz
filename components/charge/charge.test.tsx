@@ -24,7 +24,7 @@ function setup(
 
 const confirmButton = () =>
   screen.getByRole("button", {
-    name: /confirm(ar importe|ando|ado)|importe confirmado|generando código/i,
+    name: /confirmar cobro|enviando aviso|creando enlace|generando código/i,
   });
 
 describe("AmountDisplay", () => {
@@ -100,12 +100,12 @@ describe("AmountConfirmation — captura manual desde cero", () => {
     const { onConfirm, user } = setup();
     await user.type(screen.getByLabelText(/Importe a cobrar \(MXN\)/), "150.5");
 
-    expect(screen.getByText("$150.50")).toBeInTheDocument();
+    expect(screen.getAllByText("$150.50").length).toBeGreaterThan(0);
     expect(confirmButton()).toBeEnabled();
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
-  it("confirma con centavos exactos solo al pulsar «Confirmar importe»", async () => {
+  it("confirma con centavos exactos solo al pulsar «Confirmar cobro»", async () => {
     const { onConfirm, user } = setup();
     await user.type(screen.getByLabelText(/Importe a cobrar \(MXN\)/), "0.29");
     await user.click(confirmButton());
@@ -177,7 +177,7 @@ describe("AmountConfirmation — captura manual desde cero", () => {
 describe("AmountConfirmation — importe precargado", () => {
   it("muestra el importe y exige confirmar (no se confirma solo)", () => {
     const { onConfirm } = setup({ initialCents: 15050 });
-    expect(screen.getByText("$150.50")).toBeInTheDocument();
+    expect(screen.getAllByText("$150.50").length).toBeGreaterThan(0);
     expect(
       screen.queryByLabelText(/Importe a cobrar \(MXN\)/),
     ).not.toBeInTheDocument();
@@ -200,7 +200,7 @@ describe("AmountConfirmation — importe precargado", () => {
         onCancel={onCancel}
       />,
     );
-    expect(screen.getByText("$13.02")).toBeInTheDocument();
+    expect(screen.getAllByText("$13.02").length).toBeGreaterThan(0);
 
     rerender(
       <AmountConfirmation
@@ -213,7 +213,7 @@ describe("AmountConfirmation — importe precargado", () => {
     expect(screen.queryByText("$13.02")).not.toBeInTheDocument();
     expect(screen.getByLabelText(/Importe a cobrar \(MXN\)/)).toHaveValue("");
     expect(
-      screen.getByRole("button", { name: "Confirmar importe" }),
+      screen.getByRole("button", { name: "Confirmar cobro" }),
     ).toBeDisabled();
   });
 
@@ -227,7 +227,7 @@ describe("AmountConfirmation — importe precargado", () => {
 
     await user.clear(field);
     await user.type(field, "200");
-    expect(screen.getByText("$200.00")).toBeInTheDocument();
+    expect(screen.getAllByText("$200.00").length).toBeGreaterThan(0);
     expect(onConfirm).not.toHaveBeenCalled();
 
     await user.click(confirmButton());
@@ -273,12 +273,9 @@ describe("AmountConfirmation — importe precargado", () => {
 describe("AmountConfirmation — forma de cobro", () => {
   it("el código QR es la opción inicial y no pide celular", () => {
     setup({ initialCents: 15050 });
-    expect(screen.getByRole("radio", { name: "Código QR" })).toHaveAttribute(
-      "aria-checked",
-      "true",
-    );
+    expect(screen.getByRole("radio", { name: "Código QR" })).toBeChecked();
     expect(
-      screen.queryByLabelText("Celular del cliente"),
+      screen.queryByLabelText("Número de teléfono"),
     ).not.toBeInTheDocument();
     expect(confirmButton()).toBeEnabled();
   });
@@ -287,13 +284,13 @@ describe("AmountConfirmation — forma de cobro", () => {
     const { onConfirm, user } = setup({ initialCents: 15050 });
     await user.click(screen.getByRole("radio", { name: "Notificación" }));
 
-    expect(screen.getByLabelText("Celular del cliente")).toBeInTheDocument();
+    expect(screen.getByLabelText("Número de teléfono")).toBeInTheDocument();
     expect(confirmButton()).toBeDisabled();
 
-    await user.type(screen.getByLabelText("Celular del cliente"), "551234567");
+    await user.type(screen.getByLabelText("Número de teléfono"), "551234567");
     expect(confirmButton()).toBeDisabled();
 
-    await user.type(screen.getByLabelText("Celular del cliente"), "8");
+    await user.type(screen.getByLabelText("Número de teléfono"), "8");
     expect(confirmButton()).toBeEnabled();
     await user.click(confirmButton());
 
@@ -316,11 +313,11 @@ describe("AmountConfirmation — forma de cobro", () => {
       const { onConfirm, user } = setup({ initialCents: 15050 });
       await user.click(screen.getByRole("radio", { name: "Notificación" }));
       await user.type(
-        screen.getByLabelText("Celular del cliente"),
+        screen.getByLabelText("Número de teléfono"),
         "5512345678",
       );
       await user.click(
-        screen.getByRole("button", { name: "Confirmar importe" }),
+        screen.getByRole("button", { name: "Confirmar cobro" }),
       );
 
       expect(onConfirm).not.toHaveBeenCalled();
@@ -346,7 +343,7 @@ describe("AmountConfirmation — forma de cobro", () => {
   it("acepta espacios y guiones, y rechaza la lada", async () => {
     const { user } = setup({ initialCents: 15050 });
     await user.click(screen.getByRole("radio", { name: "Notificación" }));
-    const field = screen.getByLabelText("Celular del cliente");
+    const field = screen.getByLabelText("Número de teléfono");
 
     await user.type(field, "55 1234-5678");
     expect(confirmButton()).toBeEnabled();
@@ -452,7 +449,7 @@ describe("AmountConfirmation — forma de cobro", () => {
     await user.click(screen.getByRole("radio", { name: "Enlace" }));
 
     expect(
-      screen.queryByLabelText("Celular del cliente"),
+      screen.queryByLabelText("Número de teléfono"),
     ).not.toBeInTheDocument();
     expect(confirmButton()).toBeEnabled();
     await user.click(confirmButton());

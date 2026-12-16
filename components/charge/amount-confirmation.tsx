@@ -10,8 +10,10 @@ import { primePaymentSpeech } from "@/adapters/speech/announce";
 import {
   AMOUNT_ERROR_MESSAGES,
   centsToInputValue,
+  formatMxn,
   parseAmountToCents,
 } from "@/modules/charges/amount";
+import { requestedProviderCents } from "@/components/charge/provider-amount";
 import { MAX_CONCEPT_LENGTH } from "@/modules/charges/concept";
 import { normalizeMxPhone } from "@/modules/charges/phone";
 import { normalizeNumRef } from "@/modules/charges/reference";
@@ -45,6 +47,8 @@ export type AmountConfirmationProps = {
   onCancel: () => void;
   /** Solo si la voz está disponible (PR de voz); si no, no se muestra. */
   onRetryVoice?: () => void;
+  /** En el piloto real el banco recibe un centavo, no el importe comercial. */
+  pilotFixedCent?: boolean;
 };
 
 /**
@@ -82,6 +86,7 @@ export function AmountConfirmation({
   onConfirm,
   onCancel,
   onRetryVoice,
+  pilotFixedCent = false,
 }: AmountConfirmationProps) {
   const [editing, setEditing] = useState(initialCents === null);
   const [draft, setDraft] = useState(
@@ -180,9 +185,20 @@ export function AmountConfirmation({
     >
       <AmountDisplay
         cents={cents}
-        label="Importe a cobrar"
+        label="Importe comercial"
         transcript={editing ? undefined : transcript}
       />
+      {cents !== null ? (
+        <p className="text-base text-foreground">
+          Importe solicitado al banco
+          {pilotFixedCent ? " · Piloto" : ""}{" "}
+          <strong className="tabular-nums">
+            {formatMxn(
+              requestedProviderCents(cents, { pilotFixedCent }) ?? cents,
+            )}
+          </strong>
+        </p>
+      ) : null}
 
       {editing ? (
         <AmountInput
@@ -226,37 +242,30 @@ export function AmountConfirmation({
         <legend className="text-base font-semibold text-foreground">
           Forma de cobro
         </legend>
-        <div
-          role="radiogroup"
-          aria-label="Forma de cobro"
-          className="grid grid-cols-3 gap-2"
-        >
+        <div className="flex flex-wrap gap-x-4 gap-y-2">
           {(
             [
               ["qr", "Código QR"],
               ["pn", "Notificación"],
               ["link", "Enlace"],
             ] as const
-          ).map(([value, label]) => {
-            const selected = method === value;
-            return (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={selected}
+          ).map(([value, label]) => (
+            <label
+              key={value}
+              className="flex min-h-11 items-center gap-2 text-base font-semibold text-foreground"
+            >
+              <input
+                type="radio"
+                name="forma-de-cobro"
+                value={value}
+                checked={method === value}
                 disabled={locked}
-                onClick={() => setMethod(value)}
-                className={
-                  selected
-                    ? "h-12 rounded-md border border-primary bg-secondary px-1 text-sm font-semibold text-foreground"
-                    : "h-12 rounded-md border border-border bg-surface px-1 text-sm font-semibold text-foreground"
-                }
-              >
-                {label}
-              </button>
-            );
-          })}
+                onChange={() => setMethod(value)}
+                className="size-5 accent-primary"
+              />
+              {label}
+            </label>
+          ))}
         </div>
         <p className="text-sm text-muted-foreground">
           {method === "qr"
@@ -269,8 +278,8 @@ export function AmountConfirmation({
 
       {method === "pn" ? (
         <TextField
-          label="Celular del cliente"
-          hint="10 dígitos, sin lada. Ejemplo: 5512345678"
+          label="Número de teléfono"
+          hint="Número asociado a la aplicación bancaria del cliente. 10 dígitos, sin lada."
           type="tel"
           inputMode="numeric"
           autoComplete="tel"
@@ -299,7 +308,7 @@ export function AmountConfirmation({
                 : "Generando código…"
             : phase === "accepted"
               ? "Importe confirmado"
-              : "Confirmar importe"}
+              : "Confirmar cobro"}
         </Button>
 
         {!editing ? (

@@ -26,7 +26,11 @@ import { ROUTES, chargePath, loginUrl } from "@/lib/routes";
  * Se navega con `replace`: «atrás» desde P03 no vuelve a un P02 ya confirmado.
  * Este componente nunca dibuja un QR ni anuncia un resultado de pago.
  */
-export function ConfirmAmountScreen() {
+export function ConfirmAmountScreen({
+  pilotFixedCent = false,
+}: {
+  pilotFixedCent?: boolean;
+}) {
   const router = useRouter();
   const search = useSearchParams();
   // La URL manda. La ruta puede reaparecer con el importe de un cobro ya cerrado.
@@ -98,6 +102,7 @@ export function ConfirmAmountScreen() {
       onRetryVoice={transcript ? () => router.push(ROUTES.app) : undefined}
       onConfirm={handleConfirm}
       onCancel={() => router.push(ROUTES.app)}
+      pilotFixedCent={pilotFixedCent}
     />
   );
 }

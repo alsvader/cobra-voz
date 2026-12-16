@@ -39,7 +39,7 @@ export function CoDiQrCard({
   if (!drawing) {
     return (
       <Notice tone="error" label="No pudimos mostrar el QR">
-        El código de este cobro no se pudo dibujar. Toca «Consultar nuevamente»
+        El código de este cobro no se pudo dibujar. Toca «Consultar estado»
         o vuelve a Inicio; no se cobrará nada con un código que no se ve bien.
       </Notice>
     );

@@ -13,6 +13,7 @@ import { ROUTES } from "@/lib/routes";
 import { serverNowMs } from "@/lib/server-time";
 import { requireMerchantContext } from "@/modules/identity/guards";
 import { chargeIdSchema } from "@/modules/charges/schemas";
+import { isMockPeyAllowed } from "@/adapters/pey";
 import { getCharge } from "@/modules/charges/service";
 
 export const metadata: Metadata = {
@@ -72,7 +73,18 @@ async function ChargeContent({ params }: { params: Params }) {
     );
   }
 
-  return <ChargeScreen initialCharge={charge} serverTime={serverNowMs()} />;
+  return (
+    <ChargeScreen
+      initialCharge={charge}
+      serverTime={serverNowMs()}
+      pilotFixedCent={
+        !isMockPeyAllowed({
+          NEXT_PUBLIC_APP_ENV: process.env.NEXT_PUBLIC_APP_ENV,
+          VERCEL_ENV: process.env.VERCEL_ENV,
+        })
+      }
+    />
+  );
 }
 
 function ChargeSkeleton() {

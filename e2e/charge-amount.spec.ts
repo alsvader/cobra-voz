@@ -51,7 +51,7 @@ test.describe("P01 Inicio → captura manual", () => {
     await expect(page).toHaveURL(/\/cobro\/confirmar$/);
     await expect(page.getByLabel(AMOUNT_FIELD)).toBeFocused();
     await expect(
-      page.getByRole("button", { name: "Confirmar importe" }),
+      page.getByRole("button", { name: "Confirmar cobro" }),
     ).toBeDisabled();
     // P02 no lleva barra de navegación inferior (UX §2).
     await expect(page.getByRole("navigation")).toHaveCount(0);
@@ -72,7 +72,7 @@ test.describe("P02 Confirmación del importe", () => {
     await expect(page.getByText("$1,500.50", { exact: true })).toBeVisible();
     await expect(page.getByText(/Importe confirmado/)).toHaveCount(0);
     await expect(
-      page.getByRole("button", { name: "Confirmar importe" }),
+      page.getByRole("button", { name: "Confirmar cobro" }),
     ).toBeEnabled();
   });
 
@@ -89,7 +89,7 @@ test.describe("P02 Confirmación del importe", () => {
 
       await expect(page.getByText(message)).toBeVisible();
       await expect(
-        page.getByRole("button", { name: "Confirmar importe" }),
+        page.getByRole("button", { name: "Confirmar cobro" }),
       ).toBeDisabled();
     });
   }
@@ -117,10 +117,10 @@ test.describe("P02 Confirmación del importe", () => {
     await expect(field).toHaveValue("150.50");
     await field.fill("200");
     await expect(page.getByText("$200.00", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Confirmar importe" }).click();
+    await page.getByRole("button", { name: "Confirmar cobro" }).click();
     // Con el importe corregido y confirmado, P03 muestra ESE importe.
     await expect(page).toHaveURL(/\/cobro\/[0-9a-f-]{36}$/);
-    await expect(page.getByText("Esperando pago")).toBeVisible();
+    await expect(page.getByText("Esperando confirmación")).toBeVisible();
     await expect(
       page.getByRole("main").locator("visible=true").getByText("$200.00"),
     ).toBeVisible();
@@ -134,7 +134,7 @@ test.describe("P02 Confirmación del importe", () => {
 
       await expect(page.getByLabel(AMOUNT_FIELD)).toHaveValue("");
       await expect(
-        page.getByRole("button", { name: "Confirmar importe" }),
+        page.getByRole("button", { name: "Confirmar cobro" }),
       ).toBeDisabled();
     });
   }

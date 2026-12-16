@@ -26,6 +26,8 @@ export type ChargeScreenProps = {
   initialCharge: ChargeDto;
   /** Hora del servidor (ms) en ese momento: base del tiempo restante. */
   serverTime: number;
+  /** El cliente real pide un centavo. El simulador cobra el importe comercial. */
+  pilotFixedCent?: boolean;
 };
 
 /**
@@ -37,7 +39,11 @@ export type ChargeScreenProps = {
  *  - Ningún estado se cambia por una acción local: pagado, vencido y cerrado
  *    salen siempre de la respuesta del backend.
  */
-export function ChargeScreen({ initialCharge, serverTime }: ChargeScreenProps) {
+export function ChargeScreen({
+  initialCharge,
+  serverTime,
+  pilotFixedCent = false,
+}: ChargeScreenProps) {
   const router = useRouter();
   const chargeId = initialCharge.id;
 
@@ -241,6 +247,7 @@ export function ChargeScreen({ initialCharge, serverTime }: ChargeScreenProps) {
           setCloseError(null);
           setConfirmingClose(true);
         }}
+        pilotFixedCent={pilotFixedCent}
       />
       <ConfirmDialog
         open={confirmingClose && status === "waiting_payment"}

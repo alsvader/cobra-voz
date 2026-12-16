@@ -21,7 +21,7 @@ async function openChargeScreen(page: Page, tenant: Tenant, amount = "150.50") {
   await signIn(page, tenant);
   await page.goto("/cobro/confirmar");
   await page.getByLabel(AMOUNT_FIELD).fill(amount);
-  await page.getByRole("button", { name: "Confirmar importe" }).click();
+  await page.getByRole("button", { name: "Confirmar cobro" }).click();
   await expect(page).toHaveURL(CHARGE_URL);
   const { charges } = await readCharges(tenant.merchantId!);
   return charges[0];
@@ -34,7 +34,7 @@ test.describe("P03 — QR y estado «Esperando pago»", () => {
   }) => {
     const charge = await openChargeScreen(page, tenant);
 
-    await expect(page.getByText("Esperando pago")).toBeVisible();
+    await expect(page.getByText("Esperando confirmación")).toBeVisible();
     // Next conserva oculta la pantalla anterior (P02): solo cuenta lo visible.
     await expect(
       page.getByText("$150.50").locator("visible=true"),
@@ -46,7 +46,7 @@ test.describe("P03 — QR y estado «Esperando pago»", () => {
       /Tiempo restante 0[89]:\d\d/,
     );
     await expect(
-      page.getByRole("button", { name: "Consultar nuevamente" }),
+      page.getByRole("button", { name: "Consultar estado" }),
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Cerrar cobro" }),
@@ -101,7 +101,7 @@ test.describe("P03 — QR y estado «Esperando pago»", () => {
       );
       expect(overflow).toBeLessThanOrEqual(0);
       // Botones con objetivo táctil mínimo de 44 px.
-      for (const name of ["Consultar nuevamente", "Cerrar cobro"]) {
+      for (const name of ["Consultar estado", "Cerrar cobro"]) {
         const button = await page.getByRole("button", { name }).boundingBox();
         expect(button!.height).toBeGreaterThanOrEqual(44);
       }
@@ -116,12 +116,12 @@ test.describe("P03 — QR y estado «Esperando pago»", () => {
     const url = page.url();
 
     await page.reload();
-    await expect(page.getByText("Esperando pago")).toBeVisible();
+    await expect(page.getByText("Esperando confirmación")).toBeVisible();
     await expect(QR(page)).toBeVisible();
 
     await page.goto("/inicio");
     await page.goto(url);
-    await expect(page.getByText("Esperando pago")).toBeVisible();
+    await expect(page.getByText("Esperando confirmación")).toBeVisible();
     expect((await readCharges(tenant.merchantId!)).charges).toHaveLength(1);
     expect(page.url()).toContain(charge.id);
   });
@@ -153,15 +153,15 @@ test.describe("P03 — QR y estado «Esperando pago»", () => {
 });
 
 test.describe("P03 — el estado sale del backend, nunca de la pantalla", () => {
-  test("«Consultar nuevamente» recupera un pago que no llegó por aviso", async ({
+  test("«Consultar estado» recupera un pago que no llegó por aviso", async ({
     page,
     tenant,
   }) => {
     const charge = await openChargeScreen(page, tenant, "13.02");
 
-    await page.getByRole("button", { name: "Consultar nuevamente" }).click();
+    await page.getByRole("button", { name: "Consultar estado" }).click();
 
-    await expect(page.getByText("¡Pago recibido!")).toBeVisible();
+    await expect(page.getByText("Pago confirmado")).toBeVisible();
     const stored = (await readCharges(tenant.merchantId!)).charges.find(
       (row) => row.id === charge.id,
     );
@@ -169,7 +169,7 @@ test.describe("P03 — el estado sale del backend, nunca de la pantalla", () => 
     expect(stored?.paidPaymentId).not.toBeNull();
   });
 
-  test("«Consultar nuevamente» refleja un pago ya persistido", async ({
+  test("«Consultar estado» refleja un pago ya persistido", async ({
     page,
     tenant,
   }) => {
@@ -177,9 +177,9 @@ test.describe("P03 — el estado sale del backend, nunca de la pantalla", () => 
     await expect(page.getByText(/pago recibido/i)).toHaveCount(0);
 
     await markChargePaid(charge.id);
-    await page.getByRole("button", { name: "Consultar nuevamente" }).click();
+    await page.getByRole("button", { name: "Consultar estado" }).click();
 
-    await expect(page.getByText("¡Pago recibido!")).toBeVisible();
+    await expect(page.getByText("Pago confirmado")).toBeVisible();
     await expect(QR(page)).toHaveCount(0);
     await expect(
       page.getByRole("main").getByRole("link", { name: "Nuevo cobro" }),
@@ -195,7 +195,7 @@ test.describe("P03 — el estado sale del backend, nunca de la pantalla", () => 
     await markChargePaid(charge.id);
 
     // Consulta cada 5 s: sin tocar nada, aparece el estado persistido.
-    await expect(page.getByText("¡Pago recibido!")).toBeVisible({
+    await expect(page.getByText("Pago confirmado")).toBeVisible({
       timeout: 15_000,
     });
   });
@@ -212,8 +212,8 @@ test.describe("P03 — el estado sale del backend, nunca de la pantalla", () => 
     await expect(page.getByRole("link", { name: /pagad|ya pag/i })).toHaveCount(
       0,
     );
-    await page.getByRole("button", { name: "Consultar nuevamente" }).click();
-    await expect(page.getByText("Esperando pago")).toBeVisible();
+    await page.getByRole("button", { name: "Consultar estado" }).click();
+    await expect(page.getByText("Esperando confirmación")).toBeVisible();
     await expect(page.getByText(/pago recibido/i)).toHaveCount(0);
   });
 
@@ -224,15 +224,15 @@ test.describe("P03 — el estado sale del backend, nunca de la pantalla", () => 
     await openChargeScreen(page, tenant);
     await page.route("**/api/charges/**", (route) => route.abort());
 
-    await page.getByRole("button", { name: "Consultar nuevamente" }).click();
+    await page.getByRole("button", { name: "Consultar estado" }).click();
 
     await expect(page.getByText("Verificación no disponible")).toBeVisible();
     await expect(QR(page)).toBeVisible();
-    await expect(page.getByText("Esperando pago")).toBeVisible();
+    await expect(page.getByText("Esperando confirmación")).toBeVisible();
     await expect(page.getByText(/expirado|rechazado/i)).toHaveCount(0);
 
     await page.unroute("**/api/charges/**");
-    await page.getByRole("button", { name: "Consultar nuevamente" }).click();
+    await page.getByRole("button", { name: "Consultar estado" }).click();
     await expect(page.getByText("Verificación no disponible")).toHaveCount(0);
   });
 
@@ -245,7 +245,7 @@ test.describe("P03 — el estado sale del backend, nunca de la pantalla", () => 
     const path = new URL(page.url()).pathname;
 
     await context.clearCookies();
-    await page.getByRole("button", { name: "Consultar nuevamente" }).click();
+    await page.getByRole("button", { name: "Consultar estado" }).click();
 
     await expect(page).toHaveURL(/\/acceso\?motivo=sesion-expirada/);
     expect(decodeURIComponent(page.url())).toContain(`siguiente=${path}`);
@@ -253,16 +253,16 @@ test.describe("P03 — el estado sale del backend, nunca de la pantalla", () => 
 });
 
 test.describe("P03 — expiración", () => {
-  test("al vencer, el servidor lo confirma: «Cobro expirado», sin QR, sin perder el registro", async ({
+  test("al vencer, el servidor lo confirma: «Código expirado», sin QR, sin perder el registro", async ({
     page,
     tenant,
   }) => {
     const charge = await openChargeScreen(page, tenant);
 
     await setChargeExpiry(charge.id, new Date(Date.now() - 1_000));
-    await page.getByRole("button", { name: "Consultar nuevamente" }).click();
+    await page.getByRole("button", { name: "Consultar estado" }).click();
 
-    await expect(page.getByText("Cobro expirado")).toBeVisible();
+    await expect(page.getByText("Código expirado")).toBeVisible();
     await expect(
       page.getByText(/no significa que el pago se haya rechazado/),
     ).toBeVisible();
@@ -278,7 +278,7 @@ test.describe("P03 — expiración", () => {
     expect(qrs).toHaveLength(1);
 
     await page.reload();
-    await expect(page.getByText("Cobro expirado")).toBeVisible();
+    await expect(page.getByText("Código expirado")).toBeVisible();
   });
 
   test("al agotarse el tiempo en pantalla, la consulta automática trae el estado vencido", async ({
@@ -289,10 +289,10 @@ test.describe("P03 — expiración", () => {
 
     // Faltan ~3 s: la cuenta regresiva llega a cero y se pide el estado al servidor.
     await setChargeExpiry(charge.id, new Date(Date.now() + 3_000));
-    await page.getByRole("button", { name: "Consultar nuevamente" }).click();
+    await page.getByRole("button", { name: "Consultar estado" }).click();
     await expect(page.getByRole("timer")).toContainText("00:0");
 
-    await expect(page.getByText("Cobro expirado")).toBeVisible({
+    await expect(page.getByText("Código expirado")).toBeVisible({
       timeout: 15_000,
     });
   });
@@ -336,7 +336,7 @@ test.describe("P03 — cerrar cobro (cierre local)", () => {
 
     await dialog.getByRole("button", { name: "Volver" }).click();
     await expect(dialog).toBeHidden();
-    await expect(page.getByText("Esperando pago")).toBeVisible();
+    await expect(page.getByText("Esperando confirmación")).toBeVisible();
     expect((await readCharges(tenant.merchantId!)).charges[0].status).toBe(
       "waiting_payment",
     );
@@ -389,7 +389,7 @@ test.describe("P03 — cerrar cobro (cierre local)", () => {
     await markChargePaid(charge.id);
     await page.reload();
 
-    await expect(page.getByText("¡Pago recibido!")).toBeVisible();
+    await expect(page.getByText("Pago confirmado")).toBeVisible();
   });
 
   test("si el pago llegó mientras la pantalla seguía abierta, cerrar NO lo pisa", async ({
@@ -403,7 +403,7 @@ test.describe("P03 — cerrar cobro (cierre local)", () => {
     await page.getByRole("button", { name: "Cerrar cobro" }).click();
     await page.getByRole("button", { name: "Sí, cerrar cobro" }).click();
 
-    await expect(page.getByText("¡Pago recibido!")).toBeVisible();
+    await expect(page.getByText("Pago confirmado")).toBeVisible();
     await expect(page.getByText("Cobro cerrado")).toHaveCount(0);
     expect((await readCharges(tenant.merchantId!)).charges[0].status).toBe(
       "paid",

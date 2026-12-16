@@ -4,6 +4,7 @@ import { AppShell } from "@/components/ui/app-shell";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmAmountScreen } from "@/components/charge/confirm-amount-screen";
+import { isMockPeyAllowed } from "@/adapters/pey";
 import { requireMerchantContext } from "@/modules/identity/guards";
 import { ROUTES } from "@/lib/routes";
 
@@ -40,7 +41,16 @@ export default function ConfirmarImportePage() {
 async function ConfirmContent() {
   // Autoriza la pantalla con la sesión real, no solo con el chequeo del proxy.
   await requireMerchantContext();
-  return <ConfirmAmountScreen />;
+  return (
+    <ConfirmAmountScreen
+      pilotFixedCent={
+        !isMockPeyAllowed({
+          NEXT_PUBLIC_APP_ENV: process.env.NEXT_PUBLIC_APP_ENV,
+          VERCEL_ENV: process.env.VERCEL_ENV,
+        })
+      }
+    />
+  );
 }
 
 function ConfirmSkeleton() {

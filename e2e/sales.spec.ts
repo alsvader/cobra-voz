@@ -17,7 +17,7 @@ test.describe("P04 Ventas y A03 Detalle", () => {
 
     await page.getByRole("link", { name: "Cobro manual" }).click();
     await page.getByLabel(AMOUNT_FIELD).fill("150.50");
-    await page.getByRole("button", { name: "Confirmar importe" }).click();
+    await page.getByRole("button", { name: "Confirmar cobro" }).click();
     await expect(page).toHaveURL(/\/cobro\/[0-9a-f-]{36}$/);
 
     await page.goto("/ventas");

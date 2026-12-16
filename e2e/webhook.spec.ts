@@ -42,7 +42,7 @@ test.describe("Webhook Pey → P03", () => {
     expect(response.status()).toBe(200);
 
     await page.goto(`/cobro/${charge.id}`);
-    await expect(page.getByText("¡Pago recibido!")).toBeVisible();
+    await expect(page.getByText("Pago confirmado")).toBeVisible();
     await expect(page.getByTestId("codi-qr")).toHaveCount(0);
 
     const stored = await readCharges(tenant.merchantId!);
@@ -108,7 +108,7 @@ test.describe("Webhook Pey → P03", () => {
 
     await page.goto(`/cobro/${charge.id}`);
     await expect(page.getByText("Incidencia")).toBeVisible();
-    await expect(page.getByText("¡Pago recibido!")).toHaveCount(0);
+    await expect(page.getByText("Pago confirmado")).toHaveCount(0);
     const stored = await readCharges(tenant.merchantId!);
     expect(stored.charges[0].status).toBe("incident");
     expect(
