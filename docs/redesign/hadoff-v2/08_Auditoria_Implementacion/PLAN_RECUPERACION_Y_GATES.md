@@ -1,0 +1,43 @@
+# Plan de recuperación y gates para la Fase 08
+
+El propósito es recuperar la fidelidad del corte G01–G07 con cambios acotados y trazabilidad. Este documento propone el orden y los criterios de cierre para el próximo handoff. La implementación requiere una aprobación posterior del PO.
+
+## Orden y dependencias
+
+| Orden | Ámbito y dependencia | Conservar | Corregir, replantear o evaluar | Riesgo y prueba de salida |
+|---:|---|---|---|---|
+| 0 | Reconciliar alcance y fixtures | Manifiesto, especificaciones, contratos y baseline | Identificar un estado y viewport por criterio. Preparar tenants sintéticos aislados, medios de prueba y perfil de simulador seguro. Nombrar autor y revisor distintos. | Evidencia atribuida a un SHA equivocado. Registrar SHA de servidor, proceso, DPR, zoom, dimensiones y estado en cada captura. |
+| 1 | Base G01 | Modos focused/workspace, logo oficial, Lucide, DM Sans, aliases aprobados, navegación inferior y resumen recibido | Corregir rail horizontal a 1024 y sidebar a desktop. Definir cabecera de contexto y patrones compartidos para paneles, total financiero, listas y estados. Corregir jerarquía de Cobros/Operación y nombres cortados. | Al cambiar breakpoints, probar 320/390/768/1024/1440 y rutas focused/landing que comparten primitivas. Aprobar G01 antes de extender variantes. |
+| 2 | G02, G03 y G05 tras base; pueden avanzar en paralelo por rutas | Radio y métodos, normalización, conciliación, QR abierto, audio por gesto/preferencia e identidad de oferta/sucursal | G02 ajustar cabecera/importe y recuperar estados; G03 recomponer QR+pasos y tamaños de acciones; G05 recomponer herramientas, fichas, menú y responsive. | Mantener origen real de monto, QR y stock. Probar Notificación inválida, expiración/conciliación, duplicados, venta 0 y ofertas no controladas. |
+| 3 | G04 depende de base, G02 y G05 | API POST de Caja, idempotencia, cantidad y subtotales, cancelar con confirmación y opción A | Replantear presentación de POS. Catálogo mobile/lista y ancho/grid. Venta actual mobile propia y panel ancho editable. Añadir cabecera con guard y banda financiera. | Cambios de sucursal, carrito al volver, cancelación/desistimiento, productos agotados, doble envío y emisión QR directa a G02. |
+| 4 | G06 depende de base, G02 y G05 | Revisión mobile, estado de cantidades y token de seguimiento, WhatsApp obligatorio, flujo por enlace | Corregir reflow de cards compartidas con preview, paneles y cabecera. Aplicar estado de pago y timeline en seguimiento. | Verificar compra y vista previa en el mismo ancho disponible y con datos largos. Menú pausado, stock fronterizo, checkout, espera y confirmado simulados. |
+| 5 | G07 depende de base y contrato G06 | Cuatro etapas, pago independiente, nav contextual, transiciones y aviso manual permitido | Recuperar cabecera y superficies de etapa, indicador/documentación accesible del tablero horizontal, jerarquía y acciones de tarjeta. | 1024 rail y Entregadas navegable con teclado/tacto; 768 portrait puede mantener selector; 320 etiquetas completas. Fallo y reintento de mutación sin alterar pago. |
+| 6 | Integración de todos | Resultados funcionales reproducibles y capturas por grupo | Repetir capturas tras integrar base y resolver desviaciones. Reabrir grupos cuando un cambio compartido altera su UI. | Validar Inicio→Cobros, Caja→QR, stock→menú→pedido→Comandas, pago→seguimiento, Mostrador→audio, contexto y navegación. |
+
+### Verificación de estados y datos
+
+- G01 · Inicio poblado/vacío, actividad con confirmados y pendientes, tres tamaños operativos más reflow, cambio de comercio/sucursal, hoja Cobrar, permiso/indisponibilidad/recuperación de voz y enlace manual.
+- G02 · Manual con valor, voz con texto reconocido, cada radio y teléfono inválido/válido, referencia numérica, espera por QR/PN/enlace, doble envío, consulta en carga/interrumpida/offline, cierre local, expiración/confirmación tardía, éxito del simulador con monto recibido, retornos enviado/cancelado y logs de estado. Mantener cifra de proveedor y cifra comercial separadas, y representar recibido con evidencia de conciliación.
+- G03 · QR abierto sin importe fijo, último pago verificado y recientes poblados, vacío y error, impresión, audio activado, preferencia deshabilitada y dos pagos verificados consecutivos sin duplicados. Fijar timestamps sintéticos controlados para que el orden sea comparable.
+- G04 · Catálogo con imágenes sintéticas e imagen ausente, selección, venta poblada, cantidades desde la revisión, confirmar/cancelar con foco seguro, carrito tras volver, agotado, nueva cotización si cambia precio y emisión directa de QR simulado.
+- G05 · Dos sucursales con ofertas distintas, alta y ficha pobladas, categoría que se renombra, guardado de oferta separado, stock sin control/0/positivo, ajustar e historial, menú publicado/pausado, vista previa con cantidades y sin creación de pedido.
+- G06 · Sucursal única y múltiple, menú con catálogo y carrito poblados en ancho, revisión y vuelta en móvil, WhatsApp inválido/válido, caso agotado y cantidad por stock. Pago simulado con seguimiento por token, pendientes y confirmados, continuidad en etapas y recibo separado de total. Preservar Powered by CobraVoz, pago por enlace y acceso basado en token.
+- G07 · Diferentes tarjetas en las cuatro etapas, vacío, pago en revisión, error/actualización, acciones válidas por etapa, WhatsApp manual y cambio de sucursal. Verificar lector/teclado, scroll y etiquetas largas con zoom/reflow. Comparar el orden de información, la densidad y la independencia de pago y preparación.
+
+### Cuándo reutilizar código
+
+Conservar la lógica cuando coincidan contratos funcionales, semántica de estados y pruebas verificables. Las primitivas visuales compartidas deben conservar foco, nombres accesibles, intención de color y áreas táctiles. Refactorizar la presentación cuando un componente tenga el contrato correcto y un layout infiel, como AmountDisplay, RegisterCart y KitchenBoard. Replantear el flujo de presentación si la vista no existe como tal, como la venta móvil de Caja. Evaluar un cambio de API únicamente si la evidencia identifica una limitación real del contrato y el PO acepta el cambio. Validar compatibilidad entre rutas al cambiar un componente reutilizado por el comprador y la vista previa interna.
+
+## Gates obligatorios
+
+| Gate | Responsable | Evidencia exigida y criterio |
+|---|---|---|
+| 1. Apertura | Lead | Antes de asignar, registrar SPEC, SHA-256 de lámina, región/píxeles, ruta, fixture, viewport, estado, criterio y excepciones PO. Registrar también estados obligatorios sin lámina. |
+| 2. Entrega | Subagente autor | Abrir visualmente cada región y leer SPEC antes de construir. Ejecutar pruebas dirigidas. Adjuntar capturas inicial/final de aplicación real, SHA, comando y resultado, archivos afectados y panel. El estado se queda READY_FOR_REVIEW. |
+| 3. Revisión | Lead o revisor independiente del autor, con verificación final del Lead | Abrir paneles en tamaño legible, reproducir en navegador, inspeccionar componentes y CSS computado, teclado y contratos. Asegurar datos/estado comparables. Anotar evidencia suficiente por criterio y conformidades. Si Lead construye, la comprobación del cambio la realiza otro revisor. |
+| 4. Cierre de grupo | Lead + PO cuando corresponda | Cualquier P0/P1, desviación sin autorización o evidencia ausente impide cierre e integración. Corregir y volver a capturar en el mismo estado y viewport para revisión independiente. Los cambios deliberados de diseño requieren decisión explícita del PO vinculada a región y criterio. |
+| 5. Autenticidad | Autor y revisor | Capturas de UI ejecutada con fixtures y simulador. Prohibido usar una lámina o captura aprobada como fondo, imagen de pantalla o evidencia de funcionamiento. Registrar redacciones y preservar originales cuando sean seguros. |
+| 6. Posintegración | Lead + revisor independiente | Revisar base, rutas cruzadas, las cinco anchuras y casos de error/recovery en el SHA integrado. Guardar salida de build/pruebas junto con evidencia visual. Las pruebas unitarias o afirmaciones de autor por sí solas no satisfacen el gate. |
+| 7. Trazabilidad y cierre | Lead | Registro continuo referencia/estado → screenshot inicial → hallazgo → commit correctivo → screenshot final → revisión independiente → decisión. Separar apto para revisión, apto para integrar e integrado verificado. |
+
+Las filas de la [matriz](MATRIZ_DESVIACIONES.csv) alimentan los tickets de recuperación. Las nueve regiones sin captura equivalente y las variantes de estado descritas arriba requieren evidencia antes de cerrar el grupo correspondiente.

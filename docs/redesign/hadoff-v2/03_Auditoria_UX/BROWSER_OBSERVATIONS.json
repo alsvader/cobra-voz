@@ -1,0 +1,1882 @@
+[
+  {
+    "file": "SCREENSHOTS/publico/mobile/landing-mobile-default.png",
+    "path": "/",
+    "state": "default",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 8128,
+    "lang": "es-MX",
+    "h1": [
+      "Cobra con tu voz. Sigue atendiendo tu negocio."
+    ],
+    "small": [],
+    "controls": 19,
+    "timing": {
+      "status": 200,
+      "ms": 166
+    }
+  },
+  {
+    "file": "SCREENSHOTS/publico/tablet-portrait/landing-tablet-portrait-default.png",
+    "path": "/",
+    "state": "default",
+    "innerWidth": 768,
+    "innerHeight": 1024,
+    "overflow": 0,
+    "mainWidth": 768,
+    "mainHeight": 6949,
+    "lang": "es-MX",
+    "h1": [
+      "Cobra con tu voz. Sigue atendiendo tu negocio."
+    ],
+    "small": [],
+    "controls": 19
+  },
+  {
+    "file": "SCREENSHOTS/publico/tablet-landscape/landing-tablet-landscape-default.png",
+    "path": "/",
+    "state": "default",
+    "innerWidth": 1024,
+    "innerHeight": 768,
+    "overflow": 0,
+    "mainWidth": 1024,
+    "mainHeight": 5957,
+    "lang": "es-MX",
+    "h1": [
+      "Cobra con tu voz. Sigue atendiendo tu negocio."
+    ],
+    "small": [],
+    "controls": 22
+  },
+  {
+    "file": "SCREENSHOTS/publico/desktop/landing-desktop-default.png",
+    "path": "/",
+    "state": "default",
+    "innerWidth": 1440,
+    "innerHeight": 900,
+    "overflow": 0,
+    "mainWidth": 1440,
+    "mainHeight": 5763,
+    "lang": "es-MX",
+    "h1": [
+      "Cobra con tu voz. Sigue atendiendo tu negocio."
+    ],
+    "small": [],
+    "controls": 22
+  },
+  {
+    "file": "SCREENSHOTS/acceso/mobile/acceso-mobile-default.png",
+    "path": "/acceso",
+    "state": "default",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 844,
+    "lang": "es-MX",
+    "h1": [
+      "Iniciar sesión"
+    ],
+    "small": [
+      {
+        "name": "Crear comercio",
+        "w": 120,
+        "h": 21
+      }
+    ],
+    "controls": 4,
+    "timing": {
+      "status": 200,
+      "ms": 75
+    }
+  },
+  {
+    "file": "SCREENSHOTS/acceso/desktop/acceso-desktop-default.png",
+    "path": "/acceso",
+    "state": "default",
+    "innerWidth": 1440,
+    "innerHeight": 900,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 900,
+    "lang": "es-MX",
+    "h1": [
+      "Iniciar sesión"
+    ],
+    "small": [
+      {
+        "name": "Crear comercio",
+        "w": 120,
+        "h": 21
+      }
+    ],
+    "controls": 4
+  },
+  {
+    "file": "SCREENSHOTS/acceso/mobile/registro-mobile-default.png",
+    "path": "/registro",
+    "state": "default",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 844,
+    "lang": "es-MX",
+    "h1": [
+      "Crear comercio"
+    ],
+    "small": [
+      {
+        "name": "Ya tengo cuenta",
+        "w": 124,
+        "h": 21
+      }
+    ],
+    "controls": 5,
+    "timing": {
+      "status": 200,
+      "ms": 56
+    }
+  },
+  {
+    "file": "SCREENSHOTS/acceso/desktop/registro-desktop-default.png",
+    "path": "/registro",
+    "state": "default",
+    "innerWidth": 1440,
+    "innerHeight": 900,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 900,
+    "lang": "es-MX",
+    "h1": [
+      "Crear comercio"
+    ],
+    "small": [
+      {
+        "name": "Ya tengo cuenta",
+        "w": 124,
+        "h": 21
+      }
+    ],
+    "controls": 5
+  },
+  {
+    "file": "SCREENSHOTS/pagos/mobile/retorno-enviado-mobile-directo.png",
+    "path": "/enlace/pago-completado",
+    "state": "directo",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 844,
+    "lang": "es-MX",
+    "h1": [],
+    "small": [],
+    "controls": 0,
+    "timing": {
+      "status": 200,
+      "ms": 73
+    }
+  },
+  {
+    "file": "SCREENSHOTS/pagos/mobile/retorno-cancelado-mobile-directo.png",
+    "path": "/enlace/pago-cancelado",
+    "state": "directo",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 844,
+    "lang": "es-MX",
+    "h1": [],
+    "small": [],
+    "controls": 0,
+    "timing": {
+      "status": 200,
+      "ms": 55
+    }
+  },
+  {
+    "file": "SCREENSHOTS/acceso/mobile/acceso-mobile-error.png",
+    "path": "/acceso",
+    "state": "error",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 844,
+    "lang": "es-MX",
+    "h1": [
+      "Iniciar sesión"
+    ],
+    "small": [
+      {
+        "name": "Crear comercio",
+        "w": 120,
+        "h": 21
+      }
+    ],
+    "controls": 4
+  },
+  {
+    "file": "SCREENSHOTS/inicio/mobile/inicio-mobile-vacio-voz-no-disponible.png",
+    "path": "/inicio",
+    "state": "vacio-voz-no-disponible",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 966,
+    "lang": "es-MX",
+    "h1": [
+      "Inicio"
+    ],
+    "small": [
+      {
+        "name": "Principal, cambiar de sucursal",
+        "w": 298,
+        "h": 20
+      }
+    ],
+    "controls": 11,
+    "timing": {
+      "status": 200,
+      "ms": 394
+    }
+  },
+  {
+    "file": "SCREENSHOTS/inicio/tablet-portrait/inicio-tablet-portrait-vacio-voz-no-disponible.png",
+    "path": "/inicio",
+    "state": "vacio-voz-no-disponible",
+    "innerWidth": 768,
+    "innerHeight": 1024,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 959,
+    "lang": "es-MX",
+    "h1": [
+      "Inicio"
+    ],
+    "small": [
+      {
+        "name": "Principal, cambiar de sucursal",
+        "w": 388,
+        "h": 20
+      }
+    ],
+    "controls": 11
+  },
+  {
+    "file": "SCREENSHOTS/inicio/tablet-landscape/inicio-tablet-landscape-vacio-voz-no-disponible.png",
+    "path": "/inicio",
+    "state": "vacio-voz-no-disponible",
+    "innerWidth": 1024,
+    "innerHeight": 768,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 942,
+    "lang": "es-MX",
+    "h1": [
+      "Inicio"
+    ],
+    "small": [
+      {
+        "name": "Principal, cambiar de sucursal",
+        "w": 388,
+        "h": 20
+      }
+    ],
+    "controls": 11
+  },
+  {
+    "file": "SCREENSHOTS/inicio/desktop/inicio-desktop-vacio-voz-no-disponible.png",
+    "path": "/inicio",
+    "state": "vacio-voz-no-disponible",
+    "innerWidth": 1440,
+    "innerHeight": 900,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 942,
+    "lang": "es-MX",
+    "h1": [
+      "Inicio"
+    ],
+    "small": [
+      {
+        "name": "Principal, cambiar de sucursal",
+        "w": 388,
+        "h": 20
+      }
+    ],
+    "controls": 11
+  },
+  {
+    "file": "SCREENSHOTS/caja/mobile/caja-mobile-vacio.png",
+    "path": "/caja",
+    "state": "vacio",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 780,
+    "lang": "es-MX",
+    "h1": [
+      "Cobrar productos"
+    ],
+    "small": [],
+    "controls": 1,
+    "timing": {
+      "status": 200,
+      "ms": 378
+    }
+  },
+  {
+    "file": "SCREENSHOTS/productos/mobile/productos-mobile-vacio.png",
+    "path": "/productos",
+    "state": "vacio",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 780,
+    "lang": "es-MX",
+    "h1": [
+      "Productos"
+    ],
+    "small": [],
+    "controls": 4,
+    "timing": {
+      "status": 200,
+      "ms": 67
+    }
+  },
+  {
+    "file": "SCREENSHOTS/comandas/mobile/comandas-mobile-vacio.png",
+    "path": "/comandas",
+    "state": "vacio",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 715,
+    "lang": "es-MX",
+    "h1": [
+      "Comandas"
+    ],
+    "small": [],
+    "controls": 8,
+    "timing": {
+      "status": 200,
+      "ms": 79
+    }
+  },
+  {
+    "file": "SCREENSHOTS/comandas/desktop/comandas-desktop-vacio.png",
+    "path": "/comandas",
+    "state": "vacio",
+    "innerWidth": 1440,
+    "innerHeight": 900,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 771,
+    "lang": "es-MX",
+    "h1": [
+      "Comandas"
+    ],
+    "small": [],
+    "controls": 4
+  },
+  {
+    "file": "SCREENSHOTS/ventas/mobile/ventas-mobile-vacio.png",
+    "path": "/ventas",
+    "state": "vacio",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 864,
+    "lang": "es-MX",
+    "h1": [
+      "Ventas"
+    ],
+    "small": [
+      {
+        "name": "Principal, cambiar de sucursal",
+        "w": 350,
+        "h": 20
+      }
+    ],
+    "controls": 18,
+    "timing": {
+      "status": 200,
+      "ms": 394
+    }
+  },
+  {
+    "file": "SCREENSHOTS/administracion/mobile/negocios-mobile-default.png",
+    "path": "/negocios",
+    "state": "default",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 780,
+    "lang": "es-MX",
+    "h1": [
+      "Tus negocios"
+    ],
+    "small": [],
+    "controls": 7,
+    "timing": {
+      "status": 200,
+      "ms": 63
+    }
+  },
+  {
+    "file": "SCREENSHOTS/administracion/desktop/negocios-desktop-default.png",
+    "path": "/negocios",
+    "state": "default",
+    "innerWidth": 1440,
+    "innerHeight": 900,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 836,
+    "lang": "es-MX",
+    "h1": [
+      "Tus negocios"
+    ],
+    "small": [],
+    "controls": 7
+  },
+  {
+    "file": "SCREENSHOTS/administracion/mobile/negocio-nuevo-mobile-default.png",
+    "path": "/negocios/nuevo",
+    "state": "default",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 780,
+    "lang": "es-MX",
+    "h1": [
+      "Agregar negocio"
+    ],
+    "small": [],
+    "controls": 3,
+    "timing": {
+      "status": 200,
+      "ms": 65
+    }
+  },
+  {
+    "file": "SCREENSHOTS/administracion/mobile/sucursales-mobile-default.png",
+    "path": "/sucursales",
+    "state": "default",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 780,
+    "lang": "es-MX",
+    "h1": [
+      "Sucursales"
+    ],
+    "small": [],
+    "controls": 7,
+    "timing": {
+      "status": 200,
+      "ms": 64
+    }
+  },
+  {
+    "file": "SCREENSHOTS/administracion/desktop/sucursales-desktop-default.png",
+    "path": "/sucursales",
+    "state": "default",
+    "innerWidth": 1440,
+    "innerHeight": 900,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 836,
+    "lang": "es-MX",
+    "h1": [
+      "Sucursales"
+    ],
+    "small": [],
+    "controls": 7
+  },
+  {
+    "file": "SCREENSHOTS/administracion/mobile/sucursal-nueva-mobile-default.png",
+    "path": "/sucursales/nuevo",
+    "state": "default",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 780,
+    "lang": "es-MX",
+    "h1": [
+      "Agregar sucursal"
+    ],
+    "small": [],
+    "controls": 3,
+    "timing": {
+      "status": 200,
+      "ms": 76
+    }
+  },
+  {
+    "file": "SCREENSHOTS/administracion/mobile/configuracion-mobile-default.png",
+    "path": "/configuracion",
+    "state": "default",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 882,
+    "lang": "es-MX",
+    "h1": [
+      "Configuración"
+    ],
+    "small": [],
+    "controls": 9,
+    "timing": {
+      "status": 200,
+      "ms": 83
+    }
+  },
+  {
+    "file": "SCREENSHOTS/administracion/desktop/configuracion-desktop-default.png",
+    "path": "/configuracion",
+    "state": "default",
+    "innerWidth": 1440,
+    "innerHeight": 900,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 862,
+    "lang": "es-MX",
+    "h1": [
+      "Configuración"
+    ],
+    "small": [],
+    "controls": 9
+  },
+  {
+    "file": "SCREENSHOTS/cobro/mobile/cobro-manual-mobile-vacio.png",
+    "path": "/cobro/confirmar",
+    "state": "vacio",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 914,
+    "lang": "es-MX",
+    "h1": [
+      "Confirmar importe"
+    ],
+    "small": [],
+    "controls": 9,
+    "timing": {
+      "status": 200,
+      "ms": 62
+    }
+  },
+  {
+    "file": "SCREENSHOTS/cobro/desktop/cobro-manual-desktop-vacio.png",
+    "path": "/cobro/confirmar",
+    "state": "vacio",
+    "innerWidth": 1440,
+    "innerHeight": 900,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 894,
+    "lang": "es-MX",
+    "h1": [
+      "Confirmar importe"
+    ],
+    "small": [],
+    "controls": 9
+  },
+  {
+    "file": "SCREENSHOTS/cobro/mobile/confirmar-importe-mobile-query-documentada.png",
+    "path": "/cobro/confirmar",
+    "state": "query-documentada",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 938,
+    "lang": "es-MX",
+    "h1": [
+      "Confirmar importe"
+    ],
+    "small": [],
+    "controls": 10,
+    "timing": {
+      "status": 200,
+      "ms": 55
+    }
+  },
+  {
+    "file": "SCREENSHOTS/cobro/mobile/qr-mobile-esperando.png",
+    "path": "/cobro/[id]",
+    "state": "esperando",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 942,
+    "lang": "es-MX",
+    "h1": [
+      "Cobro CoDi"
+    ],
+    "small": [],
+    "controls": 3,
+    "timing": {
+      "ms": 142
+    }
+  },
+  {
+    "file": "SCREENSHOTS/cobro/tablet-landscape/qr-tablet-landscape-esperando.png",
+    "path": "/cobro/[id]",
+    "state": "esperando",
+    "innerWidth": 1024,
+    "innerHeight": 768,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 942,
+    "lang": "es-MX",
+    "h1": [
+      "Cobro CoDi"
+    ],
+    "small": [],
+    "controls": 3
+  },
+  {
+    "file": "SCREENSHOTS/cobro/desktop/qr-desktop-esperando.png",
+    "path": "/cobro/[id]",
+    "state": "esperando",
+    "innerWidth": 1440,
+    "innerHeight": 900,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 942,
+    "lang": "es-MX",
+    "h1": [
+      "Cobro CoDi"
+    ],
+    "small": [],
+    "controls": 3
+  },
+  {
+    "file": "SCREENSHOTS/cobro/mobile/qr-mobile-dialogo-cierre.png",
+    "path": "/cobro/[id]",
+    "state": "dialogo-cierre",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 942,
+    "lang": "es-MX",
+    "h1": [
+      "Cobro CoDi"
+    ],
+    "small": [],
+    "controls": 5
+  },
+  {
+    "file": "SCREENSHOTS/cobro/mobile/qr-mobile-expirado-fixture.png",
+    "path": "/cobro/[id]",
+    "state": "expirado-fixture",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 780,
+    "lang": "es-MX",
+    "h1": [
+      "Cobro CoDi"
+    ],
+    "small": [],
+    "controls": 3
+  },
+  {
+    "file": "SCREENSHOTS/cobro/mobile/qr-mobile-confirmado-simulado.png",
+    "path": "/cobro/[id]",
+    "state": "confirmado-simulado",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 780,
+    "lang": "es-MX",
+    "h1": [
+      "Cobro CoDi"
+    ],
+    "small": [],
+    "controls": 3,
+    "timing": {
+      "ms": 102
+    }
+  },
+  {
+    "file": "SCREENSHOTS/ventas/mobile/ventas-mobile-movimientos-simulados.png",
+    "path": "/ventas",
+    "state": "movimientos-simulados",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 779,
+    "lang": "es-MX",
+    "h1": [
+      "Ventas"
+    ],
+    "small": [
+      {
+        "name": "Principal, cambiar de sucursal",
+        "w": 350,
+        "h": 20
+      }
+    ],
+    "controls": 20
+  },
+  {
+    "file": "SCREENSHOTS/ventas/tablet-portrait/ventas-tablet-portrait-movimientos-simulados.png",
+    "path": "/ventas",
+    "state": "movimientos-simulados",
+    "innerWidth": 768,
+    "innerHeight": 1024,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 959,
+    "lang": "es-MX",
+    "h1": [
+      "Ventas"
+    ],
+    "small": [
+      {
+        "name": "Principal, cambiar de sucursal",
+        "w": 440,
+        "h": 20
+      }
+    ],
+    "controls": 20
+  },
+  {
+    "file": "SCREENSHOTS/ventas/tablet-landscape/ventas-tablet-landscape-movimientos-simulados.png",
+    "path": "/ventas",
+    "state": "movimientos-simulados",
+    "innerWidth": 1024,
+    "innerHeight": 768,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 767,
+    "lang": "es-MX",
+    "h1": [
+      "Ventas"
+    ],
+    "small": [
+      {
+        "name": "Principal, cambiar de sucursal",
+        "w": 440,
+        "h": 20
+      }
+    ],
+    "controls": 20
+  },
+  {
+    "file": "SCREENSHOTS/ventas/desktop/ventas-desktop-movimientos-simulados.png",
+    "path": "/ventas",
+    "state": "movimientos-simulados",
+    "innerWidth": 1440,
+    "innerHeight": 900,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 835,
+    "lang": "es-MX",
+    "h1": [
+      "Ventas"
+    ],
+    "small": [
+      {
+        "name": "Principal, cambiar de sucursal",
+        "w": 440,
+        "h": 20
+      }
+    ],
+    "controls": 20
+  },
+  {
+    "file": "SCREENSHOTS/ventas/mobile/detalle-mobile-confirmado-simulado.png",
+    "path": "/ventas/[id]",
+    "state": "confirmado-simulado",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 780,
+    "lang": "es-MX",
+    "h1": [
+      "Detalle"
+    ],
+    "small": [],
+    "controls": 1
+  },
+  {
+    "file": "SCREENSHOTS/ventas/desktop/detalle-desktop-confirmado-simulado.png",
+    "path": "/ventas/[id]",
+    "state": "confirmado-simulado",
+    "innerWidth": 1440,
+    "innerHeight": 900,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 836,
+    "lang": "es-MX",
+    "h1": [
+      "Detalle"
+    ],
+    "small": [],
+    "controls": 1
+  },
+  {
+    "file": "SCREENSHOTS/cobro/mobile/qr-mobile-incierto-simulado.png",
+    "path": "/cobro/[id]",
+    "state": "incierto-simulado",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 780,
+    "lang": "es-MX",
+    "h1": [
+      "Cobro CoDi"
+    ],
+    "small": [],
+    "controls": 2
+  },
+  {
+    "file": "SCREENSHOTS/cobro/mobile/qr-mobile-consulta-en-carga.png",
+    "path": "/cobro/[id]",
+    "state": "consulta-en-carga",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 942,
+    "lang": "es-MX",
+    "h1": [
+      "Cobro CoDi"
+    ],
+    "small": [],
+    "controls": 3
+  },
+  {
+    "file": "SCREENSHOTS/cobro/mobile/qr-mobile-verificacion-interrumpida.png",
+    "path": "/cobro/[id]",
+    "state": "verificacion-interrumpida",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 1108,
+    "lang": "es-MX",
+    "h1": [
+      "Cobro CoDi"
+    ],
+    "small": [],
+    "controls": 3
+  },
+  {
+    "file": "SCREENSHOTS/transversal/mobile/qr-mobile-offline.png",
+    "path": "/cobro/[id]",
+    "state": "offline",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 1108,
+    "lang": "es-MX",
+    "h1": [
+      "Cobro CoDi"
+    ],
+    "small": [],
+    "controls": 3
+  },
+  {
+    "file": "SCREENSHOTS/mostrador/mobile/mostrador-mobile-default.png",
+    "path": "/mostrador",
+    "state": "default",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 926,
+    "lang": "es-MX",
+    "h1": [
+      "QR del mostrador"
+    ],
+    "small": [
+      {
+        "name": "Principal, cambiar de sucursal",
+        "w": 350,
+        "h": 20
+      }
+    ],
+    "controls": 6
+  },
+  {
+    "file": "SCREENSHOTS/mostrador/tablet-portrait/mostrador-tablet-portrait-default.png",
+    "path": "/mostrador",
+    "state": "default",
+    "innerWidth": 768,
+    "innerHeight": 1024,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 960,
+    "lang": "es-MX",
+    "h1": [
+      "QR del mostrador"
+    ],
+    "small": [
+      {
+        "name": "Principal, cambiar de sucursal",
+        "w": 440,
+        "h": 20
+      }
+    ],
+    "controls": 6
+  },
+  {
+    "file": "SCREENSHOTS/mostrador/tablet-landscape/mostrador-tablet-landscape-default.png",
+    "path": "/mostrador",
+    "state": "default",
+    "innerWidth": 1024,
+    "innerHeight": 768,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 902,
+    "lang": "es-MX",
+    "h1": [
+      "QR del mostrador"
+    ],
+    "small": [
+      {
+        "name": "Principal, cambiar de sucursal",
+        "w": 440,
+        "h": 20
+      }
+    ],
+    "controls": 6
+  },
+  {
+    "file": "SCREENSHOTS/mostrador/desktop/mostrador-desktop-default.png",
+    "path": "/mostrador",
+    "state": "default",
+    "innerWidth": 1440,
+    "innerHeight": 900,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 902,
+    "lang": "es-MX",
+    "h1": [
+      "QR del mostrador"
+    ],
+    "small": [
+      {
+        "name": "Principal, cambiar de sucursal",
+        "w": 440,
+        "h": 20
+      }
+    ],
+    "controls": 6
+  },
+  {
+    "file": "SCREENSHOTS/mostrador/mobile/mostrador-mobile-confirmado-simulado.png",
+    "path": "/mostrador",
+    "state": "confirmado-simulado",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 962,
+    "lang": "es-MX",
+    "h1": [
+      "QR del mostrador"
+    ],
+    "small": [
+      {
+        "name": "Principal, cambiar de sucursal",
+        "w": 350,
+        "h": 20
+      }
+    ],
+    "controls": 9,
+    "timing": {
+      "ms": 126
+    }
+  },
+  {
+    "file": "SCREENSHOTS/productos/mobile/productos-mobile-fixture.png",
+    "path": "/productos",
+    "state": "fixture",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 780,
+    "lang": "es-MX",
+    "h1": [
+      "Productos"
+    ],
+    "small": [],
+    "controls": 5,
+    "timing": {
+      "status": 200,
+      "ms": 111
+    }
+  },
+  {
+    "file": "SCREENSHOTS/productos/tablet-portrait/productos-tablet-portrait-fixture.png",
+    "path": "/productos",
+    "state": "fixture",
+    "innerWidth": 768,
+    "innerHeight": 1024,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 960,
+    "lang": "es-MX",
+    "h1": [
+      "Productos"
+    ],
+    "small": [],
+    "controls": 5
+  },
+  {
+    "file": "SCREENSHOTS/productos/tablet-landscape/productos-tablet-landscape-fixture.png",
+    "path": "/productos",
+    "state": "fixture",
+    "innerWidth": 1024,
+    "innerHeight": 768,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 704,
+    "lang": "es-MX",
+    "h1": [
+      "Productos"
+    ],
+    "small": [],
+    "controls": 5
+  },
+  {
+    "file": "SCREENSHOTS/productos/desktop/productos-desktop-fixture.png",
+    "path": "/productos",
+    "state": "fixture",
+    "innerWidth": 1440,
+    "innerHeight": 900,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 836,
+    "lang": "es-MX",
+    "h1": [
+      "Productos"
+    ],
+    "small": [],
+    "controls": 5
+  },
+  {
+    "file": "SCREENSHOTS/productos/mobile/producto-nuevo-mobile-fixture.png",
+    "path": "/productos/nuevo",
+    "state": "fixture",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 780,
+    "lang": "es-MX",
+    "h1": [
+      "Agregar producto"
+    ],
+    "small": [],
+    "controls": 7,
+    "timing": {
+      "status": 200,
+      "ms": 86
+    }
+  },
+  {
+    "file": "SCREENSHOTS/productos/desktop/producto-nuevo-desktop-fixture.png",
+    "path": "/productos/nuevo",
+    "state": "fixture",
+    "innerWidth": 1440,
+    "innerHeight": 900,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 836,
+    "lang": "es-MX",
+    "h1": [
+      "Agregar producto"
+    ],
+    "small": [],
+    "controls": 7
+  },
+  {
+    "file": "SCREENSHOTS/productos/mobile/categorias-mobile-fixture.png",
+    "path": "/productos/categorias",
+    "state": "fixture",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 780,
+    "lang": "es-MX",
+    "h1": [
+      "Categorías"
+    ],
+    "small": [],
+    "controls": 5,
+    "timing": {
+      "status": 200,
+      "ms": 66
+    }
+  },
+  {
+    "file": "SCREENSHOTS/productos/tablet-portrait/categorias-tablet-portrait-fixture.png",
+    "path": "/productos/categorias",
+    "state": "fixture",
+    "innerWidth": 768,
+    "innerHeight": 1024,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 960,
+    "lang": "es-MX",
+    "h1": [
+      "Categorías"
+    ],
+    "small": [],
+    "controls": 5
+  },
+  {
+    "file": "SCREENSHOTS/productos/mobile/producto-edicion-mobile-fixture.png",
+    "path": "/productos/[id]",
+    "state": "fixture",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 2120,
+    "lang": "es-MX",
+    "h1": [
+      "Tostada de auditoría"
+    ],
+    "small": [
+      {
+        "name": "photo",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "name": "useBasePrice",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "name": "trackStock",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "name": "visiblePublicly",
+        "w": 13,
+        "h": 13
+      }
+    ],
+    "controls": 22,
+    "timing": {
+      "status": 200,
+      "ms": 92
+    }
+  },
+  {
+    "file": "SCREENSHOTS/productos/desktop/producto-edicion-desktop-fixture.png",
+    "path": "/productos/[id]",
+    "state": "fixture",
+    "innerWidth": 1440,
+    "innerHeight": 900,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 2120,
+    "lang": "es-MX",
+    "h1": [
+      "Tostada de auditoría"
+    ],
+    "small": [
+      {
+        "name": "photo",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "name": "useBasePrice",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "name": "trackStock",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "name": "visiblePublicly",
+        "w": 13,
+        "h": 13
+      }
+    ],
+    "controls": 22
+  },
+  {
+    "file": "SCREENSHOTS/productos/mobile/menu-gestion-mobile-fixture.png",
+    "path": "/productos/menu",
+    "state": "fixture",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 1874,
+    "lang": "es-MX",
+    "h1": [
+      "Menú público"
+    ],
+    "small": [
+      {
+        "name": "published",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "name": "ordersPaused",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "name": "Previsualizar oferta",
+        "w": 316,
+        "h": 20
+      },
+      {
+        "name": "published",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "name": "ordersPaused",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "name": "Previsualizar oferta",
+        "w": 316,
+        "h": 20
+      }
+    ],
+    "controls": 17,
+    "timing": {
+      "status": 200,
+      "ms": 82
+    }
+  },
+  {
+    "file": "SCREENSHOTS/productos/desktop/menu-gestion-desktop-fixture.png",
+    "path": "/productos/menu",
+    "state": "fixture",
+    "innerWidth": 1440,
+    "innerHeight": 900,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 1854,
+    "lang": "es-MX",
+    "h1": [
+      "Menú público"
+    ],
+    "small": [
+      {
+        "name": "published",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "name": "ordersPaused",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "name": "Previsualizar oferta",
+        "w": 406,
+        "h": 20
+      },
+      {
+        "name": "published",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "name": "ordersPaused",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "name": "Previsualizar oferta",
+        "w": 406,
+        "h": 20
+      }
+    ],
+    "controls": 17
+  },
+  {
+    "file": "SCREENSHOTS/productos/mobile/menu-vista-mobile-fixture.png",
+    "path": "/productos/menu/vista",
+    "state": "fixture",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 780,
+    "lang": "es-MX",
+    "h1": [
+      "Vista previa",
+      "Menú · Principal"
+    ],
+    "small": [],
+    "controls": 3,
+    "timing": {
+      "status": 200,
+      "ms": 82
+    }
+  },
+  {
+    "file": "SCREENSHOTS/caja/mobile/caja-mobile-carrito.png",
+    "path": "/caja",
+    "state": "carrito",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 780,
+    "lang": "es-MX",
+    "h1": [
+      "Cobrar productos"
+    ],
+    "small": [],
+    "controls": 6
+  },
+  {
+    "file": "SCREENSHOTS/caja/tablet-portrait/caja-tablet-portrait-carrito.png",
+    "path": "/caja",
+    "state": "carrito",
+    "innerWidth": 768,
+    "innerHeight": 1024,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 960,
+    "lang": "es-MX",
+    "h1": [
+      "Cobrar productos"
+    ],
+    "small": [],
+    "controls": 6
+  },
+  {
+    "file": "SCREENSHOTS/caja/tablet-landscape/caja-tablet-landscape-carrito.png",
+    "path": "/caja",
+    "state": "carrito",
+    "innerWidth": 1024,
+    "innerHeight": 768,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 704,
+    "lang": "es-MX",
+    "h1": [
+      "Cobrar productos"
+    ],
+    "small": [],
+    "controls": 6
+  },
+  {
+    "file": "SCREENSHOTS/caja/desktop/caja-desktop-carrito.png",
+    "path": "/caja",
+    "state": "carrito",
+    "innerWidth": 1440,
+    "innerHeight": 900,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 836,
+    "lang": "es-MX",
+    "h1": [
+      "Cobrar productos"
+    ],
+    "small": [],
+    "controls": 6
+  },
+  {
+    "file": "SCREENSHOTS/caja/mobile/caja-mobile-dialogo-cancelacion.png",
+    "path": "/caja",
+    "state": "dialogo-cancelacion",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 780,
+    "lang": "es-MX",
+    "h1": [
+      "Cobrar productos"
+    ],
+    "small": [],
+    "controls": 8
+  },
+  {
+    "file": "SCREENSHOTS/caja/mobile/caja-mobile-cancelada.png",
+    "path": "/caja",
+    "state": "cancelada",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 780,
+    "lang": "es-MX",
+    "h1": [
+      "Cobrar productos"
+    ],
+    "small": [],
+    "controls": 6
+  },
+  {
+    "file": "SCREENSHOTS/caja/tablet-landscape/caja-tablet-landscape-qr-simulado.png",
+    "path": "/cobro/[id]",
+    "state": "qr-simulado",
+    "innerWidth": 1024,
+    "innerHeight": 768,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 942,
+    "lang": "es-MX",
+    "h1": [
+      "Cobro CoDi"
+    ],
+    "small": [],
+    "controls": 3,
+    "timing": {
+      "ms": 177
+    }
+  },
+  {
+    "file": "SCREENSHOTS/menu-publico/mobile/menu-publico-mobile-fixture.png",
+    "path": "/m/[codigo]",
+    "state": "fixture",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 844,
+    "lang": "es-MX",
+    "h1": [
+      "Menú · Principal"
+    ],
+    "small": [],
+    "controls": 4
+  },
+  {
+    "file": "SCREENSHOTS/menu-publico/tablet-portrait/menu-publico-tablet-portrait-fixture.png",
+    "path": "/m/[codigo]",
+    "state": "fixture",
+    "innerWidth": 768,
+    "innerHeight": 1024,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 1024,
+    "lang": "es-MX",
+    "h1": [
+      "Menú · Principal"
+    ],
+    "small": [],
+    "controls": 4
+  },
+  {
+    "file": "SCREENSHOTS/menu-publico/tablet-landscape/menu-publico-tablet-landscape-fixture.png",
+    "path": "/m/[codigo]",
+    "state": "fixture",
+    "innerWidth": 1024,
+    "innerHeight": 768,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 768,
+    "lang": "es-MX",
+    "h1": [
+      "Menú · Principal"
+    ],
+    "small": [],
+    "controls": 4
+  },
+  {
+    "file": "SCREENSHOTS/menu-publico/desktop/menu-publico-desktop-fixture.png",
+    "path": "/m/[codigo]",
+    "state": "fixture",
+    "innerWidth": 1440,
+    "innerHeight": 900,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 900,
+    "lang": "es-MX",
+    "h1": [
+      "Menú · Principal"
+    ],
+    "small": [],
+    "controls": 4
+  },
+  {
+    "file": "SCREENSHOTS/menu-publico/mobile/menu-publico-mobile-carrito-error.png",
+    "path": "/m/[codigo]",
+    "state": "carrito-error",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 844,
+    "lang": "es-MX",
+    "h1": [
+      "Menú · Principal"
+    ],
+    "small": [],
+    "controls": 4
+  },
+  {
+    "file": "SCREENSHOTS/menu-publico/mobile/pedido-mobile-esperando-simulado.png",
+    "path": "/pedido/[token]",
+    "state": "esperando-simulado",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 844,
+    "lang": "es-MX",
+    "h1": [
+      "CV-7503E3A8"
+    ],
+    "small": [],
+    "controls": 2
+  },
+  {
+    "file": "SCREENSHOTS/menu-publico/desktop/pedido-desktop-esperando-simulado.png",
+    "path": "/pedido/[token]",
+    "state": "esperando-simulado",
+    "innerWidth": 1440,
+    "innerHeight": 900,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 900,
+    "lang": "es-MX",
+    "h1": [
+      "CV-7503E3A8"
+    ],
+    "small": [],
+    "controls": 2
+  },
+  {
+    "file": "SCREENSHOTS/productos/mobile/inventario-mobile-existencias.png",
+    "path": "/productos/[id]",
+    "state": "existencias",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 2120,
+    "lang": "es-MX",
+    "h1": [
+      "Tostada de auditoría"
+    ],
+    "small": [
+      {
+        "name": "photo",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "name": "useBasePrice",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "name": "trackStock",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "name": "visiblePublicly",
+        "w": 13,
+        "h": 13
+      }
+    ],
+    "controls": 22
+  },
+  {
+    "file": "SCREENSHOTS/productos/desktop/inventario-desktop-existencias.png",
+    "path": "/productos/[id]",
+    "state": "existencias",
+    "innerWidth": 1440,
+    "innerHeight": 900,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 2120,
+    "lang": "es-MX",
+    "h1": [
+      "Tostada de auditoría"
+    ],
+    "small": [
+      {
+        "name": "photo",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "name": "useBasePrice",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "name": "trackStock",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "name": "visiblePublicly",
+        "w": 13,
+        "h": 13
+      }
+    ],
+    "controls": 22
+  },
+  {
+    "file": "SCREENSHOTS/menu-publico/mobile/menu-publico-mobile-no-encontrado.png",
+    "path": "/m/[codigo]",
+    "state": "no-encontrado",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 0,
+    "mainHeight": 0,
+    "lang": "es-MX",
+    "h1": [
+      "404"
+    ],
+    "small": [],
+    "controls": 0
+  },
+  {
+    "file": "SCREENSHOTS/menu-publico/mobile/pedido-mobile-confirmado-simulado.png",
+    "path": "/pedido/[token]",
+    "state": "confirmado-simulado",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 844,
+    "lang": "es-MX",
+    "h1": [
+      "CV-7503E3A8"
+    ],
+    "small": [],
+    "controls": 1
+  },
+  {
+    "file": "SCREENSHOTS/comandas/mobile/comandas-mobile-pedido-simulado.png",
+    "path": "/comandas",
+    "state": "pedido-simulado",
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "overflow": 0,
+    "mainWidth": 390,
+    "mainHeight": 715,
+    "lang": "es-MX",
+    "h1": [
+      "Comandas"
+    ],
+    "small": [],
+    "controls": 10
+  },
+  {
+    "file": "SCREENSHOTS/comandas/tablet-portrait/comandas-tablet-portrait-pedido-simulado.png",
+    "path": "/comandas",
+    "state": "pedido-simulado",
+    "innerWidth": 768,
+    "innerHeight": 1024,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 895,
+    "lang": "es-MX",
+    "h1": [
+      "Comandas"
+    ],
+    "small": [],
+    "controls": 10
+  },
+  {
+    "file": "SCREENSHOTS/comandas/tablet-landscape/comandas-tablet-landscape-pedido-simulado.png",
+    "path": "/comandas",
+    "state": "pedido-simulado",
+    "innerWidth": 1024,
+    "innerHeight": 768,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 639,
+    "lang": "es-MX",
+    "h1": [
+      "Comandas"
+    ],
+    "small": [],
+    "controls": 6
+  },
+  {
+    "file": "SCREENSHOTS/comandas/desktop/comandas-desktop-pedido-simulado.png",
+    "path": "/comandas",
+    "state": "pedido-simulado",
+    "innerWidth": 1440,
+    "innerHeight": 900,
+    "overflow": 0,
+    "mainWidth": 480,
+    "mainHeight": 771,
+    "lang": "es-MX",
+    "h1": [
+      "Comandas"
+    ],
+    "small": [],
+    "controls": 6
+  },
+  {
+    "step": "tab en acceso",
+    "focus": [
+      {
+        "tag": "INPUT",
+        "name": "email",
+        "text": "",
+        "outline": "2px"
+      },
+      {
+        "tag": "INPUT",
+        "name": "password",
+        "text": "",
+        "outline": "3px"
+      },
+      {
+        "tag": "BUTTON",
+        "name": null,
+        "text": "Iniciar sesión",
+        "outline": "2px"
+      },
+      {
+        "tag": "A",
+        "name": null,
+        "text": "Crear comercio",
+        "outline": "3px"
+      },
+      {
+        "tag": "BODY",
+        "name": null,
+        "text": "Iniciar sesiónCobra fácilmente, sin dejar de atender tu",
+        "outline": "3px"
+      },
+      {
+        "tag": "INPUT",
+        "name": "email",
+        "text": "",
+        "outline": "2px"
+      },
+      {
+        "tag": "INPUT",
+        "name": "password",
+        "text": "",
+        "outline": "3px"
+      }
+    ]
+  },
+  {
+    "step": "sesión local UI",
+    "ms": 233
+  },
+  {
+    "step": "teclado forma de cobro",
+    "arrow": "Código QR",
+    "tab": "Notificación",
+    "space": "Notificación"
+  },
+  {
+    "step": "QR al recargar",
+    "same": true
+  },
+  {
+    "step": "diálogo cierre teclado",
+    "initial": "Volver",
+    "tab": "BODY (sin botón activo en ese Tab)",
+    "wrap": "Sí, cerrar cobro",
+    "restored": true
+  },
+  {
+    "step": "confirmación persistida",
+    "status": "paid",
+    "verified": true
+  },
+  {
+    "step": "QR tras reconectar",
+    "http": 200
+  },
+  {
+    "step": "crear pedido por interfaz",
+    "status": 201,
+    "ms": 83,
+    "redirectSimulado": true
+  },
+  {
+    "step": "limpieza tenant 0",
+    "result": "completed"
+  },
+  {
+    "step": "limpieza tenant 1",
+    "result": "completed"
+  },
+  {
+    "step": "sesión local UI",
+    "ms": 224
+  },
+  {
+    "step": "contexto activo verificado /sucursales",
+    "landed": "/inicio",
+    "active": true
+  },
+  {
+    "step": "contexto activo verificado /negocios",
+    "landed": "/inicio",
+    "active": true
+  },
+  {
+    "step": "crear pedido por interfaz",
+    "status": 201,
+    "ms": 124,
+    "redirectSimulado": true
+  },
+  {
+    "step": "limpieza tenant 0",
+    "result": "completed"
+  },
+  {
+    "step": "limpieza tenant 1",
+    "result": "completed"
+  },
+  {
+    "step": "recuperación del recolector",
+    "result": "Completada en la pasada complementaria. Se corrigieron errores del recolector y se comprobó el resultado con el DOM."
+  },
+  {
+    "step": "limpieza de pasadas iniciales",
+    "result": "Cuatro comercios sintéticos y un usuario pendiente retirados por identificador exacto en Supabase local."
+  }
+]

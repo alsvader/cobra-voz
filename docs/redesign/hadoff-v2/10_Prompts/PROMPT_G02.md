@@ -1,0 +1,21 @@
+# Prompt individual — G02 Cobros y retornos
+Actúa como subagente frontend dueño del grupo G02, coordinado por el agente principal. No redefinas producto.
+- Superficies: S06–09, S30–31; rutas: /cobro/confirmar; /cobro/[id]; /enlace/pago-completado; /enlace/pago-cancelado.
+- Dependencias: G01.
+- Especificación: 06_Grupos/G02_COBROS/COBROS_SPEC.md.
+- Pistas históricas: 0313797; components/charge/amount-confirmation.tsx; amount-display.tsx; charge-screen.tsx. Verificar checkout.
+- Hallazgos obligatorios: G02-009, G02-010, G02-011, G02-012, G02-013. Lee matriz completa 08_Auditoria_Implementacion/MATRIZ_DESVIACIONES.csv y 11_QA/ACCEPTANCE_TEST_MATRIX.csv.
+## Referencias canónicas
+- 06_Grupos/G02_COBROS/COBROS_ESTADOS.png — Cuatro pantallas: verificación interrumpida, expirado, retorno enviado, retorno cancelado. (SHA-256 cc3a265f1fb14c9a90b1656bbc634249d7560e4f591c05662fc62233d639273b)
+- 06_Grupos/G02_COBROS/COBROS_FLUJO_PRINCIPAL.png — Tres pantallas: confirmación, espera QR, resultado verificado. (SHA-256 09ab72096992c198b674b1faab4b01b31219cf5dd63d220c277c9eab57a47728)
+## Recuperación específica
+Cabecera enfocada, bloque financiero, radios originales, teléfono condicional y referencia solo dígitos ≤7; espera/confirmado/expirado/interrumpido/retornos.
+Implementa flujo focalizado manual/voz, radio buttons circulares QR/Notificación/Enlace, referencia numérica opcional ≤7 dígitos, concepto opcional, validación real. Notificación muestra teléfono obligatorio inmediatamente bajo selector; no cards ni checkboxes, CTA #107B75. El campo teléfono no tiene lámina aprobada: sigue SPEC textual, no regenerar imágenes. Separa importes comercial/solicitado/recibido según contrato y evidencia (piloto aplica a flujo real cuando corresponda; no simular igual importe; no hardcodear). Resuelve comunicación AUD-001 sin cambiar monto de proveedor. Espera QR válido, notificación/enlace existentes, consulta, estados de carga/error/QR incierto/cierre local/expiración y conciliación tardía; pago solo por verificación servidor, retornos públicos no confirman. Expón contrato visual de cobro para G04 y G06; no introducir medios. Mantén audio verificado, idempotencia y privacidad. Coordinar con G08 sin editar archivos ajenos.
+## Verificación específica
+Captura manual y voz; QR/Notificación válido e inválido/Enlace; importe comercial diferente del solicitado y recibido; doble clic, verificación interrumpida, expiración, cierre local, retorno, conciliación tardía y offline.
+## Método y entrega obligatorios
+1. Lee README, 09_Implementacion/MASTER_PLAN_IMPLEMENTACION.md, 00_Guia/DECISIONES_DE_CORTE.md, 05_Sistema_Diseno/DESIGN_SYSTEM_EVOLUTION.md, 08_Auditoria_Implementacion/IMPLEMENTATION_AUDIT_REVIEW_AND_HANDOFF_GATES.md, 11_QA/PROTOCOLO_QA_VISUAL.md, matriz de aceptación, SPEC completo y conceptos; abre visualmente cada región de cada PNG. Contrasta auditoría, PRD/UX/arquitectura reales y AGENTS.md.
+2. Antes de editar, ficha de intención para Lead: referencia/región/hash, viewport, layout, orden, distribución, tamaños CSS de SPEC, paneles, tokens, variantes, estados, excepción PO, criterio, hallazgo, fixture y ruta de código real. Respeta ownership, gate G01 y contrato shared.
+3. Recupera UI existente, reutiliza lógica correcta pero no layout genérico alternativo. Componentes reales; no fondos de screenshot, QR de ejemplo, datos falsos ni funciones inventadas. Responsive y a11y; conservar permisos, ámbito, estados, acciones reales. No backend sin autorización PO, pagos reales, deploy, push ni reset.
+4. Ejecuta pruebas del repo y app local con fixtures seguros poblados/vacíos. Capturas antes/después 320/390/768 portrait/1024 landscape/1440 según patrón, mismo estado y viewport, scroll, comparativa por región. Reporta computed styles y resultados observables; no score arbitrario. Sin browser/visión/evidencia: BLOCKED.
+5. Registra comandos/exit codes, hash referencia, SHA trabajo/servidor, DPR/zoom, fixture, branch/archivos, diferencias y casos. Usa 11_QA/PLANTILLA_REPORTE_GRUPO.md y ACCEPTANCE_TEST_MATRIX.csv. Marca READY_FOR_REVIEW, no autoaprobación ni merge. Revisor independiente/Lead abre paneles, verifica y exige corrección/recaptura. P0/P1, diferencia no autorizada o faltante bloquean. P2 corregir o excepción PO.

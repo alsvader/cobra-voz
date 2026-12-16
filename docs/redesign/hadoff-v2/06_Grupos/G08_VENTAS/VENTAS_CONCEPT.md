@@ -1,0 +1,24 @@
+# CobraVoz — G08 Ventas y detalle de transacción
+**Fase 06 · v1.0 · Concepto aprobado · 16 diciembre 2026**
+
+## Fuentes y alcance
+S23 /ventas, S24 /ventas/[id], SCREEN_INVENTORY, PRODUCT_UX_AUDIT y EVIDENCE_INDEX (AUD-001 P0, AUD-010 P1, AUD-012 P2), capturas de Ventas (simulador y vacío), DESIGN_SYSTEM_EVOLUTION v1.0, INICIO_SPEC y COBROS_SPEC v1.0. No introducir nuevas funciones ni modificar reglas financieras. Separar historial de movimientos de reportes futuros.
+
+## Jerarquía y composición
+- AppShell G01, Ventas activa, contexto de negocio/sucursal visible. Mostrar ámbito real de cada consulta: el resumen de hoy y Movimientos pueden tener diferente alcance; no insinuar que filtros del historial cambian el resumen si no es así.
+- Total cobrado hoy: superficie financial #214D4B con texto blanco, importe MXN tabular dominante y conteo de pagos confirmados; exclusivamente dinero recibido reconciliado. Mostrar fecha/contexto si disponible. No mostrar un cero durante carga ni en error. El periodo del historial no altera el significado de «hoy».
+- Movimientos: panel claro, filtros periodo (Hoy, Semana, Mes, Todos) y estado (Todos, Pagado, Esperando pago, Expirado, Cerrado, Incidencia, Sin confirmar, Generando QR). Controles compactos con estado visible/programático, sin saturar pantalla. Preservar ámbito Todo el negocio y filtros reales, paginación si existe.
+- Mobile: resumen primero, filtros de fecha en control compacto y estado en selector accesible que muestre selección; lista de movimientos con importe inequívocamente rotulado, estado, referencia/fecha y canal/origen cuando disponibles. Entrada al detalle de página independiente; retorno conserva filtros y posición cuando factible.
+- Tablet: rail de G01, resumen horizontal, tabla si el espacio real lo permite; adaptar densidad a orientación y lista si no caben columnas.
+- Desktop: sidebar G01, resumen horizontal y tabla de ancho útil, filtros arriba, columnas Fecha, Referencia, Canal, Origen (si registrado), Importe y Estado; importe con etiqueta o encabezado específico para cada tipo, derecho y tabular. No forzar una columna para datos desconocidos; no inventar ingresos ni métricas. Detalle en ruta independiente con composición de dos paneles si hay espacio.
+
+## Detalle y confianza
+Cabecera con estado explícito, importe recibido dominante solo si verificado (si no, solicitado o comercial con etiqueta inequívoca), referencia visible. Agrupar información financiera y trazabilidad: importe comercial, importe solicitado al proveedor, importe recibido verificado, fechas de cobro/pago/registro, referencia y referencia numérica, canal QR/notificación/enlace/Mostrador cuando conste, origen voz/manual/caja/menú cuando conste, sucursal y venta asociada cuando estén registradas. Método CoDi no equivale al canal ni al origen. Si datos faltan, mostrar «No disponible» u omitir campos secundarios, nunca inferir origen ni sucursal. Mostrar incidencia y explicación actual cuando corresponda, no acciones inventadas. No prometer reversos, recibos descargables o conciliación manual si no existen.
+
+AUD-001: en el piloto el importe comercial y el solicitado pueden diferir ($0.01 MXN para solicitudes reales QR/notificación/enlace, según configuración/contrato vigente). No etiquetar el importe comercial como solicitado ni recibido. No inferir el solicitado de un valor fijo ni asignar cero a un pago pendiente; usar evidencia persistida/verificada y señalar cualquier ausencia de dato. Mostrador con monto abierto es excepción. No presentar pagos simulados como reales; corregir mapeo/mensaje en implementación y validar con datos separados. No ampliar el alcance de pagos. No mostrar diferencias como descuentos, comisiones, o error sin evidencia.
+
+## Estados y aceptación
+Pagado solo por verificación servidor; Esperando pago, Expirado, Cerrado (local), Incidencia, Sin confirmar y Generando QR mantienen semántica de G02, no suman como recibidos sin verificación. Diferenciar vacío real de filtros sin resultados, carga, error y estado desactualizado; mantener datos previos con aviso cuando proceda. Identificar contexto, respetar acceso y alcance, formatos MXN y zona horaria real. Probar navegación, filtros, regreso, diferencias de importes, canal/origen ausentes, conciliación tardía, listas largas, 320 px, teclado y adaptación de tablet/escritorio. No agregar gráficas, exportación, reportes, devoluciones o cambios de backend ajenos a corrección de integridad AUD-001.
+
+## Referencias visuales previstas
+Tres láminas: mobile, desktop y tablet, cada una con historial y detalle confirmado, datos ficticios consistentes. Cualquier discrepancia del raster se resuelve con especificación y tokens; no es fuente de datos ni prueba operativa. Concepto aprobado por Product Owner el 16 diciembre 2026; referencias visuales propuestas, pendientes de aprobación.

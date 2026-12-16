@@ -1,0 +1,30 @@
+grupo,ruta,sha256,dimensiones_png,regiones
+G01,06_Grupos/G01_HOME/INICIO_DESKTOP.png,70593b9260899eb8bc173629f2586a92f877bd1caf16f0438cbdbbebf1ff1ad3,1586x992,Inicio desktop: sidebar y dos paneles.
+G01,06_Grupos/G01_HOME/INICIO_MOBILE.png,a308904a378bf4f174fb3eaf993445c9af31bb5608bcc3afd917c20f9841d222,852x1846,"Inicio mobile vigente: resumen primero, voz y operación; actividad y nav."
+G01,06_Grupos/G01_HOME/INICIO_TABLET.png,6e4c7b1b5924c05d5b42d7d2ba35fa8271d63e2fb10d343b2f2f9f6c736f2eff,1448x1086,Inicio tablet horizontal: rail y dos paneles.
+G02,06_Grupos/G02_COBROS/COBROS_ESTADOS.png,cc3a265f1fb14c9a90b1656bbc634249d7560e4f591c05662fc62233d639273b,1774x887,"Cuatro pantallas: verificación interrumpida, expirado, retorno enviado, retorno cancelado."
+G02,06_Grupos/G02_COBROS/COBROS_FLUJO_PRINCIPAL.png,09ab72096992c198b674b1faab4b01b31219cf5dd63d220c277c9eab57a47728,1712x919,"Tres pantallas: confirmación, espera QR, resultado verificado."
+G03,06_Grupos/G03_MOSTRADOR/MOSTRADOR_DESKTOP.png,043ef04cfeca101207f0cc81cb6c3f8d1e6bc0299cd6d3bbeaa60a564051b9d7,1585x992,Mostrador amplio: QR/impresión y actividad.
+G03,06_Grupos/G03_MOSTRADOR/MOSTRADOR_MOBILE.png,3290363773538c0cd5cfa4a3073d414443166121db23aa693ffde1412fe79141,852x1846,"Mostrador compacto; QR y pasos, pago, sonido, recientes."
+G03,06_Grupos/G03_MOSTRADOR/MOSTRADOR_TABLET.png,1a755aacdceeaca25951c0a4813b27e804fdc523f7e8ac51cb2622f8e33b2fb2,1448x1086,Mostrador tablet horizontal: QR y pagos/sonido.
+G04,06_Grupos/G04_CAJA/CAJA_DESKTOP.png,a2b0c2370cefb8fff32ee3bc815925f27253eee2ccefa8c442260a2a1b85d057,1585x992,"Desktop sidebar, grid catálogo y panel venta."
+G04,06_Grupos/G04_CAJA/CAJA_MOBILE.png,cd8f33d774f9330708b0bf23a2966bd0f7841ad204fd8fa9cbcd4e2ca4ba3455,1278x1230,Dos vistas: catálogo mobile y venta actual independiente.
+G04,06_Grupos/G04_CAJA/CAJA_TABLET.png,a414ba57297b8b9cebb1e7b53130faeff5ba1d8b071006dc5a9fc5c3369adbe2,1448x1086,"Tablet horizontal con rail, grid catálogo y panel venta."
+G05,06_Grupos/G05_PRODUCTOS/PRODUCTOS_FICHA.png,4d2dfff36dbae5a5f0097d0d947e168873bfb03b19ee8b597f20966a2ce1974b,1586x992,"Ficha producto, ofertas e inventario por sucursal."
+G05,06_Grupos/G05_PRODUCTOS/PRODUCTOS_LISTADOS.png,69cfc62d0d798e0291d93e291c5d3fa6721f3c7530b3c341d228dd572ea84933,1584x993,Dos regiones: productos e inventario amplio.
+G05,06_Grupos/G05_PRODUCTOS/PRODUCTOS_MENU.png,d3970d23d0612b155a5de7f6fba1a9a877733510b243782dff4a6d288c9c1cb3,1586x992,Gestión de menú y preview (composición G06; no iframe obligatorio).
+G05,06_Grupos/G05_PRODUCTOS/PRODUCTOS_MOBILE.png,4b283cfd66d93ef9a73295488ef165280614b5d2240d148e092122e0ea0798dc,1536x1024,"Tres vistas: productos, categorías y alta."
+G06,06_Grupos/G06_MENU_PUBLICO/MENU_PUBLICO_AMPLIO.png,50cb9f66ea66e37d548f619e0fdaa0c5aa268f7e7a203eeb201301159f4c84a8,1586x992,Layout simultáneo catálogo y pedido.
+G06,06_Grupos/G06_MENU_PUBLICO/MENU_PUBLICO_MOBILE.png,065bcb30d2fa9c5c32d82ac7a0896f9e3892754f1c0f1accaab69089ca85f85e,1261x1247,Dos vistas: menú y carrito.
+G06,06_Grupos/G06_MENU_PUBLICO/MENU_PUBLICO_SEGUIMIENTO.png,a1e0c8b1ec1529a1260e470f4168030a48ae36d4d57a8db888eda0255c2cc9f4,1536x1024,Solo dos pantallas derechas: pendiente y confirmado; izquierda contexto no normativo.
+G07,06_Grupos/G07_COMANDAS/COMANDAS_ADAPTATIVO.png,050ec6ccdaf3d27c25c7653a2a7e3528a4d554360981d0edb25e3c66abc06144,1536x1024,Dos vistas: tablet y mobile.
+G07,06_Grupos/G07_COMANDAS/COMANDAS_DESKTOP.png,c6bf79f7d3ab96f4a603a340396138da2cb90d2fdae6757fbce447ee8f517733,1586x992,Kanban cuatro etapas desktop.
+G08,06_Grupos/G08_VENTAS/VENTAS_DESKTOP.png,15fa0178ecf02b1cc954c16ee4d6605fc297f97c8f81e88e1a76f06a7e86910a,1586x992,"Historial y detalle desktop, rutas independientes."
+G08,06_Grupos/G08_VENTAS/VENTAS_MOBILE.png,0869b2e5cd0495198598f01cb376f13658be887cf1bd4656ca735bfee3c3495a,1278x1230,Historial mobile y detalle independiente.
+G08,06_Grupos/G08_VENTAS/VENTAS_TABLET.png,5e95641db6b5010c9bcad922d0c47e177e7049b80d8d993d34c8b5b698220744,1448x1086,"Historial y detalle tablet, adaptados al ancho."
+G09,06_Grupos/G09_ADMINISTRACION/ADMINISTRACION_ADAPTATIVO.png,b814fb83edc412bec765ba9c68c30aaffcd8ba7667c1f3e5dbd00b270ff31345,1536x1024,Desktop negocios y tablet configuración; sucursales derivan patrón.
+G09,06_Grupos/G09_ADMINISTRACION/ADMINISTRACION_FORMULARIOS_CONFIG.png,1ce61736a6ec1f8992b6603a0b62d658cd77c42e7d0e70782c23b7a6bdf46d44,1774x887,"Mobile: alta negocio, alta sucursal y configuración."
+G09,06_Grupos/G09_ADMINISTRACION/ADMINISTRACION_LISTADOS.png,3db67baa76e813d5cac6a52413b5ff1a36a27dc125639cc273a3cb9402d92e6d,1706x922,Mobile: negocios y sucursales.
+G10,06_Grupos/G10_ACCESO_OFFLINE/ACCESO_REGISTRO_ADAPTATIVO.png,9f79755ce91e95333e5b6be170955f633c690c1ae223905e279fe6ddc606fdf5,1536x1024,"Desktop acceso con error y tablet registro, dos pantallas."
+G10,06_Grupos/G10_ACCESO_OFFLINE/ACCESO_REGISTRO_MOBILE.png,a75c2b4e1fd958c47efcae7bee4e6867d600751c826e8c7230ed7f82e4f50566,1278x1230,Acceso y registro como rutas independientes.
+G10,06_Grupos/G10_ACCESO_OFFLINE/OFFLINE_ESTADOS.png,df6a2a11f44102e7cc3057e54dc7c8de0f801fd1b0ebe2466574b0fc64a146dc,1402x1122,Cobro pendiente sin conexión y fallback PWA centrado.
