@@ -2,12 +2,10 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getDb } from "@/adapters/db/client";
 import { KitchenBoard } from "@/components/menu/kitchen-board";
-import { AppNav } from "@/components/sales/app-nav";
+import { AppBar, AppRail, AppSidebar } from "@/components/shell/app-nav";
 import { AppShell } from "@/components/ui/app-shell";
-import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getPublicConfig } from "@/lib/config/public-env";
-import { ROUTES } from "@/lib/routes";
 import { requireMerchantContext } from "@/modules/identity/guards";
 import { catalogLabels } from "@/modules/menu/labels";
 import { kitchenCatalogKind, listKitchen } from "@/modules/menu/kitchen";
@@ -36,15 +34,16 @@ async function KitchenContent() {
 
   return (
     <AppShell
-      header={
-        <PageHeader
-          title={title}
-          backHref={ROUTES.app}
-          backLabel="Volver a Inicio"
-        />
+      frame="workspace"
+      sideNav={
+        <>
+          <AppSidebar current="comandas" />
+          <AppRail current="comandas" />
+        </>
       }
-      bottomNav={<AppNav current="comandas" />}
+      bottomNav={<AppBar current="comandas" collapse />}
     >
+      <h1 className="mb-4 text-2xl font-bold">{title}</h1>
       <KitchenBoard
         kind={kind}
         cards={cards}
@@ -56,16 +55,7 @@ async function KitchenContent() {
 
 function KitchenSkeleton() {
   return (
-    <AppShell
-      header={
-        <PageHeader
-          title="Comandas"
-          backHref={ROUTES.app}
-          backLabel="Volver a Inicio"
-        />
-      }
-      bottomNav={<AppNav current="comandas" />}
-    >
+    <AppShell frame="workspace">
       <div className="flex flex-col gap-3 py-4">
         <Skeleton className="h-28 rounded-lg" />
         <Skeleton className="h-28 rounded-lg" />

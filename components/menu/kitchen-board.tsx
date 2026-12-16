@@ -29,29 +29,38 @@ export function KitchenBoard({
   };
   const [tab, setTab] = useState<(typeof COLUMNS)[number]>("confirmed");
   const [message, setMessage] = useState<string | null>(null);
+  const [pendingId, setPendingId] = useState<string | null>(null);
 
   async function advance(
     orderId: string,
     step: "preparing" | "ready" | "delivered",
   ) {
+    if (pendingId) return;
+    setPendingId(orderId);
     setMessage(null);
-    const response = await fetch("/api/comandas", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ orderId, step }),
-    });
-    if (!response.ok) {
-      setMessage("No pudimos actualizar la comanda.");
-      return;
+    try {
+      const response = await fetch("/api/comandas", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId, step }),
+      });
+      if (!response.ok) {
+        setMessage("No pudimos actualizar la comanda.");
+        return;
+      }
+      router.refresh();
+    } finally {
+      setPendingId(null);
     }
-    router.refresh();
   }
 
   function tickets(status: (typeof COLUMNS)[number]) {
     const rows = cards.filter((card) => card.fulfillment === status);
     if (rows.length === 0) {
       return (
-        <p className="text-sm text-muted-foreground">Nada en esta etapa.</p>
+        <p className="text-sm text-muted-foreground">
+          No hay comandas en esta etapa.
+        </p>
       );
     }
     return rows.map((card) => (
@@ -60,6 +69,7 @@ export function KitchenBoard({
         card={card}
         appUrl={appUrl}
         originLabel={labels.noun}
+        pending={pendingId === card.id}
         onAdvance={advance}
       />
     ));
@@ -68,31 +78,52 @@ export function KitchenBoard({
   return (
     <div className="flex flex-col gap-4 py-4">
       {message ? <p className="text-sm text-status-error">{message}</p> : null}
-      <div className="flex gap-2 overflow-x-auto lg:hidden">
-        {COLUMNS.map((status) => (
-          <Button
-            key={status}
-            type="button"
-            size="md"
-            variant={tab === status ? "primary" : "outline"}
-            onClick={() => setTab(status)}
-          >
-            {names[status]}
-          </Button>
-        ))}
+      <div
+        className="grid grid-cols-2 gap-2 lg:hidden"
+        role="group"
+        aria-label="Etapa"
+      >
+        {COLUMNS.map((status) => {
+          const count = cards.filter((card) => card.fulfillment === status)
+            .length;
+          return (
+            <button
+              key={status}
+              type="button"
+              aria-pressed={tab === status}
+              onClick={() => setTab(status)}
+              className={
+                tab === status
+                  ? "min-h-11 rounded-md bg-primary-soft px-3 text-sm font-semibold text-primary"
+                  : "min-h-11 rounded-md border border-border bg-surface px-3 text-sm font-semibold"
+              }
+            >
+              {`${names[status]} · ${count}`}
+            </button>
+          );
+        })}
       </div>
       <div className="flex flex-col gap-3 lg:hidden">{tickets(tab)}</div>
-      <div className="hidden gap-3 lg:grid lg:grid-cols-4">
-        {COLUMNS.map((status) => (
-          <section
-            key={status}
-            aria-label={names[status]}
-            className="flex flex-col gap-3"
-          >
-            <h2 className="text-sm font-semibold">{names[status]}</h2>
-            {tickets(status)}
-          </section>
-        ))}
+      <div className="hidden overflow-x-auto lg:block">
+        <div className="grid min-w-[60rem] grid-cols-4 gap-3">
+          {COLUMNS.map((status) => {
+            const count = cards.filter(
+              (card) => card.fulfillment === status,
+            ).length;
+            return (
+              <section
+                key={status}
+                aria-label={names[status]}
+                className="flex min-w-[15rem] flex-col gap-3"
+              >
+                <h2 className="text-sm font-semibold">
+                  {`${names[status]} · ${count}`}
+                </h2>
+                {tickets(status)}
+              </section>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -102,11 +133,13 @@ function KitchenTicket({
   card,
   appUrl,
   originLabel,
+  pending,
   onAdvance,
 }: {
   card: KitchenCard;
   appUrl: string;
   originLabel: string;
+  pending: boolean;
   onAdvance: (
     orderId: string,
     step: "preparing" | "ready" | "delivered",
@@ -131,11 +164,17 @@ function KitchenTicket({
       <ul className="text-sm">
         {card.lines.map((line) => (
           <li key={line.name}>
-            {line.quantity} {line.name}
+            {line.quantity} × {line.name}
           </li>
         ))}
       </ul>
-      <p className="text-sm font-semibold">
+      <p
+        className={
+          card.paymentConfirmed
+            ? "w-fit rounded-full bg-status-success-soft px-3 py-1 text-sm font-semibold text-status-success"
+            : "w-fit rounded-full bg-status-warning-soft px-3 py-1 text-sm font-semibold text-status-warning"
+        }
+      >
         {card.paymentConfirmed ? "Pago confirmado" : "Pago en revisión"}
       </p>
       <p className="text-sm text-muted-foreground">{originLabel}</p>
@@ -143,19 +182,21 @@ function KitchenTicket({
         <Button
           type="button"
           size="md"
+          disabled={pending}
           onClick={() => void onAdvance(card.id, "preparing")}
         >
-          Empezar
+          {pending ? "Actualizando…" : "Empezar"}
         </Button>
       ) : null}
       {card.fulfillment === "confirmed" || card.fulfillment === "preparing" ? (
         <Button
           type="button"
           size="md"
-          variant="secondary"
+          variant={card.fulfillment === "preparing" ? "primary" : "secondary"}
+          disabled={pending}
           onClick={() => void onAdvance(card.id, "ready")}
         >
-          Listo
+          {pending ? "Actualizando…" : "Listo"}
         </Button>
       ) : null}
       {card.fulfillment === "ready" || card.fulfillment === "delivered" ? (
@@ -170,10 +211,14 @@ function KitchenTicket({
         <Button
           type="button"
           size="md"
+          disabled={pending}
           onClick={() => void onAdvance(card.id, "delivered")}
         >
-          Entregado
+          {pending ? "Actualizando…" : "Entregar"}
         </Button>
+      ) : null}
+      {card.fulfillment === "delivered" ? (
+        <p className="text-sm font-semibold text-status-success">Entregado</p>
       ) : null}
     </article>
   );
