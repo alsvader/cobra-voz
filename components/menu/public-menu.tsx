@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Notice } from "@/components/ui/notice";
@@ -11,6 +12,7 @@ import { formatMxn } from "@/modules/charges/amount";
 import { newIdempotencyKey } from "@/modules/charges/client";
 import { normalizeMxPhone } from "@/modules/charges/phone";
 import type { PublicBranch, PublicOffer } from "@/modules/menu/service";
+import { cn } from "@/lib/utils";
 import { orderPath, publicMenuPath } from "@/lib/routes";
 
 export function PublicMenu({
@@ -36,6 +38,7 @@ export function PublicMenu({
   const router = useRouter();
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [category, setCategory] = useState<string | null>(null);
+  const [reviewing, setReviewing] = useState(false);
   const [pendingBranchId, setPendingBranchId] = useState<string | null>(null);
   const [whatsapp, setWhatsapp] = useState("");
   const [phoneError, setPhoneError] = useState<string | null>(null);
@@ -76,6 +79,11 @@ export function PublicMenu({
     pilotFixedCent && totalCents > 0
       ? requestedProviderCents(totalCents, { pilotFixedCent: true })
       : null;
+
+  useEffect(() => {
+    if (!reviewing) return;
+    document.getElementById("pedido")?.scrollIntoView?.({ block: "start" });
+  }, [reviewing]);
 
   function setQuantity(productId: string, quantity: number) {
     setIdempotencyKey(null);
@@ -155,7 +163,13 @@ export function PublicMenu({
 
   return (
     <div className="flex flex-col gap-5 py-4 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-      <div className="flex flex-col gap-5">
+      <div
+        className={cn(
+          "flex flex-col gap-5",
+          reviewing && "hidden lg:flex",
+          units > 0 && "pb-16 lg:pb-0",
+        )}
+      >
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-bold text-foreground">{merchantName}</h1>
         <p className="text-base text-ink-500">{`${title} · ${branch.name}`}</p>
@@ -243,16 +257,18 @@ export function PublicMenu({
                 key={offer.productId}
                 className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-3"
               >
-                <span className="min-w-0">
-                  {offer.hasPhoto && !preview ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      alt=""
-                      src={`/api/m/${publicCode}/foto/${offer.productId}`}
-                      className="mb-2 size-16 rounded-md object-cover"
-                    />
-                  ) : null}
+                <OfferThumb
+                  offer={offer}
+                  publicCode={publicCode}
+                  preview={preview}
+                />
+                <span className="min-w-0 flex-1">
                   <span className="block font-semibold">{offer.name}</span>
+                  {offer.description ? (
+                    <span className="block text-sm text-muted-foreground">
+                      {offer.description}
+                    </span>
+                  ) : null}
                   <span className="text-sm text-muted-foreground">
                     {formatMxn(offer.priceCents)}
                     {stock ? ` · ${stock}` : ""}
@@ -290,20 +306,72 @@ export function PublicMenu({
       )}
       </div>
 
-      <aside className="flex flex-col gap-4 lg:sticky lg:top-4">
+      <aside
+        className={cn(
+          "flex-col gap-4 lg:sticky lg:top-4",
+          reviewing ? "flex" : "hidden lg:flex",
+        )}
+      >
+      <button
+        type="button"
+        onClick={() => setReviewing(false)}
+        className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold lg:hidden"
+      >
+        <ArrowLeft aria-hidden="true" className="size-4" />
+        Volver al menú
+      </button>
       <section id="pedido" className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Tu pedido</h2>
+        <p className="text-sm text-ink-500 lg:hidden">
+          {`${merchantName} · ${branch.name}`}
+        </p>
         {lines.length === 0 ? (
           <p className="text-sm text-muted-foreground">Todavía no agregas nada.</p>
         ) : (
-          <ul className="flex flex-col gap-2">
+          <ul className="flex flex-col gap-3">
             {lines.map((line) => (
-              <li key={line.productId} className="flex flex-col gap-1">
-                <span className="font-semibold">
-                  {line.quantity} × {line.name}
+              <li key={line.productId} className="flex items-center gap-3">
+                <OfferThumb
+                  offer={line}
+                  publicCode={publicCode}
+                  preview={preview}
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{line.name}</span>
+                  <span className="block text-sm text-ink-500 tabular-nums">
+                    {`Precio unitario ${formatMxn(line.priceCents)}`}
+                  </span>
+                  <span className="mt-2 flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      aria-label={`Quitar ${line.name} del pedido`}
+                      onClick={() =>
+                        setQuantity(line.productId, line.quantity - 1)
+                      }
+                    >
+                      −
+                    </Button>
+                    <span className="w-6 text-center tabular-nums">
+                      {line.quantity}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      aria-label={`Agregar ${line.name} al pedido`}
+                      disabled={line.soldOut || line.quantity >= 99}
+                      onClick={() =>
+                        setQuantity(line.productId, line.quantity + 1)
+                      }
+                    >
+                      +
+                    </Button>
+                  </span>
                 </span>
-                <span className="text-sm text-ink-500 tabular-nums">
-                  {`Precio unitario ${formatMxn(line.priceCents)} · Subtotal ${formatMxn(line.priceCents * line.quantity)}`}
+                <span className="shrink-0 text-sm font-semibold tabular-nums">
+                  {`Subtotal ${formatMxn(line.priceCents * line.quantity)}`}
                 </span>
               </li>
             ))}
@@ -365,16 +433,18 @@ export function PublicMenu({
       ) : null}
 
       <p className="pt-4 text-center text-sm text-ink-500">Powered by CobraVoz</p>
-      {units > 0 ? (
-        <a
-          href="#pedido"
-          className="fixed inset-x-0 bottom-0 z-20 mx-auto flex min-h-12 max-w-shell items-center justify-between bg-financial px-4 text-sm font-semibold text-on-financial lg:hidden"
+      </aside>
+      {units > 0 && !reviewing ? (
+        <button
+          type="button"
+          aria-label={`Ver pedido, ${units} unidades, ${formatMxn(totalCents)}`}
+          onClick={() => setReviewing(true)}
+          className="fixed inset-x-0 bottom-0 z-20 mx-auto flex min-h-12 max-w-shell items-center justify-between bg-financial px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 text-sm font-semibold text-on-financial lg:hidden"
         >
           <span>Ver pedido</span>
           <span className="tabular-nums">{`${units} unidades · ${formatMxn(totalCents)}`}</span>
-        </a>
+        </button>
       ) : null}
-      </aside>
 
       <ConfirmDialog
         open={pendingBranchId != null}
@@ -388,6 +458,37 @@ export function PublicMenu({
         onCancel={() => setPendingBranchId(null)}
       />
     </div>
+  );
+}
+
+function OfferThumb({
+  offer,
+  publicCode,
+  preview,
+}: {
+  offer: PublicOffer;
+  publicCode: string;
+  preview: boolean;
+}) {
+  if (!offer.hasPhoto) {
+    return (
+      <span
+        aria-hidden="true"
+        className="size-16 shrink-0 rounded-md bg-surface-subtle"
+      />
+    );
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      alt=""
+      src={
+        preview
+          ? `/api/productos/${offer.productId}/foto`
+          : `/api/m/${publicCode}/foto/${offer.productId}`
+      }
+      className="size-16 shrink-0 rounded-md object-cover"
+    />
   );
 }
 

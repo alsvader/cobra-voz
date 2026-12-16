@@ -125,6 +125,36 @@ describe("menú público", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("abre la revisión del pedido y permite volver al menú", async () => {
+    const user = userEvent.setup();
+    render(
+      <PublicMenu
+        publicCode={"a".repeat(32)}
+        merchantName="Taquería"
+        title="Menú"
+        branches={[centro]}
+        branch={centro}
+        offers={offers}
+      />,
+    );
+    expect(
+      screen.queryByRole("button", { name: /Ver pedido/ }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
+    await user.click(screen.getByRole("button", { name: /Ver pedido/ }));
+    expect(
+      screen.queryByRole("button", { name: /Ver pedido/ }),
+    ).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Quitar Taco del pedido" }),
+    );
+    expect(screen.getByText("Todavía no agregas nada.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Volver al menú" }));
+    expect(
+      screen.queryByRole("button", { name: /Ver pedido/ }),
+    ).not.toBeInTheDocument();
+  });
+
   it("con el carrito vacío cambia de sucursal sin preguntar", async () => {
     const user = userEvent.setup();
     render(
