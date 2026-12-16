@@ -28,7 +28,7 @@ export function ContextSwitches({
       className={cn(
         "flex min-w-0 flex-1 flex-wrap items-center gap-2 max-[359px]:flex-col max-[359px]:items-stretch",
         compact &&
-          "gap-4 border-t border-border pt-2 max-[359px]:flex-row max-[359px]:items-center md:gap-2 md:border-0 md:pt-0",
+          "gap-4 border-t border-border pt-2 max-[359px]:flex-row max-[359px]:items-center md:flex-[0_1_auto] md:flex-nowrap md:justify-end md:border-0 md:pt-0",
         className,
       )}
     >
@@ -37,17 +37,14 @@ export function ContextSwitches({
         className={cn(
           field,
           compact
-            ? "border-0 bg-transparent px-0 text-lg font-bold md:border md:border-border-interactive md:bg-surface md:px-3 md:text-base"
+            ? "border-0 bg-transparent px-0 text-lg font-bold md:flex-[0_1_auto] md:rounded-none md:text-base md:hover:text-primary md:focus-visible:outline-2 md:focus-visible:outline-offset-2 md:focus-visible:outline-focus"
             : "font-bold",
         )}
       >
         <span className="min-w-0 break-words">{merchantName}</span>
         <ChevronDown
           aria-hidden="true"
-          className={cn(
-            "size-4 shrink-0 text-ink-500",
-            compact && "hidden md:block",
-          )}
+          className={cn("size-4 shrink-0 text-ink-500", compact && "hidden")}
         />
         <span className="sr-only">, cambiar de negocio</span>
       </Link>
@@ -56,7 +53,7 @@ export function ContextSwitches({
         className={cn(
           field,
           compact
-            ? "w-auto max-w-[52%] flex-none justify-end gap-2 rounded-none border-0 bg-transparent px-0 text-base font-normal md:max-w-none md:flex-1 md:justify-between md:rounded-md md:border md:border-border-interactive md:bg-surface md:px-3 md:font-medium"
+            ? "w-auto max-w-[52%] flex-none justify-end gap-2 rounded-none border-0 bg-transparent px-0 text-base font-normal md:max-w-none md:flex-[0_1_auto] md:justify-between md:border-l md:border-border md:pl-4 md:font-medium md:hover:text-primary md:focus-visible:outline-2 md:focus-visible:outline-offset-2 md:focus-visible:outline-focus"
             : "font-medium",
         )}
       >

@@ -163,3 +163,22 @@
     }
   }
 }
+
+@layer components {
+  @media (min-width: 64rem) and (max-width: 79.999rem) {
+    .g01-tablet-rail [aria-current="page"] {
+      position: relative;
+    }
+
+    .g01-tablet-rail [aria-current="page"]::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: -4px;
+      width: 4px;
+      border-radius: 4px;
+      background: var(--color-primary);
+    }
+  }
+}

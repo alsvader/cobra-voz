@@ -127,7 +127,7 @@ export function MovementHistory({
       <ul
         className={
           variant === "recent"
-            ? "flex flex-col divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface md:rounded-none md:border-0"
+            ? "flex flex-col divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface md:rounded-none md:border-0 lg:gap-3 lg:divide-y-0 lg:overflow-visible xl:gap-0 xl:divide-y"
             : "divide-y divide-border"
         }
       >

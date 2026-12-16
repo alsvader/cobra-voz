@@ -13,7 +13,7 @@ const shortcuts = [
 export function OperationShortcuts() {
   return (
     <section aria-label="Operación" className="flex flex-col gap-3">
-      <h2 className="text-xl font-bold text-foreground xl:text-2xl">
+      <h2 className="text-xl font-bold text-foreground lg:text-2xl">
         Operación
       </h2>
       <ul className="grid grid-cols-2 gap-2 md:gap-3">
@@ -21,7 +21,7 @@ export function OperationShortcuts() {
           <li key={item.href}>
             <Link
               href={item.href}
-              className="flex h-full min-h-14 items-center gap-3 rounded-md border border-border bg-surface px-3 py-3 text-base font-bold text-foreground min-[360px]:text-lg md:min-h-20 md:flex-col md:justify-center md:gap-1 md:text-base lg:flex-row lg:justify-start lg:gap-3 xl:text-lg"
+              className="flex h-full min-h-14 items-center gap-3 rounded-md border border-border bg-surface px-3 py-3 text-base font-bold text-foreground min-[360px]:text-lg md:min-h-20 md:flex-col md:justify-center md:gap-1 md:text-base lg:min-h-24 lg:flex-row lg:justify-start lg:gap-3 lg:text-lg"
             >
               <item.icon
                 aria-hidden="true"

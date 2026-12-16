@@ -261,11 +261,20 @@ export function AppBar({
 }
 
 /** Rail de tablet. Mismos cinco destinos, en columna. */
-export function AppRail({ current }: { current: NavCurrent }) {
+export function AppRail({
+  current,
+  className,
+}: {
+  current: NavCurrent;
+  className?: string;
+}) {
   return (
     <nav
       aria-label="Principal"
-      className="hidden w-[5.25rem] shrink-0 flex-col gap-1 rounded-lg border border-border bg-surface px-1 py-3 print:hidden md:ml-3 md:my-2 md:flex xl:hidden"
+      className={cn(
+        "hidden w-[5.25rem] shrink-0 flex-col gap-1 rounded-lg border border-border bg-surface px-1 py-3 print:hidden md:ml-3 md:my-2 md:flex xl:hidden",
+        className,
+      )}
     >
       <TabLink
         id="inicio"

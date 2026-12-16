@@ -203,3 +203,32 @@ largas y un importe extenso simulados solo en el DOM. En tablet estrecha una
 etiqueta larga puede aumentar la altura de su fila para conservar la lectura.
 Las capturas temporales de esta comprobación se eliminaron; no se añaden
 imágenes al repositorio. G01 sigue sin revisión visual independiente.
+
+## Revisión tablet G01 (observación del PO)
+
+Se contrastó `/inicio` a 1024×768 con `INICIO_TABLET.png` y se comprobó
+768×1024 como adaptación portrait. La lámina ilustra tres operaciones
+ficticias; el demo muestra sus movimientos reales, el ámbito financiero
+y el acceso al historial completo cuando corresponde.
+
+| Sección | Diferencia detectada | Ajuste y criterio |
+| --- | --- | --- |
+| Cabecera | Negocio y sucursal tenían cajas; el negocio mostraba chevron. El logo aparecía sobre el rail. | Ambos siguen siendo enlaces independientes sin marco en tablet, separados por una línea antes de la sucursal. Foco visible y blancos táctiles de al menos 44 px. A 1024 el logo oficial se alinea con el panel izquierdo. |
+| Rail y paneles | Rail estrecho sin indicador lateral y dos columnas iguales, con menos espacio superior. | A 1024 el rail mide 96 px, recupera el indicador activo y se alinea con el inicio de paneles; los paneles pasan a proporción 5:6. A 768 se conserva la cuadrícula compacta. |
+| Cobros | CTA y manual más compactos que la referencia. | Título de 24 px, voz de 64 px de alto y manual de 56 px a 1024, con mayor separación; no cambia la captura ni el flujo de revisión. |
+| Resumen | Importe y card pequeños para landscape. | Importe de 40 px, tarjeta de al menos 240 px y acción de Ventas a todo el ancho. Se conserva el ámbito explícito bajo la tarjeta y el agregado conciliado real. |
+| Operación | Atajos bajos y títulos pequeños. | A 1024, atajos de al menos 96 px, texto de 18 px y título de 24 px. En portrait los iconos pueden quedar sobre la etiqueta para que quepan. |
+| Movimientos | Filas con solo divisores, sin tarjetas separadas. | A 1024 cada fila tiene borde y separación dentro del panel; a 768 se mantienen divisores por falta de ancho, y desde escritorio vuelve la lista compacta. Estados y tipos de importe conservan sus etiquetas reales. |
+
+Verificación en build de producción: 320/390 siguen con una sola lista móvil
+y navegación inferior; 768/1024 con rail; 1440 conserva sidebar y campos
+enmarcados. No se detectó scroll horizontal ni invasión de controles con
+nombres largos de negocio/sucursal simulados en el DOM. No se versionaron
+PNG de esta iteración; las capturas temporales se retiraron tras la
+comparación. La revisión visual independiente de G01 sigue pendiente.
+
+Los dos selectores conservan destinos independientes reales y foco de 2 px.
+El preview `localhost:3101` sirve esta build de producción para que los
+bordes de filas de 1024 px coincidan con la verificación: el dev server no
+generaba esas nuevas clases responsive en su CSS. El preview no tiene
+recarga en caliente; después de otra edición requiere rebuild.
