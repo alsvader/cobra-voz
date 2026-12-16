@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 import { eq, inArray } from "drizzle-orm";
 import { createDb } from "../../adapters/db/create-db";
 import {
+  branches,
   charges,
   codiNotifications,
   codiQrs,
@@ -205,6 +206,10 @@ export async function deleteTenant(tenant: Tenant): Promise<void> {
     await db
       .delete(merchantPreferences)
       .where(eq(merchantPreferences.merchantId, tenant.merchantId));
+    await db
+      .delete(merchantUsers)
+      .where(eq(merchantUsers.merchantId, tenant.merchantId));
+    await db.delete(branches).where(eq(branches.merchantId, tenant.merchantId));
     await db.delete(merchants).where(eq(merchants.id, tenant.merchantId));
   } finally {
     await close();

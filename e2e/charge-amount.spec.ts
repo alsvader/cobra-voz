@@ -69,7 +69,9 @@ test.describe("P02 Confirmación del importe", () => {
   }) => {
     await page.getByLabel(AMOUNT_FIELD).fill("1500.5");
 
-    await expect(page.getByText("$1,500.50", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("$1,500.50", { exact: true }).first(),
+    ).toBeVisible();
     await expect(page.getByText(/Importe confirmado/)).toHaveCount(0);
     await expect(
       page.getByRole("button", { name: "Confirmar cobro" }),
@@ -108,7 +110,7 @@ test.describe("P02 Confirmación del importe", () => {
   }) => {
     await page.goto("/cobro/confirmar?centavos=15050");
 
-    await expect(page.getByText("$150.50", { exact: true })).toBeVisible();
+    await expect(page.getByText("$150.50", { exact: true }).first()).toBeVisible();
     await expect(page.getByLabel(AMOUNT_FIELD)).toHaveCount(0);
     await expect(page.getByText(/Importe confirmado/)).toHaveCount(0);
 
@@ -116,13 +118,17 @@ test.describe("P02 Confirmación del importe", () => {
     const field = page.getByLabel(AMOUNT_FIELD);
     await expect(field).toHaveValue("150.50");
     await field.fill("200");
-    await expect(page.getByText("$200.00", { exact: true })).toBeVisible();
+    await expect(page.getByText("$200.00", { exact: true }).first()).toBeVisible();
     await page.getByRole("button", { name: "Confirmar cobro" }).click();
     // Con el importe corregido y confirmado, P03 muestra ESE importe.
     await expect(page).toHaveURL(/\/cobro\/[0-9a-f-]{36}$/);
     await expect(page.getByText("Esperando confirmación")).toBeVisible();
     await expect(
-      page.getByRole("main").locator("visible=true").getByText("$200.00"),
+      page
+        .getByRole("main")
+        .locator("visible=true")
+        .getByText("$200.00")
+        .first(),
     ).toBeVisible();
   });
 
@@ -161,7 +167,7 @@ test.describe("Protección de P02", () => {
     await page.getByRole("button", { name: "Iniciar sesión" }).click();
 
     await expect(page).toHaveURL(/\/cobro\/confirmar\?centavos=15050$/);
-    await expect(page.getByText("$150.50", { exact: true })).toBeVisible();
+    await expect(page.getByText("$150.50", { exact: true }).first()).toBeVisible();
   });
 
   test("las respuestas privadas no se almacenan en caché", async ({
