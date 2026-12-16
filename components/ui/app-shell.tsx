@@ -32,7 +32,7 @@ export function AppShell({
     return (
       <div
         className={cn(
-          "fixed inset-0 flex w-full overflow-hidden bg-canvas",
+          "fixed inset-0 flex w-full overflow-hidden bg-canvas print:static print:h-auto print:overflow-visible",
           className,
         )}
         {...props}
@@ -40,7 +40,7 @@ export function AppShell({
         {sideNav}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           {header}
-          <main className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4 min-[360px]:px-5 md:px-6 md:py-6">
+          <main className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4 print:overflow-visible min-[360px]:px-5 md:px-6 md:py-6">
             {children}
           </main>
           {bottomNav}

@@ -26,7 +26,8 @@ export type NavCurrent =
   | "ventas"
   | "comandas"
   | "caja"
-  | "productos";
+  | "productos"
+  | "mostrador";
 
 type Icon = ComponentType<{ className?: string }>;
 
@@ -168,7 +169,7 @@ export function AppBar({
     <nav
       aria-label="Principal"
       className={cn(
-        "sticky bottom-0 z-10 flex border-t border-border bg-canvas pb-[env(safe-area-inset-bottom)]",
+        "sticky bottom-0 z-10 flex border-t border-border bg-canvas pb-[env(safe-area-inset-bottom)] print:hidden",
         collapse && "md:hidden",
       )}
     >
@@ -219,7 +220,7 @@ export function AppRail({ current }: { current: NavCurrent }) {
   return (
     <nav
       aria-label="Principal"
-      className="hidden w-[4.75rem] shrink-0 flex-col gap-1 border-r border-border bg-canvas px-1 py-3 md:flex lg:hidden"
+      className="hidden w-[4.75rem] shrink-0 flex-col gap-1 border-r border-border bg-canvas px-1 py-3 print:hidden md:flex lg:hidden"
     >
       <TabLink
         id="inicio"
@@ -290,7 +291,7 @@ export function AppSidebar({ current }: { current: NavCurrent }) {
   return (
     <nav
       aria-label="Principal"
-      className="hidden w-60 shrink-0 flex-col border-r border-border bg-canvas px-3 py-4 lg:flex"
+      className="hidden w-60 shrink-0 flex-col border-r border-border bg-canvas px-3 py-4 print:hidden lg:flex"
     >
       <Link href={ROUTES.app} className="mb-3 rounded-md px-3 py-2">
         <Logo />
@@ -301,7 +302,11 @@ export function AppSidebar({ current }: { current: NavCurrent }) {
       />
       <SideGroup title="Cobros">
         {chargeChoices.map((item) => (
-          <SideLink key={item.id} item={item} active={false} />
+          <SideLink
+            key={item.id}
+            item={item}
+            active={current === "mostrador" && item.id === "mostrador"}
+          />
         ))}
       </SideGroup>
       <SideGroup title="Operación">

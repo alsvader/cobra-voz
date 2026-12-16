@@ -3,10 +3,10 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { Package } from "lucide-react";
 import { getDb } from "@/adapters/db/client";
+import { AppBar, AppRail, AppSidebar } from "@/components/shell/app-nav";
 import { AppShell } from "@/components/ui/app-shell";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { listProducts } from "@/modules/catalog/service";
 import { requireMerchantContext } from "@/modules/identity/guards";
@@ -32,15 +32,39 @@ async function ListContent() {
 
   return (
     <AppShell
-      header={
-        <PageHeader
-          title="Productos"
-          backHref={ROUTES.settings}
-          backLabel="Volver a configuración"
-        />
+      frame="workspace"
+      sideNav={
+        <>
+          <AppSidebar current="productos" />
+          <AppRail current="productos" />
+        </>
       }
+      bottomNav={<AppBar current="productos" collapse />}
     >
-      <div className="flex flex-col gap-4 py-4">
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl font-bold text-foreground">Productos</h1>
+          <Link
+            href={ROUTES.newProduct}
+            className={buttonVariants({ variant: "primary", size: "md" })}
+          >
+            Agregar producto
+          </Link>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href={ROUTES.categories}
+            className={buttonVariants({ variant: "outline", size: "md" })}
+          >
+            Categorías
+          </Link>
+          <Link
+            href={ROUTES.menuDesk}
+            className={buttonVariants({ variant: "outline", size: "md" })}
+          >
+            Menú público
+          </Link>
+        </div>
         {products.length === 0 ? (
           <EmptyState
             icon={Package}
@@ -68,32 +92,19 @@ async function ListContent() {
                         : `${product.offerCount} sucursales`}
                     </span>
                   </span>
-                  <span className="shrink-0 font-semibold tabular-nums">
-                    {formatMxn(product.basePriceCents)}
+                  <span className="shrink-0 text-right">
+                    <span className="block text-xs font-medium text-ink-500">
+                      Precio base
+                    </span>
+                    <span className="font-semibold tabular-nums">
+                      {formatMxn(product.basePriceCents)}
+                    </span>
                   </span>
                 </Link>
               </li>
             ))}
           </ul>
         )}
-        <Link
-          href={ROUTES.categories}
-          className={buttonVariants({ variant: "secondary", size: "lg" })}
-        >
-          Categorías
-        </Link>
-        <Link
-          href={ROUTES.menuDesk}
-          className={buttonVariants({ variant: "secondary", size: "lg" })}
-        >
-          Menú público
-        </Link>
-        <Link
-          href={ROUTES.newProduct}
-          className={buttonVariants({ variant: "primary", size: "lg" })}
-        >
-          Agregar producto
-        </Link>
       </div>
     </AppShell>
   );

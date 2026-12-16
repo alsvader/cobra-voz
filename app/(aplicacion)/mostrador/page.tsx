@@ -2,13 +2,12 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getDb } from "@/adapters/db/client";
 import { PeyNotConfiguredError, getPeyAdapter } from "@/adapters/pey";
-import { BranchNameControl } from "@/components/merchant/branch-name-control";
-import { MerchantNameControl } from "@/components/merchant/merchant-name-control";
+import { ContextSwitches } from "@/components/home/context-switches";
 import { CounterScreen } from "@/components/counter/counter-screen";
 import { RefreshOnShow } from "@/components/sales/refresh-on-show";
+import { AppBar, AppRail, AppSidebar } from "@/components/shell/app-nav";
 import { AppShell } from "@/components/ui/app-shell";
 import { Notice } from "@/components/ui/notice";
-import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ROUTES } from "@/lib/routes";
 import { isLocalCounterTestAllowed } from "@/modules/counter/local-test";
@@ -16,12 +15,8 @@ import {
   ensureCounterQr,
   listCounterPayments,
 } from "@/modules/counter/service";
-import {
-  findActiveBranchForUser,
-  listBranchesForMerchant,
-} from "@/modules/branches/service";
+import { findActiveBranchForUser } from "@/modules/branches/service";
 import { requireMerchantContext } from "@/modules/identity/guards";
-import { listMerchantsForUser } from "@/modules/identity/merchant-access";
 import { getMerchantProfile } from "@/modules/merchant/service";
 
 export const metadata: Metadata = {
@@ -42,12 +37,6 @@ async function MostradorContent() {
   const db = getDb();
   const profile = await getMerchantProfile(db, merchantId);
   const activeBranch = await findActiveBranchForUser(db, userId, merchantId);
-  const [memberships, branchList] = await Promise.all([
-    listMerchantsForUser(db, userId, { includeDisabled: true }),
-    listBranchesForMerchant(db, merchantId, activeBranch.id, {
-      includeDisabled: true,
-    }),
-  ]);
 
   let qr;
   try {
@@ -68,31 +57,31 @@ async function MostradorContent() {
       ? await listCounterPayments(db, merchantId, undefined, activeBranch.id)
       : [];
 
+  const context = {
+    merchantName: profile?.name ?? "Tu comercio",
+    branchName: activeBranch.name,
+    desde: ROUTES.counter,
+  };
+
   return (
     <AppShell
-      header={
-        <div className="print:hidden">
-          <PageHeader
-            title="QR del mostrador"
-            backHref={ROUTES.app}
-            backLabel="Volver a Inicio"
-          />
-        </div>
+      frame="workspace"
+      sideNav={
+        <>
+          <AppSidebar current="mostrador" />
+          <AppRail current="mostrador" />
+        </>
       }
+      bottomNav={<AppBar current="mostrador" collapse />}
     >
       <RefreshOnShow />
-      <div className="pt-4">
-        <MerchantNameControl
-          name={profile?.name ?? "Tu comercio"}
-          merchantCount={memberships.length}
-          desde={ROUTES.counter}
-        />
-        <BranchNameControl
-          name={activeBranch.name}
-          branchCount={branchList.length}
-          desde={ROUTES.counter}
-        />
-      </div>
+      <header className="mb-6 flex flex-col gap-4 print:hidden">
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="text-2xl font-bold text-foreground">Mostrador</h1>
+          <ContextSwitches {...context} className="hidden max-w-xl lg:flex" />
+        </div>
+        <ContextSwitches {...context} className="lg:hidden" />
+      </header>
       {qr?.status === "ready" ? (
         <CounterScreen
           key={activeBranch.id}
@@ -138,15 +127,7 @@ function noticeCopy(status: string | undefined): string {
 
 function MostradorSkeleton() {
   return (
-    <AppShell
-      header={
-        <PageHeader
-          title="QR del mostrador"
-          backHref={ROUTES.app}
-          backLabel="Volver a Inicio"
-        />
-      }
-    >
+    <AppShell frame="workspace">
       <div className="flex flex-col items-center gap-4 py-6" aria-hidden="true">
         <Skeleton className="h-7 w-40" />
         <Skeleton className="size-62 rounded-lg" />

@@ -113,7 +113,7 @@ describe("CounterScreen", () => {
     expect(screen.getByRole("link", { name: /\$10\.00/ })).toHaveTextContent(
       "QR de mostrador",
     );
-    expect(screen.getAllByText("$10.00")).toHaveLength(2);
+    expect(screen.getAllByText("$10.00")).toHaveLength(3);
     expect(announceVerifiedPayment).toHaveBeenCalledWith(sale, {
       queueSpeech: true,
     });

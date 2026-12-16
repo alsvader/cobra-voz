@@ -15,6 +15,7 @@ import { CoDiQrCard } from "@/components/charge/codi-qr-card";
 import { AllSalesLink } from "@/components/sales/all-sales-link";
 import { TransactionRow } from "@/components/sales/transaction-row";
 import { Button } from "@/components/ui/button";
+import { Printer, Volume2 } from "lucide-react";
 import { formatMxn } from "@/modules/charges/amount";
 import {
   COUNTER_RECENT_LIMIT,
@@ -166,84 +167,124 @@ export function CounterScreen({
     );
   }
 
+  const latest = visiblePayments[0] ?? null;
+
   return (
-    <div className="flex flex-col items-center gap-6 py-4">
+    <>
       <CounterPaymentToaster />
-      <p className="text-center text-xl font-bold text-foreground">
-        {merchantName}
-      </p>
-      <div className="print:[&_svg]:!w-72">
-        <CoDiQrCard
-          payload={payload}
-          simulated={simulated}
-          label="Código QR del mostrador. El cliente escribe el importe en su aplicación bancaria."
-        />
-      </div>
-      <CounterPaySteps />
-      <Button
-        type="button"
-        variant="outline"
-        className="print:hidden"
-        disabled={soundActive}
-        onClick={activateAudio}
-      >
-        {soundActive ? "Sonido activado" : "Activar sonido"}
-      </Button>
-      <Button
-        type="button"
-        variant="outline"
-        size="lg"
-        className="print:hidden"
-        onClick={() => window.print()}
-      >
-        Imprimir
-      </Button>
-      <section
-        aria-label="Pagos de este código"
-        className="flex w-full flex-col gap-2 print:hidden"
-      >
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-base font-semibold text-foreground">
-            Pagos de este código
-          </h2>
-          {visiblePayments.length > 0 ? <AllSalesLink /> : null}
+      <div className="grid gap-6 md:grid-cols-2 md:items-start">
+      <section className="flex flex-col items-center gap-4 rounded-lg border border-border bg-surface p-4">
+        <h2 className="self-start text-lg font-semibold text-foreground">
+          Cobra en mostrador
+        </h2>
+        <p className="self-start text-base text-ink-500">{merchantName}</p>
+        <div className="print:[&_svg]:!w-72">
+          <CoDiQrCard
+            payload={payload}
+            simulated={simulated}
+            label="Código QR del mostrador. El cliente escribe el importe en su aplicación bancaria."
+          />
         </div>
-        {allowTestPayment ? (
-          <div className="flex flex-col items-start gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              size="md"
-              disabled={testing}
-              onClick={() => void onTestPayment()}
-            >
-              {testing
-                ? "Registrando el pago de prueba…"
-                : `Simular un pago de ${formatMxn(COUNTER_TEST_PAYMENT_CENTS)}`}
-            </Button>
-            {testError ? (
-              <p role="alert" className="text-sm text-status-error">
-                {testError}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-        {visiblePayments.length === 0 ? (
-          <p className="text-base text-muted-foreground">
-            Cuando un cliente pague, el importe aparecerá aquí.
-          </p>
-        ) : (
-          <ul className="divide-y divide-border">
-            {visiblePayments.map((payment) => (
-              <TransactionRow
-                key={payment.id}
-                movement={counterMovement(payment)}
-                from="mostrador"
-              />
-            ))}
-          </ul>
-        )}
+        <CounterPaySteps />
+        <Button
+          type="button"
+          variant="outline"
+          size="md"
+          className="print:hidden"
+          onClick={() => window.print()}
+        >
+          <Printer aria-hidden="true" />
+          Imprimir QR
+        </Button>
       </section>
+
+      <div className="flex flex-col gap-4 print:hidden">
+        <LatestPayment payment={latest} />
+        <Button
+          type="button"
+          variant={soundActive ? "outline" : "primary"}
+          className={
+            soundActive
+              ? "disabled:bg-[#E2E8E5] disabled:text-ink-500 disabled:opacity-100"
+              : undefined
+          }
+          disabled={soundActive}
+          onClick={activateAudio}
+        >
+          <Volume2 aria-hidden="true" />
+          {soundActive ? "Sonido activado" : "Activar sonido"}
+        </Button>
+        <section aria-label="Pagos recientes" className="flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold text-foreground">
+              Pagos recientes
+            </h2>
+            {visiblePayments.length > 0 ? <AllSalesLink /> : null}
+          </div>
+          {allowTestPayment ? (
+            <div className="flex flex-col items-start gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                disabled={testing}
+                onClick={() => void onTestPayment()}
+              >
+                {testing
+                  ? "Registrando el pago de prueba…"
+                  : `Simular un pago de ${formatMxn(COUNTER_TEST_PAYMENT_CENTS)}`}
+              </Button>
+              {testError ? (
+                <p role="alert" className="text-sm text-status-error">
+                  {testError}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+          {visiblePayments.length === 0 ? (
+            <p className="text-base text-muted-foreground">Aún no hay pagos</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {visiblePayments.map((payment) => (
+                <TransactionRow
+                  key={payment.id}
+                  movement={counterMovement(payment)}
+                  from="mostrador"
+                  layout="card"
+                />
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
     </div>
+    </>
+  );
+}
+
+function LatestPayment({ payment }: { payment: CounterPaymentDto | null }) {
+  return (
+    <section
+      aria-label="Último pago recibido"
+      className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4 md:border-transparent md:bg-financial md:text-on-financial"
+    >
+      <h2 className="text-sm font-semibold">Último pago recibido</h2>
+      {payment ? (
+        <>
+          <p className="flex flex-wrap items-baseline gap-2">
+            <span className="text-amount font-bold tabular-nums">
+              {formatMxn(payment.amountCents)}
+            </span>
+            <span className="text-sm font-semibold">MXN</span>
+          </p>
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm font-semibold">Pago confirmado</p>
+            <p className="text-sm">{payment.occurredLabel}</p>
+          </div>
+        </>
+      ) : (
+        <p className="text-base">Aún no hay pagos</p>
+      )}
+    </section>
   );
 }
