@@ -8,10 +8,10 @@ import { AppShell } from "@/components/ui/app-shell";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ProductCatalog } from "@/components/catalog/product-catalog";
 import { listProducts } from "@/modules/catalog/service";
 import { requireMerchantContext } from "@/modules/identity/guards";
-import { formatMxn } from "@/modules/charges/amount";
-import { productPath, ROUTES } from "@/lib/routes";
+import { ROUTES } from "@/lib/routes";
 
 export const metadata: Metadata = {
   title: "Productos",
@@ -72,38 +72,7 @@ async function ListContent() {
             description="Regístralo una vez y elige en qué sucursales se vende."
           />
         ) : (
-          <ul className="flex flex-col gap-3">
-            {products.map((product) => (
-              <li key={product.id}>
-                <Link
-                  href={productPath(product.id)}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-3"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate text-base font-semibold text-foreground">
-                      {product.name}
-                    </span>
-                    <span className="block text-sm text-muted-foreground">
-                      {product.category}
-                      {product.kind === "bundle" ? " · Paquete" : ""}
-                      {" · "}
-                      {product.offerCount === 1
-                        ? "1 sucursal"
-                        : `${product.offerCount} sucursales`}
-                    </span>
-                  </span>
-                  <span className="shrink-0 text-right">
-                    <span className="block text-xs font-medium text-ink-500">
-                      Precio base
-                    </span>
-                    <span className="font-semibold tabular-nums">
-                      {formatMxn(product.basePriceCents)}
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <ProductCatalog products={products} />
         )}
       </div>
     </AppShell>

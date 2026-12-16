@@ -35,6 +35,7 @@ export function PublicMenu({
 }) {
   const router = useRouter();
   const [quantities, setQuantities] = useState<Record<string, number>>({});
+  const [category, setCategory] = useState<string | null>(null);
   const [pendingBranchId, setPendingBranchId] = useState<string | null>(null);
   const [whatsapp, setWhatsapp] = useState("");
   const [phoneError, setPhoneError] = useState<string | null>(null);
@@ -65,6 +66,11 @@ export function PublicMenu({
     0,
   );
   const units = lines.reduce((sum, line) => sum + line.quantity, 0);
+  const categories = [...new Set(offers.map((offer) => offer.category))].sort();
+  const visibleOffers =
+    category == null
+      ? offers
+      : offers.filter((offer) => offer.category === category);
   const others = branches.filter((item) => item.id !== branch.id);
   const trialCents =
     pilotFixedCent && totalCents > 0
@@ -148,7 +154,8 @@ export function PublicMenu({
   }
 
   return (
-    <div className="flex flex-col gap-5 py-4">
+    <div className="flex flex-col gap-5 py-4 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+      <div className="flex flex-col gap-5">
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-bold text-foreground">{merchantName}</h1>
         <p className="text-base text-ink-500">{`${title} · ${branch.name}`}</p>
@@ -196,13 +203,35 @@ export function PublicMenu({
         </div>
       ) : null}
 
+      {categories.length > 1 ? (
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Categoría">
+          <FilterChip
+            label="Todos"
+            selected={category == null}
+            onClick={() => setCategory(null)}
+          />
+          {categories.map((name) => (
+            <FilterChip
+              key={name}
+              label={name}
+              selected={category === name}
+              onClick={() => setCategory(name)}
+            />
+          ))}
+        </div>
+      ) : null}
+
       {offers.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           Esta sucursal todavía no tiene artículos visibles.
         </p>
+      ) : visibleOffers.length === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          Ningún artículo coincide con esta categoría.
+        </p>
       ) : (
-        <ul className="flex flex-col gap-3">
-          {offers.map((offer) => {
+        <ul className="flex flex-col gap-3 lg:grid lg:grid-cols-2">
+          {visibleOffers.map((offer) => {
             const quantity = quantities[offer.productId] ?? 0;
             const stock = offer.soldOut
               ? "Agotado"
@@ -259,7 +288,9 @@ export function PublicMenu({
           })}
         </ul>
       )}
+      </div>
 
+      <aside className="flex flex-col gap-4 lg:sticky lg:top-4">
       <section id="pedido" className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Tu pedido</h2>
         {lines.length === 0 ? (
@@ -334,6 +365,16 @@ export function PublicMenu({
       ) : null}
 
       <p className="pt-4 text-center text-sm text-ink-500">Powered by CobraVoz</p>
+      {units > 0 ? (
+        <a
+          href="#pedido"
+          className="fixed inset-x-0 bottom-0 z-20 mx-auto flex min-h-12 max-w-shell items-center justify-between bg-financial px-4 text-sm font-semibold text-on-financial lg:hidden"
+        >
+          <span>Ver pedido</span>
+          <span className="tabular-nums">{`${units} unidades · ${formatMxn(totalCents)}`}</span>
+        </a>
+      ) : null}
+      </aside>
 
       <ConfirmDialog
         open={pendingBranchId != null}
@@ -347,5 +388,30 @@ export function PublicMenu({
         onCancel={() => setPendingBranchId(null)}
       />
     </div>
+  );
+}
+
+function FilterChip({
+  label,
+  selected,
+  onClick,
+}: {
+  label: string;
+  selected: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onClick}
+      className={
+        selected
+          ? "min-h-11 rounded-full bg-primary-soft px-4 text-sm font-semibold text-primary"
+          : "min-h-11 rounded-full border border-border bg-surface px-4 text-sm font-semibold"
+      }
+    >
+      {label}
+    </button>
   );
 }

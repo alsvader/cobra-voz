@@ -102,7 +102,8 @@ async function MenuContent({
   }
 
   return (
-    <AppShell>
+    <AppShell frame="workspace">
+      <div className="mx-auto w-full max-w-6xl">
       <PublicMenu
         publicCode={menu.publicCode}
         merchantName={menu.merchantName}
@@ -117,6 +118,7 @@ async function MenuContent({
           })
         }
       />
+      </div>
     </AppShell>
   );
 }
