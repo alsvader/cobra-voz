@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Notice } from "@/components/ui/notice";
 import { TextField } from "@/components/ui/text-field";
+import { requestedProviderCents } from "@/components/charge/provider-amount";
 import { formatMxn } from "@/modules/charges/amount";
 import { newIdempotencyKey } from "@/modules/charges/client";
 import type { BranchCatalogItem } from "@/modules/catalog/service";
@@ -17,14 +18,17 @@ export function RegisterCart({
   branchId,
   branchName,
   offers,
+  pilotFixedCent = false,
 }: {
   branchId: string;
   branchName: string;
   offers: BranchCatalogItem[];
+  pilotFixedCent?: boolean;
 }) {
   const router = useRouter();
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<string | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -32,15 +36,20 @@ export function RegisterCart({
   const [cartStartedAt, setCartStartedAt] = useState<string | null>(null);
   const [priceCorrections, setPriceCorrections] = useState(0);
 
+  const categories = useMemo(
+    () => [...new Set(offers.map((offer) => offer.category))].sort(),
+    [offers],
+  );
   const visible = useMemo(() => {
     const text = query.trim().toLocaleLowerCase("es-MX");
-    if (!text) return offers;
-    return offers.filter((offer) =>
-      `${offer.name} ${offer.category}`
+    return offers.filter((offer) => {
+      if (category && offer.category !== category) return false;
+      if (!text) return true;
+      return `${offer.name} ${offer.category}`
         .toLocaleLowerCase("es-MX")
-        .includes(text),
-    );
-  }, [offers, query]);
+        .includes(text);
+    });
+  }, [offers, query, category]);
 
   const lines: Line[] = offers
     .map((offer) => ({ ...offer, quantity: quantities[offer.productId] ?? 0 }))
@@ -49,6 +58,11 @@ export function RegisterCart({
     (sum, line) => sum + line.effectivePriceCents * line.quantity,
     0,
   );
+  const units = lines.reduce((sum, line) => sum + line.quantity, 0);
+  const trialCents =
+    pilotFixedCent && totalCents > 0
+      ? requestedProviderCents(totalCents, { pilotFixedCent: true })
+      : null;
 
   function setQuantity(productId: string, quantity: number) {
     setIdempotencyKey(null);
@@ -144,14 +158,32 @@ export function RegisterCart({
   }
 
   return (
-    <div className="flex flex-col gap-5 py-4">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
+      <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">Sucursal {branchName}</p>
       <TextField
-        label="Buscar"
+        label="Buscar producto"
         name="query"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
       />
+      {categories.length > 1 ? (
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Categoría">
+          <FilterChip
+            label="Todos"
+            selected={category === null}
+            onClick={() => setCategory(null)}
+          />
+          {categories.map((name) => (
+            <FilterChip
+              key={name}
+              label={name}
+              selected={category === name}
+              onClick={() => setCategory(name)}
+            />
+          ))}
+        </div>
+      ) : null}
       <ul className="flex flex-col gap-3">
         {visible.map((offer) => {
           const blocked =
@@ -197,13 +229,45 @@ export function RegisterCart({
           );
         })}
       </ul>
+      {visible.length === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          Ningún producto coincide. La venta no se modificó.
+        </p>
+      ) : null}
+      </div>
 
+      <aside id="venta" className="flex flex-col gap-4">
+      <h2 className="text-lg font-semibold">Venta actual</h2>
+      {lines.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Todavía no agregas productos.</p>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {lines.map((line) => (
+            <li key={line.productId} className="flex flex-col gap-1">
+              <span className="font-semibold">
+                {line.quantity} × {line.name}
+              </span>
+              <span className="text-sm text-ink-500 tabular-nums">
+                {`Precio unitario ${formatMxn(line.effectivePriceCents)} · Subtotal ${formatMxn(line.effectivePriceCents * line.quantity)}`}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="flex items-center justify-between">
-        <span className="font-semibold">Total</span>
+        <span className="font-semibold">Total comercial</span>
         <span className="text-xl font-bold tabular-nums">
           {formatMxn(totalCents)}
         </span>
       </div>
+      {units > 0 ? (
+        <p className="text-sm text-ink-500">{`${units} unidades`}</p>
+      ) : null}
+      {trialCents != null ? (
+        <p className="text-sm text-ink-500">
+          {`Importe de prueba ${formatMxn(trialCents)}. No es el total de la venta.`}
+        </p>
+      ) : null}
       {message ? (
         <Notice tone="warning" label="Revisa la venta">
           {message}
@@ -219,6 +283,7 @@ export function RegisterCart({
       <Button
         type="button"
         variant="outline"
+        className="border-status-error text-status-error"
         disabled={lines.length === 0 || busy}
         onClick={() => setCancelOpen(true)}
       >
@@ -234,6 +299,41 @@ export function RegisterCart({
         onConfirm={clearCart}
         onCancel={() => setCancelOpen(false)}
       />
+      {lines.length > 0 ? (
+        <a
+          href="#venta"
+          className="sticky bottom-0 z-10 flex min-h-12 items-center justify-between rounded-lg bg-financial px-4 text-sm font-semibold text-on-financial lg:hidden"
+        >
+          <span>Ver venta</span>
+          <span className="tabular-nums">{`${units} · ${formatMxn(totalCents)}`}</span>
+        </a>
+      ) : null}
+      </aside>
     </div>
+  );
+}
+
+function FilterChip({
+  label,
+  selected,
+  onClick,
+}: {
+  label: string;
+  selected: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onClick}
+      className={
+        selected
+          ? "min-h-11 rounded-full bg-primary-soft px-4 text-sm font-semibold text-primary"
+          : "min-h-11 rounded-full border border-border bg-surface px-4 text-sm font-semibold"
+      }
+    >
+      {label}
+    </button>
   );
 }

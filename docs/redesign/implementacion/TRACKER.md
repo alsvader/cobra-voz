@@ -8,7 +8,8 @@ Estados: NOT_STARTED / IN_PROGRESS / BLOCKED / READY_FOR_REVIEW / CHANGES_REQUES
 | G02 | Lead | APPROVED_FOR_INTEGRATION | `0313797` | Pendiente de captura del formulario. | Vitest de cobro 73 pruebas y `tsc`. | E2E no reejecutado. |
 | G03 | Lead | APPROVED_FOR_INTEGRATION | `d434a5c` | Pendiente de captura. | Vitest de mostrador 6 pruebas. | QR abierto y audio existentes. |
 | G05 | Lead | APPROVED_FOR_INTEGRATION | menú `9985df9` | Pendiente de captura. | `public-menu.test` 4 pruebas. | |
-| G06 | Lead | IN_PROGRESS | working tree | Pendiente de captura. | `public-menu.test` 4 pruebas. | El stepper de comanda ya existía. |
+| G04 | Lead | IN_PROGRESS | working tree | Pendiente de captura. | `register-cart.test` 4 pruebas. | Cobrar sigue yendo al QR de G02. |
+| G06 | Lead | APPROVED_FOR_INTEGRATION | `9859a4f` | Pendiente de captura. | `public-menu.test` 4 pruebas. | |
 | G02 | Lead asigna | NOT_STARTED | | | | AUD-001 antes de darlo por verificado |
 | G03 | Lead asigna | NOT_STARTED | | | | |
 | G04 | Lead asigna | NOT_STARTED | | | | Depende de G01, G02 y G05 |

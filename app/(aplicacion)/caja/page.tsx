@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { getDb } from "@/adapters/db/client";
+import { isMockPeyAllowed } from "@/adapters/pey";
 import { RegisterCart } from "@/components/register/register-cart";
+import { AppBar, AppRail, AppSidebar } from "@/components/shell/app-nav";
 import { AppShell } from "@/components/ui/app-shell";
 import { EmptyState } from "@/components/ui/empty-state";
-import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Package } from "lucide-react";
 import { findActiveBranchForUser } from "@/modules/branches/service";
 import { listBranchCatalog } from "@/modules/catalog/service";
 import { requireMerchantContext } from "@/modules/identity/guards";
+import { buttonVariants } from "@/components/ui/button";
 import { ROUTES } from "@/lib/routes";
 
 export const metadata: Metadata = {
@@ -33,25 +36,41 @@ async function CartContent() {
 
   return (
     <AppShell
-      header={
-        <PageHeader
-          title="Cobrar productos"
-          backHref={ROUTES.app}
-          backLabel="Volver a Inicio"
-        />
+      frame="workspace"
+      sideNav={
+        <>
+          <AppSidebar current="caja" />
+          <AppRail current="caja" />
+        </>
       }
+      bottomNav={<AppBar current="caja" collapse />}
     >
+      <h1 className="mb-4 text-2xl font-bold">Caja</h1>
       {offers.length === 0 ? (
         <EmptyState
           icon={Package}
           title="Esta sucursal no tiene productos"
           description="Asigna productos desde el catálogo del negocio."
+          action={
+            <Link
+              href={ROUTES.products}
+              className={buttonVariants({ variant: "outline", size: "md" })}
+            >
+              Ir a productos
+            </Link>
+          }
         />
       ) : (
         <RegisterCart
           branchId={branch.id}
           branchName={branch.name}
           offers={offers}
+          pilotFixedCent={
+            !isMockPeyAllowed({
+              NEXT_PUBLIC_APP_ENV: process.env.NEXT_PUBLIC_APP_ENV,
+              VERCEL_ENV: process.env.VERCEL_ENV,
+            })
+          }
         />
       )}
     </AppShell>
