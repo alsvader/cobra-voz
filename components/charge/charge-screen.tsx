@@ -7,6 +7,7 @@ import {
   primePaymentSpeech,
 } from "@/adapters/speech/announce";
 import { ChargeView } from "@/components/charge/charge-view";
+import { CircleMinus } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { chargePath, loginUrl } from "@/lib/routes";
 import {
@@ -250,6 +251,8 @@ export function ChargeScreen({
         pilotFixedCent={pilotFixedCent}
       />
       <ConfirmDialog
+        scale="lg"
+        icon={CircleMinus}
         open={confirmingClose && status === "waiting_payment"}
         title="¿Cerrar este cobro?"
         description="Se cerrará en CobraVoz, pero esto no cancela un pago en el banco."

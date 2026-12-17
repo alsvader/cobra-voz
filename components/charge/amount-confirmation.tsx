@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { Landmark, Mic } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Notice } from "@/components/ui/notice";
+import { ChargeAlert } from "@/components/charge/charge-alert";
 import { AmountDisplay } from "@/components/charge/amount-display";
 import { TextField } from "@/components/ui/text-field";
 import { primePaymentSpeech } from "@/adapters/speech/announce";
@@ -328,9 +328,9 @@ export function AmountConfirmation({
       ) : null}
 
       {failure ? (
-        <Notice tone="error" label="No se confirmó">
+        <ChargeAlert tone="error" title="No se confirmó">
           {failure}
-        </Notice>
+        </ChargeAlert>
       ) : null}
 
       <div className="flex flex-col gap-3">

@@ -16,7 +16,7 @@ import { CopyReferenceButton } from "@/components/charge/copy-reference-button";
 import { CoDiQrCard } from "@/components/charge/codi-qr-card";
 import { PaymentLinkCard } from "@/components/charge/payment-link-card";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Notice } from "@/components/ui/notice";
+import { ChargeAlert } from "@/components/charge/charge-alert";
 import { ROUTES, salePath } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { formatMxn } from "@/modules/charges/amount";
@@ -130,9 +130,9 @@ export function ChargeView({
       const closeNotice = (
         <>
           {closeError ? (
-            <Notice tone="error" label="No se cerró el cobro">
+            <ChargeAlert tone="error" title="No se cerró el cobro">
               {closeError}
-            </Notice>
+            </ChargeAlert>
           ) : null}
         </>
       );
@@ -140,9 +140,9 @@ export function ChargeView({
         <>
           <AmountTable commercial={charge.amountCents} requested={requested} />
           {missing ? (
-            <Notice tone="warning" label="Sin código para cobrar">
+            <ChargeAlert tone="warning" title="Sin código para cobrar">
               {instruction}
-            </Notice>
+            </ChargeAlert>
           ) : charge.collectionMethod === "link" && charge.paymentLink ? (
             <>
               <PaymentLinkCard url={charge.paymentLink.url} />
@@ -619,9 +619,9 @@ function methodName(charge: ChargeDto): string {
 function Unavailable({ connection }: { connection: "ok" | "unavailable" }) {
   if (connection === "ok") return null;
   return (
-    <Notice tone="warning" label="Verificación no disponible">
+    <ChargeAlert tone="warning" title="Verificación no disponible">
       No pudimos consultar el estado del cobro. Eso no significa que el pago
       haya fallado; seguiremos intentando.
-    </Notice>
+    </ChargeAlert>
   );
 }

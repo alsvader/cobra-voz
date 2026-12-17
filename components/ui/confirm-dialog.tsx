@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, type ComponentType } from "react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 export type ConfirmDialogProps = {
   open: boolean;
@@ -13,6 +14,10 @@ export type ConfirmDialogProps = {
   busy?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
+  /** Ícono opcional sobre el título. */
+  icon?: ComponentType<{ className?: string; strokeWidth?: number }>;
+  /** `lg` sube título, texto y botones (tarea de cobro, G02). */
+  scale?: "md" | "lg";
 };
 
 /**
@@ -29,7 +34,10 @@ export function ConfirmDialog({
   busy = false,
   onConfirm,
   onCancel,
+  icon: Icon,
+  scale = "md",
 }: ConfirmDialogProps) {
+  const large = scale === "lg";
   const ref = useRef<HTMLDialogElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
@@ -57,19 +65,43 @@ export function ConfirmDialog({
         event.preventDefault();
         if (!busy) onCancel();
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl border border-border bg-surface p-5 text-foreground shadow-card backdrop:bg-black/50"
+      className={cn(
+        "m-auto w-[calc(100%-2rem)] rounded-xl border border-border bg-surface text-foreground shadow-card backdrop:bg-black/50",
+        large ? "max-w-md p-6" : "max-w-sm p-5",
+      )}
     >
-      <div className="flex flex-col gap-4">
-        <h2 id={titleId} className="text-xl font-bold">
+      <div
+        className={cn(
+          "flex flex-col gap-4",
+          large && "items-center text-center",
+        )}
+      >
+        {Icon ? (
+          <Icon
+            aria-hidden="true"
+            className="size-14 text-primary"
+            strokeWidth={1.5}
+          />
+        ) : null}
+        <h2
+          id={titleId}
+          className={cn("font-bold", large ? "text-2xl" : "text-xl")}
+        >
           {title}
         </h2>
-        <p id={descriptionId} className="text-base text-muted-foreground">
+        <p
+          id={descriptionId}
+          className={cn(
+            "text-muted-foreground",
+            large ? "text-lg" : "text-base",
+          )}
+        >
           {description}
         </p>
-        <div className="flex flex-col gap-3">
+        <div className="flex w-full flex-col gap-3">
           <Button
-            size="md"
-            className="w-full"
+            size={large ? "lg" : "md"}
+            className={cn("w-full", large && "text-lg font-bold")}
             onClick={onConfirm}
             disabled={busy}
           >
@@ -77,8 +109,8 @@ export function ConfirmDialog({
           </Button>
           <Button
             variant="outline"
-            size="md"
-            className="w-full"
+            size={large ? "lg" : "md"}
+            className={cn("w-full", large && "text-lg font-bold")}
             onClick={onCancel}
             disabled={busy}
             ref={cancelRef}

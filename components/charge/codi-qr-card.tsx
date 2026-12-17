@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { qrMatrix, qrSvgPath } from "@/lib/qr";
-import { Notice } from "@/components/ui/notice";
+import { ChargeAlert } from "@/components/charge/charge-alert";
 import { StatusBadge } from "@/components/ui/status-badge";
 
 export type CoDiQrCardProps = {
@@ -41,10 +41,10 @@ export function CoDiQrCard({
 
   if (!drawing) {
     return (
-      <Notice tone="error" label="No pudimos mostrar el QR">
+      <ChargeAlert tone="error" title="No pudimos mostrar el QR">
         El código de este cobro no se pudo dibujar. Toca «Consultar estado» o
         vuelve a Inicio; no se cobrará nada con un código que no se ve bien.
-      </Notice>
+      </ChargeAlert>
     );
   }
 
