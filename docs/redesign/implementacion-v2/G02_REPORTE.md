@@ -7,8 +7,10 @@ visual de cada pantalla; no certifica pagos reales, QA funcional con
 proveedor ni F10. El resumen del programa está en `F09_ESTADO.md`.
 
 Autor: agente principal. Rama `redesign/f09-g02-cobros`, base `f9288f0`
-(G01 integrado). Código evaluado: `66684f8`. Sin merge, sin push, sin
-despliegue y sin cambios de pagos, adaptadores ni endpoints.
+(G01 integrado). Código evaluado: `66684f8`. Integrada a `main` local por
+avance rápido hasta `f56babe` (16 diciembre 2026); sin push, sin despliegue y
+sin cambios de pagos, adaptadores ni endpoints. Smoke posintegración a
+390/1024/1440 px: crear cobro, QR y confirmación PASS, sin desborde.
 
 Referencias canónicas (paquete congelado `docs/redesign/hadoff-v2/`):
 `06_Grupos/G02_COBROS/COBROS_FLUJO_PRINCIPAL.png` y `COBROS_ESTADOS.png`.
@@ -152,5 +154,5 @@ VIS-010, G02-009 a G02-013 y FUNC-G02-01 a 04) pasan de `NOT_STARTED` a
 4. Falta la validación visual independiente por una persona distinta del autor
    y la evidencia integrada tras el merge.
 5. Voz real (S05) pertenece a G01 y sigue bloqueada allí.
-6. QA funcional detallada y F10 pendientes. El grupo no se integra a `main`
-   sin orden explícita.
+6. QA funcional detallada y F10 pendientes. El push de `main` a `origin/main`
+   queda pendiente de orden explícita.

@@ -10,7 +10,7 @@ por el PO.
 | Grupo | Avance de implementación v2 | Checkpoint / siguiente paso |
 | --- | --- | --- |
 | G01 Inicio y base compartida | Implementado en `redesign/f09-g01-pilot` e integrado a `main`; composición móvil, tablet y desktop aprobada visualmente por el PO. | Smoke posintegración a 390/1024/1440 PASS; QA funcional detallada y F10 aún pendientes. |
-| G02 Cobros | Implementado en `redesign/f09-g02-cobros` (código evaluado `66684f8`), sin integrar a `main`; las 7 pantallas con lámina, los estados sin lámina y tablet/desktop fueron revisados y aprobados visualmente por el PO. | 15 criterios `READY_FOR_REVIEW` y `FUNC-G02-03` `BLOCKED`; AUD-001 y validación independiente pendientes. Ver `G02_REPORTE.md`. |
+| G02 Cobros | Implementado en `redesign/f09-g02-cobros` (código evaluado `66684f8`) e integrado a `main` local por avance rápido (`f56babe`), sin push; las 7 pantallas con lámina, los estados sin lámina y tablet/desktop fueron revisados y aprobados visualmente por el PO. | 15 criterios `READY_FOR_REVIEW` y `FUNC-G02-03` `BLOCKED`; AUD-001 y validación independiente pendientes. Ver `G02_REPORTE.md`. |
 | G03 Mostrador | No iniciado en F09. | Seguir orden de implementación y contrato G02. |
 | G04 Caja | No iniciado en F09. | Depende de G02/G05. |
 | G05 Productos | No iniciado en F09. | Próxima ola según plan maestro. |
@@ -22,8 +22,9 @@ por el PO.
 
 ## G02: alcance aceptado y límites
 
-- Rama `redesign/f09-g02-cobros` desde `f9288f0`; sin merge, push ni
-  despliegue. Contiene confirmación, espera, resultado, verificación
+- Rama `redesign/f09-g02-cobros` desde `f9288f0`, integrada a `main` local
+  (avance rápido a `f56babe`) tras la aprobación del PO; sin push ni
+  despliegue. Smoke posintegración a 390/1024/1440 PASS. Contiene confirmación, espera, resultado, verificación
   interrumpida, código expirado y los retornos públicos, más cobro cerrado,
   QR incierto, incidencia, generando, diálogo de cierre, avisos de error y
   aviso sin conexión.
