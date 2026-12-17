@@ -151,19 +151,25 @@ describe("ChargeView — variantes por estado persistido", () => {
     );
   });
 
-  it("expirado: no es un rechazo, aclara el posible pago tardío y no muestra QR", () => {
+  it("expirado: aclara el posible pago tardío, ofrece consultar y no muestra QR", () => {
     view(chargeWith("expired"));
 
-    expect(screen.getByText("Código expirado")).toBeInTheDocument();
     expect(
-      screen.getByText(/no significa que el pago se haya rechazado/i),
+      screen.getByRole("heading", { name: "Código expirado" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/puede confirmarlo más tarde/i),
+      screen.getByText(/La confirmación podría llegar después/i),
     ).toBeInTheDocument();
+    expect(screen.queryByText(/rechazad/i)).not.toBeInTheDocument();
     expect(screen.queryByTestId("codi-qr")).not.toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Nuevo cobro" }),
+      screen.getByRole("button", { name: "Consultar estado" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Volver al inicio" }),
+    ).toHaveAttribute("href", "/inicio");
+    expect(
+      screen.getByRole("button", { name: "Copiar referencia" }),
     ).toBeInTheDocument();
   });
 
@@ -219,7 +225,9 @@ describe("ChargeView — variantes por estado persistido", () => {
     expect(
       screen.getByRole("button", { name: "Copiar enlace" }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /mipey/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /mipey/i }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByTestId("codi-qr")).not.toBeInTheDocument();
   });
 
@@ -343,6 +351,24 @@ describe("ChargeScreen — sincronización con el backend", () => {
     expect(announceVerifiedPayment).toHaveBeenCalledWith(
       expect.objectContaining({ id: ID, status: "paid", amountCents: 15050 }),
     );
+  });
+
+  it("un cobro expirado puede consultarse y refleja la confirmación tardía", async () => {
+    fetchMock.mockResolvedValue(serverSays(chargeWith("paid")));
+    render(
+      <ChargeScreen initialCharge={chargeWith("expired")} serverTime={T0} />,
+    );
+
+    await user().click(
+      screen.getByRole("button", { name: "Consultar estado" }),
+    );
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      `/api/charges/${ID}/reconcile`,
+      expect.objectContaining({ method: "POST" }),
+    );
+    await flush();
+    expect(screen.getByText("Pago confirmado")).toBeInTheDocument();
   });
 
   it("consulta periódicamente mientras espera y se detiene al llegar a un estado final", async () => {
@@ -553,9 +579,7 @@ describe("ChargeScreen — sincronización con el backend", () => {
       const u = user();
 
       // Consulta lenta aún sin responder…
-      await u.click(
-        screen.getByRole("button", { name: "Consultar estado" }),
-      );
+      await u.click(screen.getByRole("button", { name: "Consultar estado" }));
       await u.click(screen.getByRole("button", { name: "Cerrar cobro" }));
       await u.click(screen.getByRole("button", { name: "Sí, cerrar cobro" }));
       await flush();

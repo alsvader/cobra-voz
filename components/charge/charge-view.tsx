@@ -359,15 +359,33 @@ export function ChargeView({
     case "expired":
       return (
         <Stack>
-          <Notice tone="closed" label="Código expirado">
-            Este cobro venció. Eso no significa que el pago se haya rechazado:
-            si tu cliente ya pagó, el banco puede confirmarlo más tarde.
-          </Notice>
-          {heading}
-          {referenceLine}
+          <StateCard
+            icon={Clock3}
+            tone="closed"
+            title="Código expirado"
+            reference={charge.reference}
+          >
+            Este código ya no está vigente. La confirmación podría llegar
+            después.
+          </StateCard>
+          <Unavailable connection={connection} />
           <div className="flex flex-col gap-3">
-            {goHome("Nuevo cobro")}
-            {detail}
+            <Button
+              className="text-lg font-bold"
+              onClick={onRefresh}
+              disabled={refreshing}
+            >
+              {refreshing ? "Consultando…" : "Consultar estado"}
+            </Button>
+            <Link
+              href={ROUTES.app}
+              className={cn(
+                buttonVariants({ variant: "outline", size: "lg" }),
+                "text-lg font-bold",
+              )}
+            >
+              Volver al inicio
+            </Link>
           </div>
         </Stack>
       );
