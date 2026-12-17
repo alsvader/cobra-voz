@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { AppShell } from "@/components/ui/app-shell";
-import { PageHeader } from "@/components/ui/page-header";
+import { ChargeTaskFrame } from "@/components/charge/charge-task-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmAmountScreen } from "@/components/charge/confirm-amount-screen";
 import { isMockPeyAllowed } from "@/adapters/pey";
@@ -20,21 +19,21 @@ export const metadata: Metadata = {
  * vacía. El valor lo lee la pantalla desde la URL actual: la ruta puede
  * quedar montada y no debe conservar el cobro anterior.
  */
-export default function ConfirmarImportePage() {
+export default function ConfirmarImportePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ centavos?: string; frase?: string }>;
+}) {
   return (
-    <AppShell
-      header={
-        <PageHeader
-          title="Confirmar importe"
-          backHref={ROUTES.app}
-          backLabel="Volver a Inicio"
-        />
-      }
+    <ChargeTaskFrame
+      backHref={ROUTES.app}
+      backLabel="Volver a Inicio"
+      switchBranchFrom={{ path: ROUTES.confirmAmount, search: searchParams }}
     >
       <Suspense fallback={<ConfirmSkeleton />}>
         <ConfirmContent />
       </Suspense>
-    </AppShell>
+    </ChargeTaskFrame>
   );
 }
 
@@ -55,7 +54,7 @@ async function ConfirmContent() {
 
 function ConfirmSkeleton() {
   return (
-    <div className="flex flex-col gap-6 py-4" aria-hidden="true">
+    <div className="flex flex-col gap-5 pt-5" aria-hidden="true">
       <Skeleton className="h-44 rounded-xl" />
       <Skeleton className="h-14 rounded-button" />
     </div>

@@ -1,10 +1,10 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { Landmark, Mic } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { AmountDisplay } from "@/components/charge/amount-display";
-import { AmountInput } from "@/components/charge/amount-input";
 import { TextField } from "@/components/ui/text-field";
 import { primePaymentSpeech } from "@/adapters/speech/announce";
 import {
@@ -44,7 +44,8 @@ export type AmountConfirmationProps = {
    * importe inválido, y a lo sumo una vez a la vez.
    */
   onConfirm: (charge: ConfirmCharge) => Promise<ConfirmResult> | ConfirmResult;
-  onCancel: () => void;
+  /** Si se omite no se dibuja «Cancelar»: el «Volver» de la cabecera ya sale. */
+  onCancel?: () => void;
   /** Solo si la voz está disponible (PR de voz); si no, no se muestra. */
   onRetryVoice?: () => void;
   /** En el piloto real el banco recibe un centavo, no el importe comercial. */
@@ -180,42 +181,72 @@ export function AmountConfirmation({
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex flex-col gap-6 py-4"
+      className="flex flex-col gap-5 pt-5"
       noValidate
     >
+      <div className="flex flex-col gap-2">
+        <h1 className="text-3xl font-bold text-foreground md:text-[2rem] md:leading-10">
+          {initialCents === null ? "Nuevo cobro" : "Confirmar importe"}
+        </h1>
+        {transcript && !editing ? (
+          <p className="flex items-center gap-2 text-lg text-foreground">
+            <Mic aria-hidden="true" className="size-7 shrink-0 text-primary" />
+            <span>
+              Escuchamos: <q>{transcript}</q>
+            </span>
+          </p>
+        ) : null}
+      </div>
+
       <AmountDisplay
+        variant="financial"
         cents={cents}
         label="Importe comercial"
-        transcript={editing ? undefined : transcript}
+        editor={
+          editing
+            ? {
+                value: draft,
+                onValueChange: setDraft,
+                error: fieldError,
+                disabled: locked,
+                // Foco al corregir o al llegar desde el cobro manual.
+                autoFocus: true,
+              }
+            : undefined
+        }
       />
       {cents !== null ? (
-        <p className="text-base text-foreground">
-          Importe solicitado al banco
-          {pilotFixedCent ? " · Piloto" : ""}{" "}
-          <strong className="tabular-nums">
-            {formatMxn(
-              requestedProviderCents(cents, { pilotFixedCent }) ?? cents,
-            )}
-          </strong>
-        </p>
-      ) : null}
-
-      {editing ? (
-        <AmountInput
-          // Foco en el campo al corregir o al llegar desde «Ingresar manualmente».
-          autoFocus
-          value={draft}
-          onValueChange={setDraft}
-          error={fieldError}
-          disabled={locked}
-        />
+        <div className="flex items-center gap-4 rounded-lg border border-border bg-surface px-4 py-3">
+          <Landmark
+            aria-hidden="true"
+            className="size-10 shrink-0 text-primary"
+            strokeWidth={1.5}
+          />
+          <p className="flex min-w-0 flex-col">
+            <span className="text-sm font-bold text-foreground min-[400px]:text-base">
+              Importe solicitado al banco
+              {pilotFixedCent ? " · Piloto" : ""}
+            </span>
+            <span className="flex flex-wrap items-baseline gap-x-1.5 font-bold tabular-nums text-foreground">
+              <span className="text-2xl min-[360px]:text-3xl">
+                {formatMxn(
+                  requestedProviderCents(cents, { pilotFixedCent }) ?? cents,
+                )}
+              </span>
+              <span aria-hidden="true" className="text-lg font-medium">
+                MXN
+              </span>
+            </span>
+          </p>
+        </div>
       ) : null}
 
       {method !== "link" ? (
         <>
           <TextField
             label="Concepto"
-            hint="Opcional. Tu cliente lo ve en su app."
+            optional
+            scale="lg"
             maxLength={MAX_CONCEPT_LENGTH}
             value={conceptDraft}
             disabled={locked}
@@ -223,10 +254,13 @@ export function AmountConfirmation({
           />
           <TextField
             label="Referencia"
-            hint="Opcional. Hasta 7 dígitos."
+            optional
+            scale="lg"
             inputMode="numeric"
             autoComplete="off"
             maxLength={7}
+            placeholder="0000812"
+            counter={`${referenceDraft.length}/7`}
             value={referenceDraft}
             disabled={locked}
             onChange={(event) =>
@@ -239,10 +273,10 @@ export function AmountConfirmation({
       ) : null}
 
       <fieldset className="flex flex-col gap-3" disabled={locked}>
-        <legend className="text-base font-semibold text-foreground">
+        <legend className="text-lg font-bold text-foreground">
           Forma de cobro
         </legend>
-        <div className="flex flex-wrap gap-x-4 gap-y-2">
+        <div className="flex flex-wrap gap-x-2 gap-y-1 min-[400px]:gap-x-5">
           {(
             [
               ["qr", "Código QR"],
@@ -252,7 +286,7 @@ export function AmountConfirmation({
           ).map(([value, label]) => (
             <label
               key={value}
-              className="flex min-h-11 items-center gap-2 text-base font-semibold text-foreground"
+              className="flex min-h-11 items-center gap-1.5 text-base font-medium text-foreground min-[400px]:gap-2 min-[400px]:text-lg"
             >
               <input
                 type="radio"
@@ -261,24 +295,25 @@ export function AmountConfirmation({
                 checked={method === value}
                 disabled={locked}
                 onChange={() => setMethod(value)}
-                className="size-5 accent-primary"
+                className="size-5 accent-primary min-[400px]:size-6"
               />
               {label}
             </label>
           ))}
         </div>
-        <p className="text-sm text-muted-foreground">
-          {method === "qr"
-            ? "Tu cliente escanea el código con su app bancaria."
-            : method === "link"
+        {method === "qr" ? null : (
+          <p className="text-sm text-muted-foreground">
+            {method === "link"
               ? "Tu cliente abre el enlace y paga desde su celular."
               : "Enviamos el cobro al celular que recibe CoDi."}
-        </p>
+          </p>
+        )}
       </fieldset>
 
       {method === "pn" ? (
         <TextField
           label="Número de teléfono"
+          scale="lg"
           hint="Número asociado a la aplicación bancaria del cliente. 10 dígitos, sin lada."
           type="tel"
           inputMode="numeric"
@@ -299,7 +334,11 @@ export function AmountConfirmation({
       ) : null}
 
       <div className="flex flex-col gap-3">
-        <Button type="submit" disabled={locked || !canConfirm}>
+        <Button
+          type="submit"
+          className="text-lg font-bold"
+          disabled={locked || !canConfirm}
+        >
           {phase === "pending"
             ? method === "pn"
               ? "Enviando aviso…"
@@ -313,9 +352,9 @@ export function AmountConfirmation({
 
         {!editing ? (
           <Button
-            variant="secondary"
-            size="md"
-            className="w-full"
+            variant="outline"
+            size="lg"
+            className="text-lg font-bold"
             onClick={startEditing}
             disabled={locked}
           >
@@ -325,9 +364,9 @@ export function AmountConfirmation({
 
         {onRetryVoice ? (
           <Button
-            variant="outline"
+            variant="ghost"
             size="md"
-            className="w-full"
+            className="w-full text-lg font-bold"
             onClick={onRetryVoice}
             disabled={locked}
           >
@@ -335,15 +374,17 @@ export function AmountConfirmation({
           </Button>
         ) : null}
 
-        <Button
-          variant="ghost"
-          size="md"
-          className="w-full"
-          onClick={onCancel}
-          disabled={phase === "pending"}
-        >
-          Cancelar
-        </Button>
+        {onCancel ? (
+          <Button
+            variant="ghost"
+            size="md"
+            className="w-full"
+            onClick={onCancel}
+            disabled={phase === "pending"}
+          >
+            Cancelar
+          </Button>
+        ) : null}
       </div>
     </form>
   );

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LoaderCircle } from "lucide-react";
+import { Clock3, Hash, LoaderCircle, Smartphone } from "lucide-react";
 import { AmountDisplay } from "@/components/charge/amount-display";
 import { CoDiQrCard } from "@/components/charge/codi-qr-card";
 import { PaymentLinkCard } from "@/components/charge/payment-link-card";
@@ -122,62 +122,116 @@ export function ChargeView({
 
     case "waiting_payment": {
       const qr = charge.qr;
+      const instruction =
+        charge.collectionMethod === "pn"
+          ? `Le enviamos el cobro al celular${charge.phoneLast4 ? ` terminado en ${charge.phoneLast4}` : ""}. Tu cliente lo acepta en su app bancaria. Solo marcaremos «Pagado» cuando el banco lo confirme.`
+          : charge.collectionMethod === "link"
+            ? charge.paymentLink
+              ? "Comparte este enlace con tu cliente. No lo abras en este celular: el pago se hace en el suyo. Solo marcaremos «Pagado» cuando el banco lo confirme."
+              : "No encontramos el enlace de este cobro. No lo compartas; vuelve a Inicio y crea un cobro nuevo."
+            : qr
+              ? "Pídele a tu cliente que escanee el código con su app bancaria. Solo marcaremos «Pagado» cuando el banco lo confirme."
+              : "No encontramos el código de este cobro. No cobres con él; vuelve a Inicio y crea un cobro nuevo.";
+      const missing =
+        (charge.collectionMethod === "link" && !charge.paymentLink) ||
+        (charge.collectionMethod === "qr" && !qr);
       return (
         <Stack>
-          <Notice tone="warning" label="Esperando confirmación">
-            {charge.collectionMethod === "pn"
-              ? `Le enviamos el cobro al celular${charge.phoneLast4 ? ` terminado en ${charge.phoneLast4}` : ""}. Tu cliente lo acepta en su app bancaria. Solo marcaremos «Pagado» cuando el banco lo confirme.`
-              : charge.collectionMethod === "link"
-                ? charge.paymentLink
-                  ? "Comparte este enlace con tu cliente. No lo abras en este celular: el pago se hace en el suyo. Solo marcaremos «Pagado» cuando el banco lo confirme."
-                  : "No encontramos el enlace de este cobro. No lo compartas; vuelve a Inicio y crea un cobro nuevo."
-                : qr
-                  ? "Pídele a tu cliente que escanee el código con su app bancaria. Solo marcaremos «Pagado» cuando el banco lo confirme."
-                  : "No encontramos el código de este cobro. No cobres con él; vuelve a Inicio y crea un cobro nuevo."}
-          </Notice>
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex items-center gap-3 rounded-lg border border-status-warning/20 bg-status-warning-soft px-4 py-3 text-status-warning"
+          >
+            <Clock3 aria-hidden="true" className="size-7 shrink-0" />
+            <p className="text-xl font-bold">Esperando confirmación</p>
+          </div>
           <Unavailable connection={connection} />
-          <AmountFacts
-            commercial={charge.amountCents}
-            requested={requested}
-          />
-          {charge.collectionMethod === "link" && charge.paymentLink ? (
-            <PaymentLinkCard url={charge.paymentLink.url} />
+          <AmountTable commercial={charge.amountCents} requested={requested} />
+          {missing ? (
+            <Notice tone="warning" label="Sin código para cobrar">
+              {instruction}
+            </Notice>
+          ) : charge.collectionMethod === "link" && charge.paymentLink ? (
+            <>
+              <PaymentLinkCard url={charge.paymentLink.url} />
+              <p className="text-base text-ink-600">{instruction}</p>
+            </>
+          ) : charge.collectionMethod === "pn" ? (
+            <div className="flex items-start gap-3 rounded-lg border border-border bg-surface p-4">
+              <Smartphone
+                aria-hidden="true"
+                className="size-8 shrink-0 text-primary"
+                strokeWidth={1.5}
+              />
+              <p className="text-base text-foreground">{instruction}</p>
+            </div>
+          ) : qr ? (
+            <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-surface p-4">
+              <CoDiQrCard
+                framed={false}
+                payload={qr.payload}
+                simulated={qr.simulated}
+                label={`Código QR de CoDi. Importe solicitado ${formatMxn(requested ?? charge.amountCents)}. Importe comercial ${amount}.`}
+              />
+              <p className="text-center text-base text-ink-600">
+                {instruction}
+              </p>
+            </div>
           ) : null}
-          {qr && charge.collectionMethod === "qr" ? (
-            <CoDiQrCard
-              payload={qr.payload}
-              simulated={qr.simulated}
-              label={`Código QR de CoDi. Importe solicitado ${formatMxn(requested ?? charge.amountCents)}. Importe comercial ${amount}.`}
-            />
-          ) : null}
-          {referenceLine}
-          {remainingMs !== null ? (
-            <p
-              role="timer"
-              className="text-center text-base font-semibold text-foreground"
-            >
-              {remainingMs > 0 ? (
-                <>
-                  Tiempo restante{" "}
-                  <span className="tabular-nums">
-                    {formatRemaining(remainingMs)}
-                  </span>
-                </>
-              ) : (
-                "Verificando el vencimiento…"
-              )}
-            </p>
-          ) : null}
+          <div className="flex items-center rounded-lg border border-border bg-surface">
+            <div className="flex min-w-0 flex-[3] items-center gap-2.5 px-3 py-3 min-[400px]:gap-3 min-[400px]:px-4">
+              <Hash
+                aria-hidden="true"
+                className="size-6 shrink-0 text-primary min-[400px]:size-7"
+              />
+              <p className="flex min-w-0 flex-col">
+                <span className="text-sm text-ink-600">Referencia</span>
+                <strong className="whitespace-nowrap text-base font-bold min-[400px]:text-lg tabular-nums text-foreground">
+                  {charge.reference}
+                </strong>
+              </p>
+            </div>
+            {remainingMs !== null ? (
+              <>
+                <span aria-hidden="true" className="h-12 w-px bg-border" />
+                <div className="flex min-w-0 flex-[2] items-center gap-2.5 px-3 py-3 min-[400px]:gap-3 min-[400px]:px-4">
+                  <Clock3
+                    aria-hidden="true"
+                    className="size-6 shrink-0 text-primary min-[400px]:size-7"
+                  />
+                  <p role="timer" className="flex min-w-0 flex-col">
+                    <span className="text-sm text-ink-600">
+                      Tiempo restante
+                    </span>{" "}
+                    <strong className="text-base font-bold tabular-nums text-foreground min-[400px]:text-lg">
+                      {remainingMs > 0
+                        ? formatRemaining(remainingMs)
+                        : "Verificando el vencimiento…"}
+                    </strong>
+                  </p>
+                </div>
+              </>
+            ) : null}
+          </div>
           {closeError ? (
             <Notice tone="error" label="No se cerró el cobro">
               {closeError}
             </Notice>
           ) : null}
-          <div className="flex flex-col gap-6">
-            <Button onClick={onRefresh} disabled={refreshing}>
+          <div className="flex flex-col gap-3">
+            <Button
+              className="text-lg font-bold"
+              onClick={onRefresh}
+              disabled={refreshing}
+            >
               {refreshing ? "Consultando…" : "Consultar estado"}
             </Button>
-            <Button variant="outline" size="md" onClick={onRequestClose}>
+            <Button
+              variant="outline"
+              size="lg"
+              className="text-lg font-bold"
+              onClick={onRequestClose}
+            >
               Cerrar cobro
             </Button>
           </div>
@@ -243,10 +297,7 @@ export function ChargeView({
     case "qr_uncertain":
       return (
         <Stack>
-          <Notice
-            tone="incident"
-            label={uncertainLabel(charge)}
-          >
+          <Notice tone="incident" label={uncertainLabel(charge)}>
             {uncertainCopy(charge, amount)}
           </Notice>
           {heading}
@@ -287,7 +338,10 @@ function uncertainLabel(charge: ChargeDto): string {
 function uncertainCopy(charge: ChargeDto, amount: string): string {
   const tail =
     "Guarda la referencia. No se creó ningún cobro adicional y no repetiremos la solicitud por tu cuenta.";
-  if (charge.collectionMethod === "link" && charge.creationResult === "rejected") {
+  if (
+    charge.collectionMethod === "link" &&
+    charge.creationResult === "rejected"
+  ) {
     return `No se aceptó crear el enlace de ${amount}. ${tail}`;
   }
   if (charge.collectionMethod === "link") {
@@ -300,7 +354,42 @@ function uncertainCopy(charge: ChargeDto, amount: string): string {
 }
 
 function Stack({ children }: { children: React.ReactNode }) {
-  return <div className="flex flex-col gap-5 py-4">{children}</div>;
+  return (
+    <div className="flex flex-col gap-5 pt-5">
+      <h1 className="text-3xl font-bold text-foreground md:text-[2rem] md:leading-10">
+        Cobro CoDi
+      </h1>
+      {children}
+    </div>
+  );
+}
+
+function AmountTable({
+  commercial,
+  requested,
+}: {
+  commercial: number;
+  requested: number | null;
+}) {
+  return (
+    <dl className="divide-y divide-border rounded-lg border border-border bg-surface">
+      {requested !== null ? (
+        <div className="flex items-baseline justify-between gap-3 px-4 py-3">
+          <dt className="text-base text-foreground">Importe solicitado</dt>
+          <dd className="flex items-baseline gap-1.5 text-xl font-bold tabular-nums text-foreground">
+            {formatMxn(requested)}
+            <span className="text-base font-medium">MXN</span>
+          </dd>
+        </div>
+      ) : null}
+      <div className="flex items-baseline justify-between gap-3 px-4 py-3">
+        <dt className="text-base text-foreground">Importe comercial</dt>
+        <dd className="text-xl font-bold tabular-nums text-foreground">
+          {formatMxn(commercial)}
+        </dd>
+      </div>
+    </dl>
+  );
 }
 
 function methodName(charge: ChargeDto): string {

@@ -93,7 +93,17 @@ describe("AmountConfirmation — captura manual desde cero", () => {
     setup();
     expect(screen.getByLabelText(/Importe a cobrar \(MXN\)/)).toHaveFocus();
     expect(confirmButton()).toBeDisabled();
-    expect(screen.getByText("Sin importe")).toBeInTheDocument();
+    expect(screen.getByLabelText(/Importe a cobrar \(MXN\)/)).toHaveValue("");
+    expect(screen.queryByText("$0.00")).not.toBeInTheDocument();
+  });
+
+  it("la cifra se edita dentro de la card de Importe comercial, sin campo aparte", () => {
+    setup();
+    const card = screen.getByText("Importe comercial").parentElement!;
+    expect(card).toContainElement(
+      screen.getByLabelText(/Importe a cobrar \(MXN\)/),
+    );
+    expect(screen.getAllByRole("textbox")).toHaveLength(3);
   });
 
   it("la cifra grande se actualiza al escribir y NO confirma por sí sola", async () => {
@@ -217,6 +227,20 @@ describe("AmountConfirmation — importe precargado", () => {
     ).toBeDisabled();
   });
 
+  it("«Corregir importe» edita sobre la cifra y precarga el valor", async () => {
+    const { user } = setup({ initialCents: 15000 });
+    expect(
+      screen.queryByLabelText(/Importe a cobrar \(MXN\)/),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Corregir importe" }));
+    const field = screen.getByLabelText(/Importe a cobrar \(MXN\)/);
+    expect(field).toHaveValue("150.00");
+    expect(field).toHaveFocus();
+    expect(
+      screen.getByText("Importe comercial").parentElement,
+    ).toContainElement(field);
+  });
+
   it("«Corregir importe» abre el campo con el valor actual y pide confirmar de nuevo", async () => {
     const { onConfirm, user } = setup({ initialCents: 15050 });
     await user.click(screen.getByRole("button", { name: "Corregir importe" }));
@@ -316,9 +340,7 @@ describe("AmountConfirmation — forma de cobro", () => {
         screen.getByLabelText("Número de teléfono"),
         "5512345678",
       );
-      await user.click(
-        screen.getByRole("button", { name: "Confirmar cobro" }),
-      );
+      await user.click(screen.getByRole("button", { name: "Confirmar cobro" }));
 
       expect(onConfirm).not.toHaveBeenCalled();
       expect(
@@ -522,5 +544,67 @@ describe("AmountConfirmation — protección contra duplicados", () => {
       /No pudimos continuar/,
     );
     expect(confirmButton()).toBeEnabled();
+  });
+});
+
+describe("AmountConfirmation — composición G02", () => {
+  it("el título depende del origen: manual «Nuevo cobro», importe conocido «Confirmar importe»", () => {
+    const { unmount } = render(
+      <AmountConfirmation
+        initialCents={null}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByRole("heading", { name: "Nuevo cobro" }),
+    ).toBeInTheDocument();
+    unmount();
+
+    render(
+      <AmountConfirmation
+        initialCents={15000}
+        transcript="ciento cincuenta pesos"
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByRole("heading", { name: "Confirmar importe" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/ciento cincuenta pesos/)).toBeInTheDocument();
+  });
+
+  it("en el piloto separa el importe comercial del solicitado al banco", () => {
+    render(
+      <AmountConfirmation
+        initialCents={15000}
+        pilotFixedCent
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("Importe comercial")).toBeInTheDocument();
+    expect(screen.getAllByText("$150.00").length).toBeGreaterThan(0);
+    expect(
+      screen.getByText("Importe solicitado al banco · Piloto"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("$0.01")).toBeInTheDocument();
+  });
+
+  it("marca concepto y referencia como opcionales y cuenta hasta 7 dígitos", async () => {
+    const user = userEvent.setup();
+    render(
+      <AmountConfirmation
+        initialCents={15000}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getAllByText("(opcional)")).toHaveLength(2);
+    expect(screen.getByText("0/7")).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Referencia"), "81299999");
+    expect(screen.getByLabelText("Referencia")).toHaveValue("8129999");
+    expect(screen.getByText("7/7")).toBeInTheDocument();
   });
 });

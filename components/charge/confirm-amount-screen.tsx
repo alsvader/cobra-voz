@@ -101,7 +101,6 @@ export function ConfirmAmountScreen({
       transcript={transcript ?? undefined}
       onRetryVoice={transcript ? () => router.push(ROUTES.app) : undefined}
       onConfirm={handleConfirm}
-      onCancel={() => router.push(ROUTES.app)}
       pilotFixedCent={pilotFixedCent}
     />
   );

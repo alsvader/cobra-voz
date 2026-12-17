@@ -14,6 +14,8 @@ export type CoDiQrCardProps = {
   /** Descripción accesible, p. ej. «Código QR para cobrar $150.00». */
   label: string;
   className?: string;
+  /** `false` quita el marco propio cuando el código va dentro de otra tarjeta. */
+  framed?: boolean;
 };
 
 /**
@@ -27,6 +29,7 @@ export function CoDiQrCard({
   simulated,
   label,
   className,
+  framed = true,
 }: CoDiQrCardProps) {
   const drawing = useMemo(() => {
     try {
@@ -39,8 +42,8 @@ export function CoDiQrCard({
   if (!drawing) {
     return (
       <Notice tone="error" label="No pudimos mostrar el QR">
-        El código de este cobro no se pudo dibujar. Toca «Consultar estado»
-        o vuelve a Inicio; no se cobrará nada con un código que no se ve bien.
+        El código de este cobro no se pudo dibujar. Toca «Consultar estado» o
+        vuelve a Inicio; no se cobrará nada con un código que no se ve bien.
       </Notice>
     );
   }
@@ -50,7 +53,9 @@ export function CoDiQrCard({
       {simulated ? (
         <StatusBadge tone="info" label="QR de prueba · no sirve para pagar" />
       ) : null}
-      <div className="rounded-lg border border-border bg-white">
+      <div
+        className={cn("bg-white", framed && "rounded-lg border border-border")}
+      >
         <svg
           role="img"
           aria-label={label}

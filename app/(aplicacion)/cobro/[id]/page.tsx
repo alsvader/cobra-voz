@@ -4,10 +4,9 @@ import { Suspense } from "react";
 import { SearchX } from "lucide-react";
 import { getDb } from "@/adapters/db/client";
 import { ChargeScreen } from "@/components/charge/charge-screen";
-import { AppShell } from "@/components/ui/app-shell";
+import { ChargeTaskFrame } from "@/components/charge/charge-task-header";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ROUTES } from "@/lib/routes";
 import { serverNowMs } from "@/lib/server-time";
@@ -30,19 +29,15 @@ type Params = Promise<{ id: string }>;
  */
 export default function CobroPage({ params }: { params: Params }) {
   return (
-    <AppShell
-      header={
-        <PageHeader
-          title="Cobro CoDi"
-          backHref={ROUTES.app}
-          backLabel="Volver a Inicio"
-        />
-      }
+    <ChargeTaskFrame
+      backHref={ROUTES.app}
+      backLabel="Volver a Inicio"
+      chargeParams={params}
     >
       <Suspense fallback={<ChargeSkeleton />}>
         <ChargeContent params={params} />
       </Suspense>
-    </AppShell>
+    </ChargeTaskFrame>
   );
 }
 
@@ -89,7 +84,7 @@ async function ChargeContent({ params }: { params: Params }) {
 
 function ChargeSkeleton() {
   return (
-    <div className="flex flex-col gap-5 py-4" aria-hidden="true">
+    <div className="flex flex-col gap-5 pt-5" aria-hidden="true">
       <Skeleton className="h-20 rounded-lg" />
       <Skeleton className="h-32 rounded-xl" />
       <Skeleton className="mx-auto aspect-square w-58 rounded-lg min-[360px]:w-62" />
