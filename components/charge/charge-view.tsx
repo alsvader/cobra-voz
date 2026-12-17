@@ -202,6 +202,7 @@ export function ChargeView({
             <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-surface p-4">
               <CoDiQrCard
                 framed={false}
+                className="md:[&_svg[role=img]]:w-80"
                 payload={qr.payload}
                 simulated={qr.simulated}
                 label={`Código QR de CoDi. Importe solicitado ${formatMxn(requested ?? charge.amountCents)}. Importe comercial ${amount}.`}

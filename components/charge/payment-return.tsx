@@ -8,8 +8,8 @@ import { cn } from "@/lib/utils";
  */
 export function PaymentReturnFrame({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-1 justify-center bg-canvas px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] min-[360px]:px-4 md:px-6 md:pt-10 md:pb-12">
-      <div className="w-full max-w-[30rem] self-start rounded-xl border border-border bg-surface shadow-card md:max-w-[32.5rem]">
+    <div className="flex flex-1 justify-center bg-canvas px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] min-[360px]:px-4 md:items-center md:px-6 md:py-12">
+      <div className="w-full max-w-[30rem] self-start md:self-center rounded-xl border border-border bg-surface shadow-card md:max-w-[32.5rem]">
         <header className="px-4 pt-4 min-[400px]:px-5 md:px-6">
           <Logo className="h-11" />
         </header>

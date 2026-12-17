@@ -4,6 +4,7 @@ import { Suspense, type ReactNode } from "react";
 import { ArrowLeft, ChevronDown } from "lucide-react";
 import { getDb } from "@/adapters/db/client";
 import { Logo } from "@/components/brand/logo";
+import { AppRail, AppSidebar } from "@/components/shell/app-nav";
 import { branchesPath, chargePath } from "@/lib/routes";
 import { branches, charges } from "@/adapters/db/schema";
 import { chargeIdSchema } from "@/modules/charges/schemas";
@@ -43,7 +44,10 @@ export function ChargeTaskBar({
         >
           <ArrowLeft aria-hidden="true" className="size-6" />
         </Link>
-        <Logo className="h-10" />
+        <Logo className="h-10 xl:hidden" />
+        <span className="hidden text-lg font-semibold text-foreground xl:inline">
+          {backLabel}
+        </span>
       </div>
       <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border py-3">
         {context ? (
@@ -173,16 +177,20 @@ export function ChargeTaskFrame({
   children,
 }: ChargeTaskHeaderProps & { children: ReactNode }) {
   return (
-    <div className="flex flex-1 justify-center bg-canvas px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] min-[360px]:px-4 md:px-6 md:pt-10 md:pb-12">
-      <div className="w-full max-w-[30rem] self-start rounded-xl border border-border bg-surface shadow-card md:max-w-[32.5rem]">
-        <ChargeTaskHeader
-          backHref={backHref}
-          backLabel={backLabel}
-          switchBranchFrom={switchBranchFrom}
-          chargeParams={chargeParams}
-        />
-        <div className="px-4 pb-6 min-[400px]:px-5 md:px-6 md:pb-8">
-          {children}
+    <div className="flex flex-1 flex-col bg-canvas md:fixed md:inset-0 md:flex-row md:overflow-hidden">
+      <AppSidebar current="cobro" className="g01-desktop-sidebar" />
+      <AppRail current="cobro" className="g01-tablet-rail lg:my-6 lg:w-24" />
+      <div className="flex min-w-0 flex-1 justify-center px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] min-[360px]:px-4 md:min-h-0 md:overflow-y-auto md:px-6 md:pt-8 md:pb-12 lg:pt-10 xl:px-8 xl:pt-12">
+        <div className="w-full max-w-[30rem] self-start rounded-xl border border-border bg-surface shadow-card md:max-w-[32.5rem]">
+          <ChargeTaskHeader
+            backHref={backHref}
+            backLabel={backLabel}
+            switchBranchFrom={switchBranchFrom}
+            chargeParams={chargeParams}
+          />
+          <div className="px-4 pb-6 min-[400px]:px-5 md:px-6 md:pb-8">
+            {children}
+          </div>
         </div>
       </div>
     </div>

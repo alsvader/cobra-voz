@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { AppBar } from "@/components/shell/app-nav";
+import { AppBar, AppRail, AppSidebar } from "@/components/shell/app-nav";
 import { ReceivedToday } from "@/components/home/received-today";
 
 describe("AppBar", () => {
@@ -23,9 +23,9 @@ describe("AppBar", () => {
       "href",
       "/ventas",
     );
-    expect(
-      screen.getByRole("button", { name: "Cobrar" }),
-    ).not.toHaveAttribute("href");
+    expect(screen.getByRole("button", { name: "Cobrar" })).not.toHaveAttribute(
+      "href",
+    );
   });
 });
 
@@ -42,5 +42,23 @@ describe("ReceivedToday", () => {
       "href",
       "/ventas",
     );
+  });
+});
+
+describe("navegación durante un cobro", () => {
+  it("marca Cobrar como activo en el rail y Cobro manual en el sidebar", () => {
+    render(
+      <>
+        <AppRail current="cobro" />
+        <AppSidebar current="cobro" />
+      </>,
+    );
+    const marked = screen.getAllByRole("link", { current: "page" });
+    expect(marked.map((item) => item.textContent)).toEqual(["Cobro manual"]);
+    expect(
+      screen
+        .getAllByRole("button", { name: "Cobrar" })
+        .every((button) => button.getAttribute("aria-current") === "page"),
+    ).toBe(true);
   });
 });

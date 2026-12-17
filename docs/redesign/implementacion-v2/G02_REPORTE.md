@@ -45,6 +45,27 @@ pago haya fallado» ya no se muestra.
 - El importe se edita en la propia cifra de la card «Importe comercial».
 - S09 usa el verde del token `status-success`, más oscuro que el de la lámina.
 
+## Tablet y desktop (decisión del PO, 16 diciembre 2026)
+
+El paquete no trae láminas de tablet ni desktop para G02 y la SPEC pide tarea
+enfocada de 440-520 px sin navegación lateral. El PO decidió mostrar la
+navegación de la app alrededor de la tarea; esta es una excepción consciente a
+la SPEC solo para el flujo del comerciante (`/cobro/confirmar`, `/cobro/[id]`).
+
+- Móvil (<768 px): sin cambios, sin barra inferior.
+- Tablet (768-1279 px): rail de G01 y tarjeta de 480 px centrada; Cobrar activo.
+- Desktop (>=1280 px): sidebar de G01 (con logo), tarjeta de 520 px centrada,
+  «Volver a Inicio» en lugar del logo de la tarjeta y «Cobro manual» activo.
+- En espera el QR crece a 320 px desde 768 px.
+- Retornos públicos (S30/S31): sin navegación (no hay sesión). Solo se centran
+  verticalmente desde 768 px.
+- `NavCurrent` suma el valor `cobro` en `components/shell/app-nav.tsx`.
+
+## Estado de la revisión
+
+El PO probó en móvil, tablet y desktop todas las pantallas anteriores y las
+dio por buenas (16 diciembre 2026).
+
 ## Pendiente
 
 Cerrado, incierto, incidencia y generando (sin lámina);

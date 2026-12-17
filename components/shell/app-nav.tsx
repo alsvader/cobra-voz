@@ -23,6 +23,7 @@ import { ROUTES } from "@/lib/routes";
 
 export type NavCurrent =
   | "inicio"
+  | "cobro"
   | "ventas"
   | "comandas"
   | "caja"
@@ -226,7 +227,7 @@ export function AppBar({
         label="Cobrar"
         icon={Mic}
         items={chargeChoices}
-        active={false}
+        active={current === "cobro"}
         compact={false}
       />
       <TabLink
@@ -288,7 +289,7 @@ export function AppRail({
         label="Cobrar"
         icon={Mic}
         items={chargeChoices}
-        active={false}
+        active={current === "cobro"}
         compact
       />
       <TabLink
@@ -380,7 +381,10 @@ export function AppSidebar({
           <SideLink
             key={item.id}
             item={item}
-            active={current === "mostrador" && item.id === "mostrador"}
+            active={
+              (current === "mostrador" && item.id === "mostrador") ||
+              (current === "cobro" && item.id === "manual")
+            }
           />
         ))}
       </SideGroup>
