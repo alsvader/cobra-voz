@@ -378,7 +378,7 @@ describe("ChargeScreen — sincronización con el backend", () => {
     expect(fetchMock).toHaveBeenCalled();
   });
 
-  it("si la consulta falla: «Verificación no disponible», el QR sigue y no se declara rechazo", async () => {
+  it("si la consulta falla: «No pudimos verificar el pago», el QR sigue y no se declara rechazo", async () => {
     fetchMock.mockRejectedValue(new TypeError("sin red"));
     renderWaiting();
 
@@ -387,12 +387,20 @@ describe("ChargeScreen — sincronización con el backend", () => {
     );
 
     await flush();
-    expect(screen.getByText("Verificación no disponible")).toBeInTheDocument();
     expect(
-      screen.getByText(/no significa que el pago haya fallado/i),
+      screen.getByRole("heading", { name: "No pudimos verificar el pago" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Consulta de nuevo cuando tengas conexión."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Copiar referencia" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Consultar estado" }),
     ).toBeInTheDocument();
     expect(screen.getByTestId("codi-qr")).toBeInTheDocument();
-    expect(screen.getByText("Esperando confirmación")).toBeInTheDocument();
+    expect(screen.queryByText("Pago confirmado")).not.toBeInTheDocument();
     expect(screen.queryByText("Código expirado")).not.toBeInTheDocument();
   });
 

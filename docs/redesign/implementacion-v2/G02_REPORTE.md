@@ -1,0 +1,49 @@
+# G02 - Implementación F09 de Cobros (en curso)
+
+Rama `redesign/f09-g02-cobros`, base `f9288f0`. Referencias:
+`COBROS_FLUJO_PRINCIPAL.png` y `COBROS_ESTADOS.png`. Cada pantalla se detiene
+para revisión y aprobación del PO antes de seguir. Este registro avanza con
+cada pantalla aprobada; no sustituye el reporte final ni la matriz de QA.
+
+## Pantallas aprobadas por el PO
+
+| Pantalla | Ruta | Commit |
+| --- | --- | --- |
+| S06-07 Confirmación / captura | `/cobro/confirmar` | `31fc3ff` |
+| S08 Espera | `/cobro/[id]` (`waiting_payment`) | `31fc3ff` |
+| S09 Resultado confirmado | `/cobro/[id]` (`paid`) | `8478b60` |
+| Verificación interrumpida | `/cobro/[id]` (`waiting_payment` sin conexión) | ver `git log` (G02 verificación interrumpida) |
+
+## Nota: QR visible durante la verificación interrumpida
+
+La lámina `COBROS_ESTADOS.png` muestra solo la tarjeta «No pudimos verificar el
+pago», sin QR. La implementación conserva debajo de los botones la tabla de
+importes y el instrumento de cobro (QR, enlace o aviso). Motivo: la consulta
+falla por la red del comerciante, no porque el cobro haya dejado de estar
+vigente; ocultar el QR mientras el cliente lo escanea sería peor que una
+pantalla más larga, y una prueba existente exige que el QR siga visible.
+
+Decisión del PO (16 diciembre 2026): se deja así a propósito, aunque se ve
+distinto a la lámina, para recoger opiniones de otras personas al usarlo. Es
+una desviación consciente de la referencia, no un descuido. Si el feedback la
+rechaza, basta con no renderizar `instrument` en la rama `interrupted` de
+`components/charge/charge-view.tsx`. El texto anterior «Eso no significa que el
+pago haya fallado» ya no se muestra.
+
+## Decisiones vigentes de G02
+
+- Contexto comercio-sucursal siempre con chevron en la sucursal, como enlace a
+  `/sucursales` con retorno a la misma pantalla (`ChargeTaskHeader`). En un
+  cobro ya emitido se muestra la sucursal del cobro; cambiar la activa solo
+  afecta al siguiente.
+- El panel «Importe solicitado al banco» muestra el centavo del piloto solo
+  cuando el entorno es de producción; en local y preview el simulador pide el
+  importe comercial. No se tocó la regla del adaptador (`REAL_QR_AMOUNT_CENTS`).
+- El importe se edita en la propia cifra de la card «Importe comercial».
+- S09 usa el verde del token `status-success`, más oscuro que el de la lámina.
+
+## Pendiente
+
+Código expirado, cerrado, incierto, incidencia y generando; retornos S30/S31;
+matriz de aceptación, evidencia comparable y QA independiente. AUD-001
+(mensaje y mapeo de importes) sigue abierto hasta validarlo con el cliente real.

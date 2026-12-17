@@ -9,8 +9,10 @@ import {
   QrCode,
   ShoppingCart,
   Smartphone,
+  TriangleAlert,
 } from "lucide-react";
 import { AmountDisplay } from "@/components/charge/amount-display";
+import { CopyReferenceButton } from "@/components/charge/copy-reference-button";
 import { CoDiQrCard } from "@/components/charge/codi-qr-card";
 import { PaymentLinkCard } from "@/components/charge/payment-link-card";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -143,20 +145,40 @@ export function ChargeView({
             : qr
               ? "Pídele a tu cliente que escanee el código con su app bancaria. Solo marcaremos «Pagado» cuando el banco lo confirme."
               : "No encontramos el código de este cobro. No cobres con él; vuelve a Inicio y crea un cobro nuevo.";
+      const interrupted = connection === "unavailable";
       const missing =
         (charge.collectionMethod === "link" && !charge.paymentLink) ||
         (charge.collectionMethod === "qr" && !qr);
-      return (
-        <Stack>
-          <div
-            role="status"
-            aria-live="polite"
-            className="flex items-center gap-3 rounded-lg border border-status-warning/20 bg-status-warning-soft px-4 py-3 text-status-warning"
+      const actions = (
+        <div className="flex flex-col gap-3">
+          <Button
+            className="text-lg font-bold"
+            onClick={onRefresh}
+            disabled={refreshing}
           >
-            <Clock3 aria-hidden="true" className="size-7 shrink-0" />
-            <p className="text-xl font-bold">Esperando confirmación</p>
-          </div>
-          <Unavailable connection={connection} />
+            {refreshing ? "Consultando…" : "Consultar estado"}
+          </Button>
+          <Button
+            variant="outline"
+            size="lg"
+            className="text-lg font-bold"
+            onClick={onRequestClose}
+          >
+            Cerrar cobro
+          </Button>
+        </div>
+      );
+      const closeNotice = (
+        <>
+          {closeError ? (
+            <Notice tone="error" label="No se cerró el cobro">
+              {closeError}
+            </Notice>
+          ) : null}
+        </>
+      );
+      const instrument = (
+        <>
           <AmountTable commercial={charge.amountCents} requested={requested} />
           {missing ? (
             <Notice tone="warning" label="Sin código para cobrar">
@@ -189,6 +211,33 @@ export function ChargeView({
               </p>
             </div>
           ) : null}
+        </>
+      );
+      return interrupted ? (
+        <Stack>
+          <StateCard
+            icon={TriangleAlert}
+            tone="warning"
+            title="No pudimos verificar el pago"
+            reference={charge.reference}
+          >
+            Consulta de nuevo cuando tengas conexión.
+          </StateCard>
+          {closeNotice}
+          {actions}
+          {instrument}
+        </Stack>
+      ) : (
+        <Stack>
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex items-center gap-3 rounded-lg border border-status-warning/20 bg-status-warning-soft px-4 py-3 text-status-warning"
+          >
+            <Clock3 aria-hidden="true" className="size-7 shrink-0" />
+            <p className="text-xl font-bold">Esperando confirmación</p>
+          </div>
+          {instrument}
           <div className="flex items-center rounded-lg border border-border bg-surface">
             <div className="flex min-w-0 flex-[3] items-center gap-2.5 px-3 py-3 min-[400px]:gap-3 min-[400px]:px-4">
               <Hash
@@ -224,28 +273,8 @@ export function ChargeView({
               </>
             ) : null}
           </div>
-          {closeError ? (
-            <Notice tone="error" label="No se cerró el cobro">
-              {closeError}
-            </Notice>
-          ) : null}
-          <div className="flex flex-col gap-3">
-            <Button
-              className="text-lg font-bold"
-              onClick={onRefresh}
-              disabled={refreshing}
-            >
-              {refreshing ? "Consultando…" : "Consultar estado"}
-            </Button>
-            <Button
-              variant="outline"
-              size="lg"
-              className="text-lg font-bold"
-              onClick={onRequestClose}
-            >
-              Cerrar cobro
-            </Button>
-          </div>
+          {closeNotice}
+          {actions}
         </Stack>
       );
     }
@@ -434,6 +463,50 @@ function Stack({
       ) : null}
       {children}
     </div>
+  );
+}
+
+function StateCard({
+  icon: Icon,
+  tone,
+  title,
+  reference,
+  children,
+}: {
+  icon: ComponentType<{ className?: string; strokeWidth?: number }>;
+  tone: "warning" | "closed";
+  title: string;
+  reference: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section
+      role="status"
+      aria-live="polite"
+      className="flex flex-col items-center rounded-lg border border-border bg-surface px-4 pt-6 text-center"
+    >
+      <Icon
+        aria-hidden="true"
+        className={cn(
+          "size-16",
+          tone === "warning" ? "text-status-warning" : "text-primary",
+        )}
+        strokeWidth={1.5}
+      />
+      <h2 className="mt-3 text-[1.75rem] font-bold leading-9 text-foreground">
+        {title}
+      </h2>
+      <p className="mt-3 text-lg text-ink-600">{children}</p>
+      <div className="mt-5 flex w-full items-center justify-between gap-3 border-t border-border py-3 text-left">
+        <p className="flex min-w-0 flex-col">
+          <span className="text-sm text-ink-600">Referencia</span>
+          <strong className="text-lg font-bold tabular-nums text-foreground">
+            {reference}
+          </strong>
+        </p>
+        <CopyReferenceButton reference={reference} />
+      </div>
+    </section>
   );
 }
 
