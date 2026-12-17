@@ -13,7 +13,8 @@ cada pantalla aprobada; no sustituye el reporte final ni la matriz de QA.
 | S08 Espera | `/cobro/[id]` (`waiting_payment`) | `31fc3ff` |
 | S09 Resultado confirmado | `/cobro/[id]` (`paid`) | `8478b60` |
 | Verificación interrumpida | `/cobro/[id]` (`waiting_payment` sin conexión) | `b7969e0` |
-| Código expirado | `/cobro/[id]` (`expired`) | ver `git log` (G02 código expirado) |
+| Código expirado | `/cobro/[id]` (`expired`) | `46da1b5` |
+| S30 Solicitud enviada | `/enlace/pago-completado` | ver `git log` (G02 solicitud enviada) |
 
 ## Nota: QR visible durante la verificación interrumpida
 

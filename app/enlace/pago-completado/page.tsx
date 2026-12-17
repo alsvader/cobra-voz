@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
-import { Logo } from "@/components/brand/logo";
-import { AppShell } from "@/components/ui/app-shell";
-import { Notice } from "@/components/ui/notice";
+import { Info } from "lucide-react";
+import {
+  PaymentReturnCard,
+  PaymentReturnFrame,
+} from "@/components/charge/payment-return";
 
 export const metadata: Metadata = {
   title: "Solicitud enviada",
@@ -11,13 +13,10 @@ export const metadata: Metadata = {
 
 export default function PaymentLinkPaidPage() {
   return (
-    <AppShell>
-      <div className="flex flex-1 flex-col justify-center gap-6 py-10">
-        <Logo className="h-16" />
-        <Notice tone="info" label="Solicitud enviada">
-          Espera la confirmación del comercio. Esta página no confirma el pago.
-        </Notice>
-      </div>
-    </AppShell>
+    <PaymentReturnFrame>
+      <PaymentReturnCard icon={Info} tone="info" title="Solicitud enviada">
+        Espera la confirmación del comercio. Esta página no confirma el pago.
+      </PaymentReturnCard>
+    </PaymentReturnFrame>
   );
 }
