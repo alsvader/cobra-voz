@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import Link from "next/link";
 import {
   CircleCheck,
+  CircleMinus,
   Clock3,
   Hash,
   Landmark,
@@ -394,14 +395,33 @@ export function ChargeView({
     case "locally_closed":
       return (
         <Stack>
-          <Notice tone="closed" label="Cobro cerrado">
+          <StateCard
+            icon={CircleMinus}
+            tone="closed"
+            title="Cobro cerrado"
+            reference={charge.reference}
+          >
             Solo se cerró en CobraVoz; no cancela un pago en el banco.
-          </Notice>
-          {heading}
-          {referenceLine}
+          </StateCard>
           <div className="flex flex-col gap-3">
-            {goHome("Volver a Inicio")}
-            {detail}
+            <Link
+              href={ROUTES.app}
+              className={cn(
+                buttonVariants({ variant: "primary", size: "lg" }),
+                "text-lg font-bold",
+              )}
+            >
+              Volver a Inicio
+            </Link>
+            <Link
+              href={salePath(charge.id, "cobro")}
+              className={cn(
+                buttonVariants({ variant: "outline", size: "lg" }),
+                "text-lg font-bold",
+              )}
+            >
+              Ver detalle
+            </Link>
           </div>
         </Stack>
       );
@@ -409,12 +429,23 @@ export function ChargeView({
     case "qr_uncertain":
       return (
         <Stack>
-          <Notice tone="incident" label={uncertainLabel(charge)}>
+          <StateCard
+            icon={TriangleAlert}
+            tone="incident"
+            title={uncertainLabel(charge)}
+            reference={charge.reference}
+          >
             {uncertainCopy(charge, amount)}
-          </Notice>
-          {heading}
-          {referenceLine}
-          {goHome("Volver a Inicio")}
+          </StateCard>
+          <Link
+            href={ROUTES.app}
+            className={cn(
+              buttonVariants({ variant: "primary", size: "lg" }),
+              "text-lg font-bold",
+            )}
+          >
+            Volver a Inicio
+          </Link>
         </Stack>
       );
 
@@ -493,7 +524,7 @@ function StateCard({
   children,
 }: {
   icon: ComponentType<{ className?: string; strokeWidth?: number }>;
-  tone: "warning" | "closed";
+  tone: "warning" | "closed" | "incident";
   title: string;
   reference: string;
   children: React.ReactNode;
@@ -508,7 +539,9 @@ function StateCard({
         aria-hidden="true"
         className={cn(
           "size-16",
-          tone === "warning" ? "text-status-warning" : "text-primary",
+          tone === "warning" && "text-status-warning",
+          tone === "closed" && "text-primary",
+          tone === "incident" && "text-status-incident",
         )}
         strokeWidth={1.5}
       />

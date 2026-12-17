@@ -61,6 +61,15 @@ la SPEC solo para el flujo del comerciante (`/cobro/confirmar`, `/cobro/[id]`).
   verticalmente desde 768 px.
 - `NavCurrent` suma el valor `cobro` en `components/shell/app-nav.tsx`.
 
+## Estados sin lámina
+
+Cobro cerrado localmente y QR/aviso/enlace incierto usan la tarjeta de estado
+de la verificación interrumpida y del código expirado (ícono, título, texto,
+referencia copiable). No hay referencia del PO para ellos: son composición
+derivada del sistema, pendiente de aprobación visual. Cerrado conserva
+«Volver a Inicio» y «Ver detalle»; incierto solo «Volver a Inicio» y no ofrece
+reintento (regla vigente: no se repite la solicitud al proveedor).
+
 ## Estado de la revisión
 
 El PO probó en móvil, tablet y desktop todas las pantallas anteriores y las
@@ -68,6 +77,6 @@ dio por buenas (16 diciembre 2026).
 
 ## Pendiente
 
-Cerrado, incierto, incidencia y generando (sin lámina);
+Incidencia y generando (sin lámina);
 matriz de aceptación, evidencia comparable y QA independiente. AUD-001
 (mensaje y mapeo de importes) sigue abierto hasta validarlo con el cliente real.

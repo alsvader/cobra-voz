@@ -198,7 +198,11 @@ describe("ChargeView — variantes por estado persistido", () => {
       screen.getByText(/no repetiremos la solicitud/i),
     ).toBeInTheDocument();
     expect(screen.queryByTestId("codi-qr")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(
+      screen
+        .getAllByRole("button")
+        .map((button) => button.getAttribute("aria-label")),
+    ).toEqual(["Copiar referencia"]);
   });
 
   it("incidencia: sin éxito ni QR", () => {
@@ -243,7 +247,11 @@ describe("ChargeView — variantes por estado persistido", () => {
     expect(
       screen.getByText(/no repetiremos la solicitud/i),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(
+      screen
+        .getAllByRole("button")
+        .map((button) => button.getAttribute("aria-label")),
+    ).toEqual(["Copiar referencia"]);
   });
 
   it("esperando pago sin QR registrado no inventa uno", () => {
