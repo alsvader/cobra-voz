@@ -50,7 +50,7 @@ export function TransactionRow({
       <li>
         <Link
           href={href}
-          className="flex min-h-16 flex-wrap items-center gap-3 bg-surface p-3 md:gap-2 md:px-0 lg:gap-3 lg:rounded-md lg:border lg:border-border lg:px-3 xl:rounded-none xl:border-0 xl:px-0"
+          className="flex min-h-16 flex-wrap items-center gap-3 bg-surface p-3 md:gap-2 md:px-0 lg:gap-3 lg:rounded-md lg:border lg:border-border lg:px-3 xl:rounded-none xl:border-0 xl:px-0 xl:py-4"
         >
           <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary lg:size-12">
             <Icon aria-hidden="true" className="size-6" />

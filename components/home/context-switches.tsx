@@ -37,8 +37,8 @@ export function ContextSwitches({
         className={cn(
           field,
           compact
-            ? "border-0 bg-transparent px-0 text-lg font-bold md:flex-[0_1_auto] md:rounded-none md:text-base md:hover:text-primary md:focus-visible:outline-2 md:focus-visible:outline-offset-2 md:focus-visible:outline-focus"
-            : "font-bold",
+            ? "border-0 bg-transparent px-0 text-lg font-bold md:flex-[0_1_auto] md:rounded-none md:text-base md:hover:text-primary md:focus-visible:outline-2 md:focus-visible:outline-offset-2 md:focus-visible:outline-focus xl:text-lg"
+            : "font-bold xl:text-lg",
         )}
       >
         <span className="min-w-0 break-words">{merchantName}</span>
@@ -53,8 +53,8 @@ export function ContextSwitches({
         className={cn(
           field,
           compact
-            ? "w-auto max-w-[52%] flex-none justify-end gap-2 rounded-none border-0 bg-transparent px-0 text-base font-normal md:max-w-none md:flex-[0_1_auto] md:justify-between md:border-l md:border-border md:pl-4 md:font-medium md:hover:text-primary md:focus-visible:outline-2 md:focus-visible:outline-offset-2 md:focus-visible:outline-focus"
-            : "font-medium",
+            ? "w-auto max-w-[52%] flex-none justify-end gap-2 rounded-none border-0 bg-transparent px-0 text-base font-normal md:max-w-none md:flex-[0_1_auto] md:justify-between md:border-l md:border-border md:pl-4 md:font-medium md:hover:text-primary md:focus-visible:outline-2 md:focus-visible:outline-offset-2 md:focus-visible:outline-focus xl:text-lg"
+            : "font-medium xl:text-lg",
         )}
       >
         <span className="min-w-0 break-words">{branchName}</span>

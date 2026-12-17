@@ -91,7 +91,7 @@ async function HomeContent({ searchParams }: { searchParams: Search }) {
       frame="workspace"
       sideNav={
         <>
-          <AppSidebar current="inicio" />
+          <AppSidebar current="inicio" className="g01-desktop-sidebar" />
           <AppRail
             current="inicio"
             className="g01-tablet-rail lg:my-6 lg:w-24"
@@ -113,21 +113,19 @@ async function HomeContent({ searchParams }: { searchParams: Search }) {
       }
     >
       <RefreshOnShow />
-      <header className="mb-4 hidden items-center justify-between gap-6 xl:flex">
-        <h1 className="text-[28px] font-bold leading-9 text-foreground">
-          Inicio
-        </h1>
-        <ContextSwitches {...context} className="max-w-[35rem]" />
+      <header className="mb-4 hidden items-center justify-between gap-6 xl:mb-10 xl:flex">
+        <h1 className="text-3xl font-bold text-foreground">Inicio</h1>
+        <ContextSwitches {...context} compact className="max-w-[35rem]" />
       </header>
 
       <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] xl:gap-6">
-        <div className="contents md:flex md:min-w-0 md:flex-col md:gap-4 xl:gap-5">
+        <div className="contents md:flex md:min-w-0 md:flex-col md:gap-4 xl:gap-10">
           <section
             id="cobro-voz"
             aria-label="Cobrar"
-            className="order-2 flex scroll-mt-4 flex-col gap-3 md:order-none md:rounded-lg md:border md:border-border md:bg-surface md:p-4 lg:gap-4 lg:p-5"
+            className="order-2 flex scroll-mt-4 flex-col gap-3 md:order-none md:rounded-lg md:border md:border-border md:bg-surface md:p-4 lg:gap-4 lg:p-5 xl:min-h-[21rem] xl:justify-between xl:p-6"
           >
-            <h2 className="text-xl font-bold text-foreground max-md:sr-only lg:text-2xl">
+            <h2 className="text-xl font-bold text-foreground max-md:sr-only lg:text-2xl xl:text-3xl">
               Cobros
             </h2>
             <VoiceCapture
@@ -138,7 +136,7 @@ async function HomeContent({ searchParams }: { searchParams: Search }) {
               href={ROUTES.confirmAmount}
               className={cn(
                 buttonVariants({ variant: "outline", size: "md" }),
-                "w-full border-border-interactive text-lg font-bold md:text-xl lg:h-14 lg:[&_svg]:size-6",
+                "w-full border-border-interactive text-lg font-bold md:text-xl lg:h-14 lg:[&_svg]:size-6 xl:h-16 xl:text-2xl xl:[&_svg]:size-8",
               )}
             >
               <Keyboard aria-hidden="true" />
@@ -146,7 +144,7 @@ async function HomeContent({ searchParams }: { searchParams: Search }) {
             </Link>
             {pending ? <PendingChargeNotice /> : null}
           </section>
-          <div className="order-3 md:order-none md:rounded-lg md:border md:border-border md:bg-surface md:p-4 lg:p-5">
+          <div className="order-3 md:order-none md:rounded-lg md:border md:border-border md:bg-surface md:p-4 lg:p-5 xl:p-6">
             <OperationShortcuts />
           </div>
         </div>
@@ -177,10 +175,10 @@ async function HomeContent({ searchParams }: { searchParams: Search }) {
           </div>
           <section
             aria-label="Movimientos recientes"
-            className="order-4 flex flex-col gap-3 md:order-none md:rounded-lg md:border md:border-border md:bg-surface md:p-3 lg:p-4"
+            className="order-4 flex flex-col gap-3 md:order-none md:rounded-lg md:border md:border-border md:bg-surface md:p-3 lg:p-4 xl:p-6"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="shrink-0 text-xl font-bold text-foreground lg:text-2xl">
+              <h2 className="shrink-0 text-xl font-bold text-foreground lg:text-2xl xl:text-3xl">
                 Movimientos recientes
               </h2>
               {recent.nextCursor ? <AllSalesLink /> : null}

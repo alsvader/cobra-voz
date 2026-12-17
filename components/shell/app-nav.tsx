@@ -353,11 +353,20 @@ function SideGroup({
 }
 
 /** Sidebar de escritorio, agrupado. Inventario abre el catálogo: no hay otra ruta. */
-export function AppSidebar({ current }: { current: NavCurrent }) {
+export function AppSidebar({
+  current,
+  className,
+}: {
+  current: NavCurrent;
+  className?: string;
+}) {
   return (
     <nav
       aria-label="Principal"
-      className="hidden w-60 shrink-0 flex-col border-r border-border bg-surface px-3 py-4 print:hidden xl:flex"
+      className={cn(
+        "hidden w-60 shrink-0 flex-col border-r border-border bg-surface px-3 py-4 print:hidden xl:flex",
+        className,
+      )}
     >
       <Link href={ROUTES.app} className="mb-3 rounded-md px-3 py-2">
         <Logo />

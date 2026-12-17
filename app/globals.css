@@ -182,3 +182,44 @@
     }
   }
 }
+
+@layer utilities {
+  @media (min-width: 80rem) {
+    .g01-desktop-sidebar {
+      overflow-y: auto;
+    }
+
+    .g01-desktop-sidebar > a:first-child {
+      margin-bottom: 4px;
+    }
+
+    .g01-desktop-sidebar > a:first-child img {
+      height: 48px;
+    }
+
+    .g01-desktop-sidebar a:not(:first-child) {
+      font-size: 16px;
+    }
+
+    .g01-desktop-sidebar p {
+      padding-top: 8px;
+      font-size: 14px;
+    }
+
+    .g01-desktop-sidebar [aria-current="page"] {
+      position: relative;
+      font-weight: 700;
+    }
+
+    .g01-desktop-sidebar [aria-current="page"]::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: -4px;
+      width: 4px;
+      border-radius: 4px;
+      background: var(--color-primary);
+    }
+  }
+}
