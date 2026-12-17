@@ -78,7 +78,11 @@ describe("ChargeView — variantes por estado persistido", () => {
     expect(screen.getByText("Generando QR")).toBeInTheDocument();
     expect(screen.queryByTestId("codi-qr")).not.toBeInTheDocument();
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(
+      screen
+        .getAllByRole("button")
+        .map((button) => button.getAttribute("aria-label")),
+    ).toEqual(["Copiar referencia"]);
   });
 
   it("esperando una notificación: muestra los últimos 4 dígitos y no el QR", () => {

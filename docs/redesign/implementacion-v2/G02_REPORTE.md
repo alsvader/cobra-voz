@@ -63,12 +63,15 @@ la SPEC solo para el flujo del comerciante (`/cobro/confirmar`, `/cobro/[id]`).
 
 ## Estados sin lámina
 
-Cobro cerrado localmente y QR/aviso/enlace incierto usan la tarjeta de estado
+Cobro cerrado localmente, QR/aviso/enlace incierto, incidencia y generando usan la tarjeta de estado
 de la verificación interrumpida y del código expirado (ícono, título, texto,
 referencia copiable). No hay referencia del PO para ellos: son composición
 derivada del sistema, pendiente de aprobación visual. Cerrado conserva
 «Volver a Inicio» y «Ver detalle»; incierto solo «Volver a Inicio» y no ofrece
-reintento (regla vigente: no se repite la solicitud al proveedor).
+reintento (regla vigente: no se repite la solicitud al proveedor). Incidencia
+conserva «Volver a Inicio» y «Ver detalle». Generando muestra un indicador
+girando (quieto con movimiento reducido), el mensaje de no cerrar la pantalla y
+la referencia, sin acciones.
 
 ## Estado de la revisión
 
@@ -77,6 +80,5 @@ dio por buenas (16 diciembre 2026).
 
 ## Pendiente
 
-Incidencia y generando (sin lámina);
-matriz de aceptación, evidencia comparable y QA independiente. AUD-001
+Matriz de aceptación, evidencia comparable y QA independiente. AUD-001
 (mensaje y mapeo de importes) sigue abierto hasta validarlo con el cliente real.

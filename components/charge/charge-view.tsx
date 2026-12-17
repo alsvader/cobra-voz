@@ -12,7 +12,6 @@ import {
   Smartphone,
   TriangleAlert,
 } from "lucide-react";
-import { AmountDisplay } from "@/components/charge/amount-display";
 import { CopyReferenceButton } from "@/components/charge/copy-reference-button";
 import { CoDiQrCard } from "@/components/charge/codi-qr-card";
 import { PaymentLinkCard } from "@/components/charge/payment-link-card";
@@ -67,69 +66,28 @@ export function ChargeView({
     simulatedQr: charge.qr?.simulated,
     openAmount: charge.openAmount,
   });
-  const heading = (
-    <AmountDisplay
-      cents={charge.amountCents}
-      label="Importe a cobrar"
-      className="gap-1 py-5"
-    />
-  );
-  const referenceLine = (
-    <p className="text-center text-base text-muted-foreground">
-      Referencia{" "}
-      <strong className="font-semibold tabular-nums text-foreground">
-        {charge.reference}
-      </strong>
-    </p>
-  );
-  const goHome = (label: string) => (
-    <Link
-      href={ROUTES.app}
-      className={buttonVariants({
-        variant: label === "Nuevo cobro" ? "primary" : "outline",
-        size: "lg",
-      })}
-    >
-      {label}
-    </Link>
-  );
-  const detail = (
-    <Link
-      href={salePath(charge.id, "cobro")}
-      className={buttonVariants({ variant: "outline", size: "md" })}
-    >
-      Ver detalle
-    </Link>
-  );
-
   switch (charge.status) {
     case "created":
       return (
         <Stack>
-          <Notice
-            tone="info"
-            label={
+          <StateCard
+            icon={Spinner}
+            tone="closed"
+            title={
               charge.collectionMethod === "pn"
                 ? "Enviando aviso"
                 : charge.collectionMethod === "link"
                   ? "Creando enlace"
                   : "Generando QR"
             }
+            reference={charge.reference}
           >
             {charge.collectionMethod === "pn"
               ? "Estamos enviando el aviso. Todavía no hay nada que cobrar: no cierres esta pantalla."
               : charge.collectionMethod === "link"
                 ? "Estamos creando el enlace. Todavía no hay nada que cobrar: no cierres esta pantalla."
                 : "Estamos generando el código. Todavía no hay nada que cobrar: no cierres esta pantalla."}
-          </Notice>
-          {heading}
-          {referenceLine}
-          <div
-            className="mx-auto flex aspect-square w-58 items-center justify-center rounded-lg border border-dashed border-border bg-surface text-muted-foreground min-[360px]:w-62"
-            aria-hidden="true"
-          >
-            <LoaderCircle className="size-8 animate-spin motion-reduce:animate-none" />
-          </div>
+          </StateCard>
           <Unavailable connection={connection} />
         </Stack>
       );
@@ -452,15 +410,34 @@ export function ChargeView({
     case "incident":
       return (
         <Stack>
-          <Notice tone="incident" label="Incidencia">
+          <StateCard
+            icon={TriangleAlert}
+            tone="incident"
+            title="Incidencia"
+            reference={charge.reference}
+          >
             Hay una situación sin resolver con este cobro. Guarda la referencia:
             no lo daremos por pagado hasta que el banco lo confirme.
-          </Notice>
-          {heading}
-          {referenceLine}
+          </StateCard>
           <div className="flex flex-col gap-3">
-            {goHome("Volver a Inicio")}
-            {detail}
+            <Link
+              href={ROUTES.app}
+              className={cn(
+                buttonVariants({ variant: "primary", size: "lg" }),
+                "text-lg font-bold",
+              )}
+            >
+              Volver a Inicio
+            </Link>
+            <Link
+              href={salePath(charge.id, "cobro")}
+              className={cn(
+                buttonVariants({ variant: "outline", size: "lg" }),
+                "text-lg font-bold",
+              )}
+            >
+              Ver detalle
+            </Link>
           </div>
         </Stack>
       );
@@ -513,6 +490,14 @@ function Stack({
       ) : null}
       {children}
     </div>
+  );
+}
+
+function Spinner({ className }: { className?: string }) {
+  return (
+    <LoaderCircle
+      className={cn(className, "animate-spin motion-reduce:animate-none")}
+    />
   );
 }
 
