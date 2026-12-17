@@ -1,11 +1,22 @@
+import type { ComponentType } from "react";
 import Link from "next/link";
-import { Clock3, Hash, LoaderCircle, Smartphone } from "lucide-react";
+import {
+  CircleCheck,
+  Clock3,
+  Hash,
+  Landmark,
+  LoaderCircle,
+  QrCode,
+  ShoppingCart,
+  Smartphone,
+} from "lucide-react";
 import { AmountDisplay } from "@/components/charge/amount-display";
 import { CoDiQrCard } from "@/components/charge/codi-qr-card";
 import { PaymentLinkCard } from "@/components/charge/payment-link-card";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { ROUTES, salePath } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 import { formatMxn } from "@/modules/charges/amount";
 import type { ChargeDto } from "@/modules/charges/types";
 import { requestedProviderCents } from "@/components/charge/provider-amount";
@@ -241,24 +252,77 @@ export function ChargeView({
 
     case "paid":
       return (
-        <Stack>
-          <Notice tone="success" label="Pago confirmado">
-            {typeof charge.receivedCents === "number"
-              ? `El banco confirmó el importe recibido de ${formatMxn(charge.receivedCents)}.`
-              : "El banco confirmó el pago. Esta pantalla todavía no tiene el monto conciliado."}
-          </Notice>
-          <AmountFacts
-            commercial={charge.amountCents}
-            requested={requested}
-            received={charge.receivedCents}
-          />
-          <p className="text-center text-base text-foreground">
-            {methodName(charge)}
-          </p>
-          {referenceLine}
+        <Stack heading={false}>
+          <div className="flex flex-col items-center gap-1 pt-2 text-center">
+            <CircleCheck
+              aria-hidden="true"
+              className="size-20 text-status-success"
+              strokeWidth={1.75}
+            />
+            <h1 className="mt-2 text-[2rem] font-bold leading-10 text-status-success">
+              Pago confirmado
+            </h1>
+            {typeof charge.receivedCents === "number" ? (
+              <>
+                <p className="mt-3 text-lg text-ink-600">Importe recibido</p>
+                <p className="flex flex-wrap items-baseline justify-center gap-x-2 text-amount-sm font-bold tabular-nums text-foreground min-[360px]:text-amount">
+                  {formatMxn(charge.receivedCents)}
+                  <span className="text-xl font-medium">MXN</span>
+                </p>
+              </>
+            ) : (
+              <p className="mt-3 text-base text-foreground">
+                El banco confirmó el pago. Esta pantalla todavía no tiene el
+                monto conciliado.
+              </p>
+            )}
+          </div>
+          <dl className="divide-y divide-border rounded-lg border border-border bg-surface">
+            <ResultRow
+              icon={ShoppingCart}
+              label="Importe comercial"
+              value={amount}
+              strong
+            />
+            {requested !== null ? (
+              <ResultRow
+                icon={Landmark}
+                label="Importe solicitado"
+                value={formatMxn(requested)}
+                strong
+              />
+            ) : null}
+            <ResultRow
+              icon={QrCode}
+              label="Método"
+              value={methodName(charge)}
+            />
+            <ResultRow
+              icon={Hash}
+              label="Referencia"
+              value={charge.reference}
+              strong
+            />
+          </dl>
           <div className="flex flex-col gap-3">
-            {goHome("Nuevo cobro")}
-            {detail}
+            <Link
+              href={ROUTES.app}
+              className={cn(
+                buttonVariants({ variant: "primary", size: "lg" }),
+                "text-lg font-bold",
+              )}
+            >
+              Nuevo cobro
+            </Link>
+            <Link
+              href={salePath(charge.id, "cobro")}
+              className={cn(
+                buttonVariants({ variant: "outline", size: "lg" }),
+                "text-lg font-bold",
+              )}
+            >
+              Ver detalle
+            </Link>
           </div>
         </Stack>
       );
@@ -353,13 +417,56 @@ function uncertainCopy(charge: ChargeDto, amount: string): string {
   return `No sabemos si se generó el código de ${amount}. ${tail}`;
 }
 
-function Stack({ children }: { children: React.ReactNode }) {
+function Stack({
+  children,
+  heading = true,
+}: {
+  children: React.ReactNode;
+  /** `false` cuando la propia vista aporta el `h1` (resultado confirmado). */
+  heading?: boolean;
+}) {
   return (
     <div className="flex flex-col gap-5 pt-5">
-      <h1 className="text-3xl font-bold text-foreground md:text-[2rem] md:leading-10">
-        Cobro CoDi
-      </h1>
+      {heading ? (
+        <h1 className="text-3xl font-bold text-foreground md:text-[2rem] md:leading-10">
+          Cobro CoDi
+        </h1>
+      ) : null}
       {children}
+    </div>
+  );
+}
+
+function ResultRow({
+  icon: Icon,
+  label,
+  value,
+  strong = false,
+}: {
+  icon: ComponentType<{ className?: string }>;
+  label: string;
+  value: string;
+  strong?: boolean;
+}) {
+  return (
+    <div className="flex items-center gap-3 px-4 py-3.5">
+      <Icon
+        aria-hidden="true"
+        className="hidden size-7 shrink-0 text-primary min-[360px]:block"
+      />
+      <dt className="min-w-min flex-1 text-base text-foreground min-[400px]:text-lg">
+        {label}
+      </dt>
+      <dd
+        className={cn(
+          "shrink-0 whitespace-nowrap text-right tabular-nums text-foreground",
+          strong
+            ? "text-lg font-bold min-[400px]:text-xl"
+            : "text-base min-[400px]:text-lg",
+        )}
+      >
+        {value}
+      </dd>
     </div>
   );
 }
@@ -397,53 +504,6 @@ function methodName(charge: ChargeDto): string {
   if (charge.collectionMethod === "pn") return "CoDi · Notificación";
   if (charge.collectionMethod === "link") return "CoDi · Enlace";
   return "CoDi · QR";
-}
-
-function AmountFacts({
-  commercial,
-  requested,
-  received,
-}: {
-  commercial: number;
-  requested: number | null;
-  received?: number | null;
-}) {
-  return (
-    <dl className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4">
-      {typeof received === "number" ? (
-        <Fact label="Importe recibido" value={formatMxn(received)} emphasis />
-      ) : null}
-      <Fact label="Importe comercial" value={formatMxn(commercial)} />
-      {requested !== null ? (
-        <Fact label="Importe solicitado" value={formatMxn(requested)} />
-      ) : null}
-    </dl>
-  );
-}
-
-function Fact({
-  label,
-  value,
-  emphasis = false,
-}: {
-  label: string;
-  value: string;
-  emphasis?: boolean;
-}) {
-  return (
-    <div className="flex items-baseline justify-between gap-3">
-      <dt className="text-sm text-ink-500">{label}</dt>
-      <dd
-        className={
-          emphasis
-            ? "text-2xl font-bold tabular-nums text-foreground"
-            : "font-semibold tabular-nums text-foreground"
-        }
-      >
-        {value}
-      </dd>
-    </div>
-  );
 }
 
 function Unavailable({ connection }: { connection: "ok" | "unavailable" }) {

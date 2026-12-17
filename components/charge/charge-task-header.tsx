@@ -4,7 +4,7 @@ import { Suspense, type ReactNode } from "react";
 import { ArrowLeft, ChevronDown } from "lucide-react";
 import { getDb } from "@/adapters/db/client";
 import { Logo } from "@/components/brand/logo";
-import { branchesPath } from "@/lib/routes";
+import { branchesPath, chargePath } from "@/lib/routes";
 import { branches, charges } from "@/adapters/db/schema";
 import { chargeIdSchema } from "@/modules/charges/schemas";
 import { findActiveBranchForUser } from "@/modules/branches/service";
@@ -97,6 +97,7 @@ async function ChargeTaskContextBar({
   ]);
   const merchant = memberships.find((item) => item.id === merchantId);
   let branchName = branch.name;
+  let branchHref: string | undefined;
   if (chargeParams) {
     // El contexto de un cobro ya emitido es el de su sucursal, no la activa.
     const id = chargeIdSchema.safeParse((await chargeParams).id);
@@ -107,10 +108,13 @@ async function ChargeTaskContextBar({
         .innerJoin(branches, eq(branches.id, charges.branchId))
         .where(and(eq(charges.id, id.data), eq(charges.merchantId, merchantId)))
         .limit(1);
-      if (row) branchName = row.name;
+      if (row) {
+        branchName = row.name;
+        // El cobro conserva su sucursal; cambiar la activa solo afecta al siguiente.
+        branchHref = branchesPath(chargePath(id.data));
+      }
     }
   }
-  let branchHref: string | undefined;
   if (switchBranchFrom) {
     const { centavos, frase } = await switchBranchFrom.search;
     const query = new URLSearchParams();

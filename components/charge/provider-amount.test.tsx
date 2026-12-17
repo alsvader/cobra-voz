@@ -6,12 +6,10 @@ import type { ChargeDto } from "@/modules/charges/types";
 
 describe("requestedProviderCents", () => {
   it("en el piloto real pide un centavo y en el simulador el importe comercial", () => {
-    expect(
-      requestedProviderCents(15_000, { pilotFixedCent: true }),
-    ).toBe(1);
-    expect(
-      requestedProviderCents(15_000, { pilotFixedCent: false }),
-    ).toBe(15_000);
+    expect(requestedProviderCents(15_000, { pilotFixedCent: true })).toBe(1);
+    expect(requestedProviderCents(15_000, { pilotFixedCent: false })).toBe(
+      15_000,
+    );
     expect(
       requestedProviderCents(15_000, {
         pilotFixedCent: true,
@@ -19,7 +17,10 @@ describe("requestedProviderCents", () => {
       }),
     ).toBe(15_000);
     expect(
-      requestedProviderCents(15_000, { pilotFixedCent: true, openAmount: true }),
+      requestedProviderCents(15_000, {
+        pilotFixedCent: true,
+        openAmount: true,
+      }),
     ).toBeNull();
   });
 });
@@ -55,9 +56,10 @@ describe("ChargeView pago confirmado", () => {
     );
 
     expect(screen.getByText("Pago confirmado")).toBeInTheDocument();
+    expect(screen.getByText("Importe recibido")).toBeInTheDocument();
     expect(
-      screen.getByText(/importe recibido de \$0\.01/),
-    ).toBeInTheDocument();
+      screen.getByText("Importe recibido").nextElementSibling,
+    ).toHaveTextContent("$0.01");
     expect(
       screen.queryByText(/confirmó el pago de \$150\.00/),
     ).not.toBeInTheDocument();
