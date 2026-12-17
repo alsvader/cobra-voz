@@ -14,7 +14,8 @@ cada pantalla aprobada; no sustituye el reporte final ni la matriz de QA.
 | S09 Resultado confirmado | `/cobro/[id]` (`paid`) | `8478b60` |
 | Verificación interrumpida | `/cobro/[id]` (`waiting_payment` sin conexión) | `b7969e0` |
 | Código expirado | `/cobro/[id]` (`expired`) | `46da1b5` |
-| S30 Solicitud enviada | `/enlace/pago-completado` | ver `git log` (G02 solicitud enviada) |
+| S30 Solicitud enviada | `/enlace/pago-completado` | `85d98b4` |
+| S31 Pago no enviado | `/enlace/pago-cancelado` | ver `git log` (G02 pago no enviado) |
 
 ## Nota: QR visible durante la verificación interrumpida
 
@@ -46,6 +47,6 @@ pago haya fallado» ya no se muestra.
 
 ## Pendiente
 
-Cerrado, incierto, incidencia y generando; retornos S30/S31;
+Cerrado, incierto, incidencia y generando (sin lámina);
 matriz de aceptación, evidencia comparable y QA independiente. AUD-001
 (mensaje y mapeo de importes) sigue abierto hasta validarlo con el cliente real.
