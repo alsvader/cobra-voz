@@ -3,12 +3,13 @@
 **Corte: 16 diciembre 2026.** El paquete normativo congelado permanece en
 `docs/redesign/hadoff-v2/` y no se edita. Esta carpeta registra la ejecución
 en el repositorio, no modifica las referencias aprobadas.
-El cierre técnico de G01 en la rama piloto es `b8e1c1b`; el checkpoint
-visual fue autorizado para integración por el PO.
+El cierre técnico de G01 es `b8e1c1b`; el primer SHA integrado y publicado
+en `main`/`origin/main` es `102a868`. El checkpoint visual fue aprobado
+por el PO.
 
 | Grupo | Avance de implementación v2 | Checkpoint / siguiente paso |
 | --- | --- | --- |
-| G01 Inicio y base compartida | Implementado en `redesign/f09-g01-pilot`; composición móvil, tablet y desktop aprobada visualmente por el PO. | Integración a `main` autorizada explícitamente. QA funcional detallada y validación posintegración aún pendientes. |
+| G01 Inicio y base compartida | Implementado en `redesign/f09-g01-pilot` e integrado a `main`; composición móvil, tablet y desktop aprobada visualmente por el PO. | Smoke posintegración a 390/1024/1440 PASS; QA funcional detallada y F10 aún pendientes. |
 | G02 Cobros | No iniciado en F09. | Resolver contrato de importes AUD-001 y dependencias de G01. |
 | G03 Mostrador | No iniciado en F09. | Seguir orden de implementación y contrato G02. |
 | G04 Caja | No iniciado en F09. | Depende de G02/G05. |
@@ -47,5 +48,5 @@ visual fue autorizado para integración por el PO.
 
 El checkpoint visual del PO habilita preparar la ola siguiente, pero no
 dispensa gates funcionales, QA independiente por grupo ni F10. La orden
-de esta sesión integra solo G01 a `main` y publica esa rama; no inicia
+de esta sesión integró solo G01 a `main` y publicó esa rama; no inició
 implementaciones dependientes.

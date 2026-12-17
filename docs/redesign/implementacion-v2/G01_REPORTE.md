@@ -7,6 +7,10 @@ merge a `main` y push. El cierre técnico de código es `b8e1c1b`. La
 aprobación cubre la composición de Inicio, no
 certifica pagos reales ni el resto de G02–G10. El resumen del programa está
 en `F09_ESTADO.md`.
+El primer SHA integrado y publicado en `main` fue `102a868`. Smoke test
+del código integrado en 390, 1024 y 1440 CSS px: Inicio carga, resumen de
+40 px, navegación visible y selectores sin marcos, sin overflow. No sustituye
+la validación funcional posintegración ni F10.
 
 La matriz detallada aún registra 15 criterios G01 `READY_FOR_REVIEW` y
 `FUNC-G01-02` `BLOCKED` (interacción real de voz); no se convierte a `PASS`
