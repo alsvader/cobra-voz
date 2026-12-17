@@ -10,7 +10,7 @@ por el PO.
 | Grupo | Avance de implementación v2 | Checkpoint / siguiente paso |
 | --- | --- | --- |
 | G01 Inicio y base compartida | Implementado en `redesign/f09-g01-pilot` e integrado a `main`; composición móvil, tablet y desktop aprobada visualmente por el PO. | Smoke posintegración a 390/1024/1440 PASS; QA funcional detallada y F10 aún pendientes. |
-| G02 Cobros | No iniciado en F09. | Resolver contrato de importes AUD-001 y dependencias de G01. |
+| G02 Cobros | Implementado en `redesign/f09-g02-cobros` (código evaluado `66684f8`), sin integrar a `main`; las 7 pantallas con lámina, los estados sin lámina y tablet/desktop fueron revisados y aprobados visualmente por el PO. | 15 criterios `READY_FOR_REVIEW` y `FUNC-G02-03` `BLOCKED`; AUD-001 y validación independiente pendientes. Ver `G02_REPORTE.md`. |
 | G03 Mostrador | No iniciado en F09. | Seguir orden de implementación y contrato G02. |
 | G04 Caja | No iniciado en F09. | Depende de G02/G05. |
 | G05 Productos | No iniciado en F09. | Próxima ola según plan maestro. |
@@ -19,6 +19,23 @@ por el PO.
 | G08 Enlace de pago | No iniciado en F09. | Depende de G02 y pruebas cruzadas. |
 | G09 Negocios y sucursales | No iniciado en F09. | Usa contrato de contexto G01. |
 | G10 Offline | No iniciado en F09. | Depende de G02/G09. |
+
+## G02: alcance aceptado y límites
+
+- Rama `redesign/f09-g02-cobros` desde `f9288f0`; sin merge, push ni
+  despliegue. Contiene confirmación, espera, resultado, verificación
+  interrumpida, código expirado y los retornos públicos, más cobro cerrado,
+  QR incierto, incidencia, generando, diálogo de cierre, avisos de error y
+  aviso sin conexión.
+- Excepciones aprobadas por el PO a la SPEC/lámina: navegación de la app en
+  tablet y desktop, y QR visible en la verificación interrumpida. Detalle en
+  `G02_REPORTE.md`.
+- Ningún criterio se firmó como `PASS`. `FUNC-G02-03` queda `BLOCKED` porque
+  los importes comercial, solicitado y recibido distintos solo existen con el
+  cliente real de Pey. AUD-001 sigue abierto y no se cambió ningún monto.
+- Evidencia antes y después en `evidence/G02/` (150 PNG, mismos estados y
+  viewports). Build, typecheck, 453 pruebas, lint dirigido y formato pasan; el
+  lint global sigue fallando en `components/landing/reveal.tsx:29`.
 
 ## G01: alcance aceptado y límites
 
