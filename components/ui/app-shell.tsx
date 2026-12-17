@@ -35,7 +35,7 @@ export function AppShell({
     return (
       <div
         className={cn(
-          "fixed inset-0 flex w-full flex-col overflow-hidden bg-canvas print:static print:h-auto print:overflow-visible",
+          "fixed inset-x-0 bottom-0 top-[var(--offline-banner-h,0px)] flex w-full flex-col overflow-hidden bg-canvas print:static print:h-auto print:overflow-visible",
           className,
         )}
         {...props}

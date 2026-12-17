@@ -224,9 +224,16 @@ export function ChargeView({
                       Tiempo restante
                     </span>{" "}
                     <strong className="text-base font-bold tabular-nums text-foreground min-[400px]:text-lg">
-                      {remainingMs > 0
-                        ? formatRemaining(remainingMs)
-                        : "Verificando el vencimiento…"}
+                      {remainingMs > 0 ? (
+                        formatRemaining(remainingMs)
+                      ) : (
+                        <>
+                          <span aria-hidden="true">Verificando…</span>
+                          <span className="sr-only">
+                            Verificando el vencimiento…
+                          </span>
+                        </>
+                      )}
                     </strong>
                   </p>
                 </div>
