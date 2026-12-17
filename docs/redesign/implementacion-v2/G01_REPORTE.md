@@ -1,6 +1,31 @@
-# G01 - Entrega para revision visual independiente
+# G01 - Implementación F09 y revisión de Inicio
 
-**Estado: READY_FOR_REVIEW, NO aprobado.** Autor: agente principal. Revisor:
+**Estado vigente (16 diciembre 2026): G01 aprobado visualmente por el PO
+en móvil, tablet y desktop.** El PO revisó manualmente la app real a lo largo
+de las iteraciones, como revisor distinto del autor, y autorizó el commit,
+merge a `main` y push. El cierre técnico de código es `b8e1c1b`. La
+aprobación cubre la composición de Inicio, no
+certifica pagos reales ni el resto de G02–G10. El resumen del programa está
+en `F09_ESTADO.md`.
+
+La matriz detallada aún registra 15 criterios G01 `READY_FOR_REVIEW` y
+`FUNC-G01-02` `BLOCKED` (interacción real de voz); no se convierte a `PASS`
+sin su evidencia. AUD-001 sigue abierto para G02/integración y falta una
+comparativa *antes* poblada del mismo fixture. El PO aprobó la pantalla
+conociendo estas limitaciones; no se afirma cierre de QA funcional ni F10.
+No se incluyen las capturas temporales de las últimas correcciones.
+En el corte de integración: manifiesto SHA-256 del handoff PASS, build y
+typecheck PASS, 52 archivos / 446 tests PASS, lint de archivos G01 y formato
+PASS. `npm run lint` global continúa FAIL por
+`components/landing/reveal.tsx:29` (`react-hooks/set-state-in-effect`),
+idéntico al estado de `main`; no se cambió la landing.
+
+## Registro histórico de la primera entrega (16 diciembre)
+
+Los estados pendientes de los apartados siguientes reflejan el momento de
+cada iteración; prevalece el estado vigente indicado arriba.
+
+**Estado en ese corte: READY_FOR_REVIEW, NO aprobado.** Autor: agente principal. Revisor:
 pendiente de asignacion humana independiente. PO: checkpoint pendiente. Rama:
 `redesign/f09-g01-pilot`, base `59a60bf34aa969a182d2561e20bc78eaad1ae971`;
 worktree sin commit. Servidor Next dev `localhost:3101` con ese worktree.
@@ -221,8 +246,8 @@ y el acceso al historial completo cuando corresponde.
 | Movimientos | Filas con solo divisores, sin tarjetas separadas. | A 1024 cada fila tiene borde y separación dentro del panel; a 768 se mantienen divisores por falta de ancho, y desde escritorio vuelve la lista compacta. Estados y tipos de importe conservan sus etiquetas reales. |
 
 Verificación en build de producción: 320/390 siguen con una sola lista móvil
-y navegación inferior; 768/1024 con rail; 1440 conserva sidebar y campos
-enmarcados. No se detectó scroll horizontal ni invasión de controles con
+y navegación inferior; 768/1024 con rail; 1440 conserva sidebar y los
+selectores independientes. No se detectó scroll horizontal ni invasión de controles con
 nombres largos de negocio/sucursal simulados en el DOM. No se versionaron
 PNG de esta iteración; las capturas temporales se retiraron tras la
 comparación. La revisión visual independiente de G01 sigue pendiente.
@@ -232,3 +257,41 @@ El preview `localhost:3101` sirve esta build de producción para que los
 bordes de filas de 1024 px coincidan con la verificación: el dev server no
 generaba esas nuevas clases responsive en su CSS. El preview no tiene
 recarga en caliente; después de otra edición requiere rebuild.
+
+## Revisión desktop G01 (observación del PO)
+
+Se comparó la build real de `/inicio` a 1440×900 con `INICIO_DESKTOP.png`.
+La lámina usa montos, métodos y tres movimientos ilustrativos; en el
+runtime se mantienen importes, estados y orden cronológico del servidor.
+
+| Sección | Diferencia detectada | Ajuste y criterio |
+| --- | --- | --- |
+| Sidebar | Logo pequeño, etiquetas débiles y falta de indicador lateral. | Solo en Inicio desktop el logo oficial mide 48 px de alto, los destinos 16 px, las categorías 14 px y la selección tiene línea lateral. El ancho sigue en 240 px, dentro de la SPEC; con 1280×800 el menú puede desplazarse sin perder Configuración. |
+| Encabezado | La jerarquía de Inicio y selectores era más pequeña. | Título de 30 px; selectores independientes a 18 px, sin marcos, con línea divisoria antes de la sucursal. A petición del PO se usa el mismo formato que en tablet, aunque el raster desktop los dibuje enmarcados. |
+| Cobros | Panel colocado demasiado arriba y demasiado corto: CTA y manual eran compactos. | Panel empieza a la altura de la referencia y usa 336 px mínimos para distribuir título, CTA de 80 px y manual de 64 px sin convertir el raster ilustrativo en tamaño literal. El botón de voz mantiene la captura/revisión y el manual su ruta. |
+| Operación | Panel y atajos demasiado arriba y bajos. | Mayor separación entre paneles, cuatro atajos de al menos 112 px con iconos de 32 px y título de 30 px; mismos destinos reales. |
+| Resumen | La superficie de 288 px dejaba un hueco excesivo entre el conteo y «Ver ventas». | Se reduce a un mínimo de 240 px y se mantiene la acción de 56 px. Se conserva la escala de importe de 40 px del sistema aprobado, el agregado conciliado y la fila de ámbito contextual bajo la tarjeta. |
+| Movimientos | Lista compacta respecto a la lámina y tres filas ilustrativas. | Título de 30 px y filas de lectura algo más altas, manteniendo divisores en desktop, estado/importe y etiquetas de importe comercial o recibido. No se inventan orígenes ni pagos. |
+
+Verificación en build: sin overflow a 320, 390, 768, 1024, 1280, 1440 y
+1920 px, incluidos nombres largos y un importe grande simulados solo en el
+DOM; sidebar desplazable en 1280×800. Las capturas temporales usadas para
+la comparación se eliminaron: no se añaden imágenes al commit. El preview
+en `localhost:3101` sirve la build de producción; después de nuevos
+cambios necesita rebuild. Al cierre de esta iteración todavía faltaba la
+aprobación, que el PO otorgó posteriormente.
+
+Después de la revisión del PO se mantuvo la superficie desktop de 240 px,
+pero se repartió el contenido en dos zonas: importe y conteo a la izquierda,
+«Ver ventas» a la derecha, centrados verticalmente. Así se ocupa el ancho
+sin inventar una segunda métrica ni cambiar el flujo de ventas; tablet y
+móvil conservan su distribución anterior. Los importes excepcionalmente
+largos pueden partirse dentro del resumen, sin invadir la acción.
+
+Se restauró `text-amount` (40/48 px) para el total de «Cobros recibidos
+hoy» en móvil, tablet y desktop: antes se usaba `text-amount-sm` (32/40 px)
+por debajo de 1024 px. El importe puede ocupar más alto o partirse con cifras
+largas; nunca se recorta ni se reduce silenciosamente.
+En 390 px se estrechó solo la separación horizontal entre importe y enlace
+para que un total como `$1,250.00` no deje un dígito huérfano; a partir de
+tablet se conserva la separación anterior.

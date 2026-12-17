@@ -1,5 +1,5 @@
 grupo,estado,autor,revisor,branch,sha,criterios_pass,criterios_propios_total,p0_p1_abiertos,evidencia,checkpoint_PO,post_integracion,pendientes
-G01,READY_FOR_REVIEW,agente principal,revisor independiente pendiente,redesign/f09-g01-pilot,59a60bf,0,16,revision independiente y AUD-001 transversal,evidence/G01/59a60bf/,pendiente,no,comparativa poblada previa no disponible; no liberar dependencias
+G01,READY_FOR_REVIEW,agente principal,PO revision visual manual; matriz detallada pendiente,redesign/f09-g01-pilot,b8e1c1b,0,16,FUNC-G01-02 y AUD-001 transversal,evidence/G01/59a60bf/; G01_REPORTE.md,APROBADO_VISUAL_2026-12-16,validacion funcional posintegracion pendiente,voz real y comparativa poblada equivalente pendientes; sin cierre de QA funcional
 G02,NOT_STARTED,,,,,0,16,,,,,
 G03,NOT_STARTED,,,,,0,8,,,,,
 G04,NOT_STARTED,,,,,0,11,,,,,

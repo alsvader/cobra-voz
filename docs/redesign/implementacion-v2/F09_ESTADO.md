@@ -1,0 +1,51 @@
+# F09 — Avance del Developer Handoff v2.0
+
+**Corte: 16 diciembre 2026.** El paquete normativo congelado permanece en
+`docs/redesign/hadoff-v2/` y no se edita. Esta carpeta registra la ejecución
+en el repositorio, no modifica las referencias aprobadas.
+El cierre técnico de G01 en la rama piloto es `b8e1c1b`; el checkpoint
+visual fue autorizado para integración por el PO.
+
+| Grupo | Avance de implementación v2 | Checkpoint / siguiente paso |
+| --- | --- | --- |
+| G01 Inicio y base compartida | Implementado en `redesign/f09-g01-pilot`; composición móvil, tablet y desktop aprobada visualmente por el PO. | Integración a `main` autorizada explícitamente. QA funcional detallada y validación posintegración aún pendientes. |
+| G02 Cobros | No iniciado en F09. | Resolver contrato de importes AUD-001 y dependencias de G01. |
+| G03 Mostrador | No iniciado en F09. | Seguir orden de implementación y contrato G02. |
+| G04 Caja | No iniciado en F09. | Depende de G02/G05. |
+| G05 Productos | No iniciado en F09. | Próxima ola según plan maestro. |
+| G06 Menú público | No iniciado en F09. | Depende de G02/G05. |
+| G07 Comandas | No iniciado en F09. | Depende de G06. |
+| G08 Enlace de pago | No iniciado en F09. | Depende de G02 y pruebas cruzadas. |
+| G09 Negocios y sucursales | No iniciado en F09. | Usa contrato de contexto G01. |
+| G10 Offline | No iniciado en F09. | Depende de G02/G09. |
+
+## G01: alcance aceptado y límites
+
+- El PO revisó la UI real y aprobó explícitamente las tres variantes el 16
+  diciembre 2026. La revisión fue manual y ajena al autor; se documentaron
+  las decisiones que prevalecen sobre detalles ilustrativos del raster
+  desktop, como selectores sin marco y el enlace Ventas a la derecha.
+- Inicio conserva suma de pagos conciliados, ámbito explícito, etiquetas de
+  importe comercial/recibido, navegación y enlaces reales de negocio y
+  sucursal. Las otras rutas pueden mostrar shell compartido, pero no se
+  implementaron pantallas de G02–G10.
+- Se verificó la build de producción en 320, 390, 768, 1024, 1280 y 1440
+  CSS px; a 320–1440 el importe protagonista mide 40/48 px. Sin
+  desbordamiento horizontal, incluido un total largo simulado en el DOM.
+  Build, typecheck, pruebas y formato se registran en `G01_REPORTE.md`.
+- La matriz copiada `ACCEPTANCE_TEST_MATRIX.csv` sigue con 15 criterios G01
+  `READY_FOR_REVIEW` y uno `BLOCKED` (`FUNC-G01-02`, voz real). No se
+  autofirman criterios visuales o funcionales a partir de la aprobación de
+  composición; falta evidencia comparable final poblada/vacía y la prueba
+  de voz real. AUD-001 es deuda transversal de G02/integración.
+- El manifiesto del handoff, build, typecheck, 446 tests, lint dirigido G01
+  y formato pasan. El lint global sigue fallando en
+  `components/landing/reveal.tsx:29`, igual que en `main` antes de este
+  piloto; no se alteró la landing para este merge.
+- No hubo pagos reales, despliegue de producción ni cambios de proveedor.
+  Las capturas temporales de las últimas rondas no forman parte del commit.
+
+El checkpoint visual del PO habilita preparar la ola siguiente, pero no
+dispensa gates funcionales, QA independiente por grupo ni F10. La orden
+de esta sesión integra solo G01 a `main` y publica esa rama; no inicia
+implementaciones dependientes.
