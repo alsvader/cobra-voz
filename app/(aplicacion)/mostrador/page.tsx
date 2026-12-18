@@ -110,7 +110,7 @@ async function MostradorContent() {
         <h1 className="text-3xl font-bold text-foreground">Mostrador</h1>
         <ContextSwitches {...context} compact className="max-w-[35rem]" />
       </header>
-      <h1 className="mb-4 flex min-h-12 items-center gap-3 rounded-lg bg-primary px-4 text-2xl font-bold text-primary-foreground md:hidden print:hidden">
+      <h1 className="mb-4 flex min-h-12 items-center gap-3 rounded-lg bg-primary px-4 text-2xl font-bold text-primary-foreground xl:hidden print:hidden">
         <Store aria-hidden="true" className="size-7 shrink-0" />
         Mostrador
       </h1>
@@ -195,28 +195,32 @@ function MostradorSkeleton() {
   return (
     <AppShell frame="workspace">
       <div className="flex flex-col gap-4" aria-hidden="true">
-        <Skeleton className="h-14 w-full rounded-lg md:hidden" />
-        <div className="rounded-lg border border-border bg-surface p-4">
-          <div className="flex flex-col items-center gap-4 min-[360px]:flex-row">
-            <Skeleton className="size-38 shrink-0 rounded-lg" />
-            <div className="flex w-full flex-col gap-3">
-              <Skeleton className="h-5 w-full" />
-              <Skeleton className="h-5 w-4/5" />
-              <Skeleton className="h-5 w-3/5" />
+        <Skeleton className="h-12 w-full rounded-lg xl:hidden" />
+        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start lg:gap-6">
+          <div className="rounded-lg border border-border bg-surface p-4">
+            <div className="flex flex-col items-center gap-4">
+              <Skeleton className="size-60 shrink-0 rounded-lg md:size-72 lg:size-64" />
+              <div className="flex w-full flex-col gap-2">
+                <Skeleton className="h-5 w-full" />
+                <Skeleton className="h-5 w-4/5" />
+                <Skeleton className="h-5 w-3/5" />
+              </div>
+            </div>
+            <Skeleton className="mt-4 h-12 w-full rounded-button" />
+          </div>
+          <div className="flex flex-col gap-4">
+            <div className="rounded-lg border border-border bg-surface p-4">
+              <Skeleton className="h-5 w-40" />
+              <Skeleton className="mt-3 h-10 w-48" />
+              <Skeleton className="mt-3 h-7 w-36 rounded-full" />
+            </div>
+            <Skeleton className="h-12 w-full rounded-button" />
+            <Skeleton className="h-6 w-44" />
+            <div className="rounded-lg border border-border bg-surface p-3">
+              <Skeleton className="h-14 w-full" />
+              <Skeleton className="mt-2 h-14 w-full" />
             </div>
           </div>
-          <Skeleton className="mt-4 h-12 w-full rounded-button" />
-        </div>
-        <div className="rounded-lg border border-border bg-surface p-4">
-          <Skeleton className="h-5 w-40" />
-          <Skeleton className="mt-3 h-10 w-48" />
-          <Skeleton className="mt-3 h-7 w-36 rounded-full" />
-        </div>
-        <Skeleton className="h-12 w-full rounded-button" />
-        <Skeleton className="h-6 w-44" />
-        <div className="rounded-lg border border-border bg-surface p-3">
-          <Skeleton className="h-14 w-full" />
-          <Skeleton className="mt-2 h-14 w-full" />
         </div>
       </div>
     </AppShell>

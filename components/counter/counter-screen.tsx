@@ -286,7 +286,7 @@ export function CounterScreen({
                     simulated={simulated}
                     showSimulatedBadge={false}
                     label="Código QR del mostrador. El cliente escribe el importe en su aplicación bancaria."
-                    className="[&_svg[role=img]]:w-58 min-[360px]:[&_svg[role=img]]:w-60 print:[&_svg[role=img]]:!w-72"
+                    className="[&_svg[role=img]]:w-58 min-[360px]:[&_svg[role=img]]:w-60 md:[&_svg[role=img]]:w-88 lg:[&_svg[role=img]]:w-80 print:[&_svg[role=img]]:!w-72"
                   />
                 </div>
                 {simulated ? (
@@ -393,31 +393,35 @@ function LatestPayment({
     <section
       aria-label="Último pago recibido"
       className={cn(
-        "flex flex-col gap-2 rounded-lg border border-border p-4 transition-colors duration-300 motion-reduce:transition-none",
-        highlight ? "bg-status-success-soft" : "bg-surface",
+        "flex flex-col gap-2 rounded-lg border border-transparent bg-financial p-4 text-on-financial transition-colors duration-300 motion-reduce:transition-none md:p-5",
+        highlight && "ring-2 ring-status-confirmed-soft",
       )}
     >
-      <h2 className="text-lg font-bold text-foreground">
+      <h2 className="text-lg font-bold text-on-financial">
         Último pago recibido
       </h2>
       {payment ? (
         <>
           <p className="flex flex-wrap items-baseline gap-x-2">
-            <span className="text-amount font-bold tabular-nums text-foreground">
+            <span className="text-amount font-bold tabular-nums text-on-financial">
               {formatMxn(payment.amountCents)}
             </span>
-            <span className="text-base font-semibold text-foreground">MXN</span>
+            <span className="text-base font-semibold text-on-financial">
+              MXN
+            </span>
           </p>
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <span className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-status-confirmed-soft px-3 text-sm font-bold text-status-confirmed min-[360px]:text-base">
               <CircleCheck aria-hidden="true" className="size-5" />
               Pago confirmado
             </span>
-            <p className="text-base text-ink-600">{payment.occurredLabel}</p>
+            <p className="text-base text-on-financial">
+              {payment.occurredLabel}
+            </p>
           </div>
         </>
       ) : (
-        <p className="text-base text-ink-600">
+        <p className="text-base text-on-financial">
           {updateError ? "No se pudo actualizar" : "Aún no hay pagos"}
         </p>
       )}
