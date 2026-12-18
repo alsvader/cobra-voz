@@ -38,6 +38,12 @@
   /* 1.2 Semánticos de estado (siempre acompañados de ícono + texto) */
   --color-status-success: #15593e;
   --color-status-success-soft: #e8f5ef;
+  /* Confirmación de Mostrador (SPEC G03): badge éxito #DCFCE7 / #14532D. */
+  --color-status-confirmed: #14532d;
+  --color-status-confirmed-soft: #dcfce7;
+  /* Control deshabilitado (SPEC G03 / sistema v1.0). */
+  --color-disabled: #e2e8e5;
+  --color-disabled-foreground: #456067;
   --color-status-warning: #855716;
   --color-status-warning-soft: #fcf3de;
   --color-status-error: #a52c35;

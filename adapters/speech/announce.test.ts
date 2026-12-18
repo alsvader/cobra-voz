@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   announceVerifiedPayment,
   announcedStorageKey,
+  isPaymentSpeechPrimed,
   paymentAnnouncement,
   primePaymentSpeech,
   resetPaymentSpeechForTests,
@@ -276,6 +277,7 @@ describe("primePaymentSpeech", () => {
     });
     primePaymentSpeech();
     expect(speak).not.toHaveBeenCalled();
+    expect(isPaymentSpeechPrimed()).toBe(false);
 
     vi.stubGlobal("navigator", {
       userActivation: { isActive: true, hasBeenActive: true },
@@ -285,6 +287,7 @@ describe("primePaymentSpeech", () => {
 
     expect(speak).toHaveBeenCalledTimes(1);
     expect(speak.mock.calls[0]?.[0]).toMatchObject({ text: " ", volume: 0 });
+    expect(isPaymentSpeechPrimed()).toBe(true);
   });
 
   it("en iPhone dice en el siguiente toque el pago que llegó sin gesto", async () => {

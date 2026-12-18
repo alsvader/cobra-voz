@@ -16,6 +16,8 @@ export type CoDiQrCardProps = {
   className?: string;
   /** `false` quita el marco propio cuando el código va dentro de otra tarjeta. */
   framed?: boolean;
+  /** `false` cuando la pantalla muestra su propio aviso de QR de prueba. */
+  showSimulatedBadge?: boolean;
 };
 
 /**
@@ -30,6 +32,7 @@ export function CoDiQrCard({
   label,
   className,
   framed = true,
+  showSimulatedBadge = true,
 }: CoDiQrCardProps) {
   const drawing = useMemo(() => {
     try {
@@ -50,7 +53,7 @@ export function CoDiQrCard({
 
   return (
     <div className={cn("flex flex-col items-center gap-3", className)}>
-      {simulated ? (
+      {simulated && showSimulatedBadge ? (
         <StatusBadge tone="info" label="QR de prueba · no sirve para pagar" />
       ) : null}
       <div

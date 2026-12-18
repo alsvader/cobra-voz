@@ -10,9 +10,9 @@ describe("CounterPaySteps", () => {
       .getAllByRole("listitem")
       .map((item) => item.textContent);
     expect(steps).toEqual([
-      "Entra a CoDi en la aplicación de tu banco",
-      "Apunta la cámara a este código",
-      "Captura el importe y autoriza el pago",
+      "Escanea desde tu app bancaria",
+      "Introduce el importe",
+      "Confirma el pago",
     ]);
   });
 });

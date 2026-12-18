@@ -1,41 +1,81 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { CircleCheck, Printer, Volume2 } from "lucide-react";
 import {
   announceVerifiedPayment,
+  isPaymentSpeechPrimed,
   primePaymentSpeech,
+  subscribePaymentSpeechPrimed,
 } from "@/adapters/speech/announce";
+import { ChargeAlert } from "@/components/charge/charge-alert";
+import { CoDiQrCard } from "@/components/charge/codi-qr-card";
+import { CounterPaymentRow } from "@/components/counter/counter-payment-row";
+import { CounterPaySteps } from "@/components/counter/pay-steps";
 import {
-  COUNTER_PAYMENT_METHOD,
   CounterPaymentToaster,
   showCounterPaymentToast,
 } from "@/components/counter/payment-toast";
-import { CounterPaySteps } from "@/components/counter/pay-steps";
-import { CoDiQrCard } from "@/components/charge/codi-qr-card";
 import { AllSalesLink } from "@/components/sales/all-sales-link";
-import { TransactionRow } from "@/components/sales/transaction-row";
-import { Button } from "@/components/ui/button";
-import { Printer, Volume2 } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { ROUTES } from "@/lib/routes";
 import { formatMxn } from "@/modules/charges/amount";
 import {
   COUNTER_RECENT_LIMIT,
   COUNTER_TEST_PAYMENT_CENTS,
   type CounterPaymentDto,
 } from "@/modules/counter/types";
-import type { MovementDto } from "@/modules/sales/types";
 
 const POLL_MS = 5_000;
+const HIGHLIGHT_MS = 2_600;
+const SOUND_STORAGE_KEY = "cobravoz:counter-sound-activated";
 
-function counterMovement(payment: CounterPaymentDto): MovementDto {
-  return {
-    id: payment.id,
-    reference: payment.reference,
-    status: "paid",
-    amountCents: payment.amountCents,
-    methodLabel: COUNTER_PAYMENT_METHOD,
-    occurredAt: payment.occurredAt,
-    occurredLabel: payment.occurredLabel,
+function soundWasActivated(): boolean {
+  try {
+    return sessionStorage.getItem(SOUND_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function rememberSoundActivated(): void {
+  try {
+    sessionStorage.setItem(SOUND_STORAGE_KEY, "1");
+  } catch {
+    // En modo privado el estado no se guarda; la sesión actual ya quedó activa.
+  }
+}
+
+const soundListeners = new Set<() => void>();
+
+function soundIsActive(): boolean {
+  return isPaymentSpeechPrimed() || soundWasActivated();
+}
+
+function subscribeSound(listener: () => void): () => void {
+  soundListeners.add(listener);
+  const unsubscribeSpeech = subscribePaymentSpeechPrimed(listener);
+  return () => {
+    soundListeners.delete(listener);
+    unsubscribeSpeech();
   };
+}
+
+function serverSoundIsActive(): boolean {
+  return false;
+}
+
+function activateCounterSound(): void {
+  primePaymentSpeech();
+  rememberSoundActivated();
+  for (const listener of soundListeners) listener();
 }
 
 export type CounterScreenProps = {
@@ -44,6 +84,8 @@ export type CounterScreenProps = {
   payload: string;
   simulated: boolean;
   initialPayments: CounterPaymentDto[];
+  /** La primera lectura de la lista falló; no se afirma que no haya pagos. */
+  initialUpdateFailed?: boolean;
   /** Botón de pago de prueba. El servidor solo lo enciende en local. */
   allowTestPayment?: boolean;
 };
@@ -58,25 +100,31 @@ export function CounterScreen({
   payload,
   simulated,
   initialPayments,
+  initialUpdateFailed = false,
   allowTestPayment = false,
 }: CounterScreenProps) {
   const [payments, setPayments] = useState(initialPayments);
   const visiblePayments = payments.slice(0, COUNTER_RECENT_LIMIT);
   const [testing, setTesting] = useState(false);
   const [testError, setTestError] = useState<string | null>(null);
+  const [updateError, setUpdateError] = useState(initialUpdateFailed);
+  const [highlight, setHighlight] = useState(false);
   const seen = useRef(new Set(initialPayments.map((payment) => payment.id)));
+  const seeded = useRef(!initialUpdateFailed);
 
   const announcements = useRef(Promise.resolve());
-  const audioEnabled = useRef(false);
-  const [soundActive, setSoundActive] = useState(false);
+  const soundActive = useSyncExternalStore(
+    subscribeSound,
+    soundIsActive,
+    serverSoundIsActive,
+  );
   const mounted = useRef(true);
+  const highlightTimer = useRef<number | null>(null);
   const [branchChanged, setBranchChanged] = useState(false);
   const query = new URLSearchParams({ branchId }).toString();
 
   function activateAudio() {
-    primePaymentSpeech();
-    audioEnabled.current = true;
-    setSoundActive(true);
+    activateCounterSound();
   }
 
   const syncPayments = useCallback(async () => {
@@ -86,6 +134,7 @@ export function CounterScreen({
         cache: "no-store",
       });
     } catch {
+      if (mounted.current) setUpdateError(true);
       return;
     }
     if (!mounted.current) return;
@@ -93,18 +142,41 @@ export function CounterScreen({
       setBranchChanged(true);
       return;
     }
-    if (!response.ok) return;
-    const body = (await response.json()) as { payments?: CounterPaymentDto[] };
+    if (!response.ok) {
+      setUpdateError(true);
+      return;
+    }
+    let body: { payments?: CounterPaymentDto[] };
+    try {
+      body = (await response.json()) as { payments?: CounterPaymentDto[] };
+    } catch {
+      if (mounted.current) setUpdateError(true);
+      return;
+    }
     if (!mounted.current) return;
+    setUpdateError(false);
     setBranchChanged(false);
     const next = Array.isArray(body.payments) ? body.payments : [];
+    if (!seeded.current) {
+      for (const payment of next) seen.current.add(payment.id);
+      seeded.current = true;
+      setPayments(next);
+      return;
+    }
     const fresh = next.filter((payment) => !seen.current.has(payment.id));
     if (fresh.length === 0) return;
     for (const payment of fresh) seen.current.add(payment.id);
     setPayments(next);
+    setHighlight(true);
+    if (highlightTimer.current !== null) {
+      window.clearTimeout(highlightTimer.current);
+    }
+    highlightTimer.current = window.setTimeout(() => {
+      if (mounted.current) setHighlight(false);
+    }, HIGHLIGHT_MS);
     for (const payment of fresh.reverse()) {
       showCounterPaymentToast(payment);
-      if (!audioEnabled.current) continue;
+      if (!soundIsActive()) continue;
       announcements.current = announcements.current
         .then(async () => {
           if (mounted.current) {
@@ -133,6 +205,9 @@ export function CounterScreen({
       stopped = true;
       mounted.current = false;
       window.clearInterval(timer);
+      if (highlightTimer.current !== null) {
+        window.clearTimeout(highlightTimer.current);
+      }
       document.removeEventListener("visibilitychange", onShow);
     };
   }, [syncPayments]);
@@ -160,130 +235,191 @@ export function CounterScreen({
 
   if (branchChanged) {
     return (
-      <p role="alert" className="py-4 text-status-error">
-        La sucursal activa cambió. Vuelve a abrir el mostrador para ver su QR y
-        sus pagos.
-      </p>
+      <div className="flex flex-col gap-4">
+        <ChargeAlert tone="warning" title="La sucursal activa cambió">
+          Vuelve a abrir el mostrador para ver su QR y sus pagos.
+        </ChargeAlert>
+        <a
+          href={ROUTES.counter}
+          className={cn(
+            buttonVariants({ variant: "primary", size: "md" }),
+            "w-full",
+          )}
+        >
+          Abrir de nuevo
+        </a>
+      </div>
     );
   }
 
   const latest = visiblePayments[0] ?? null;
+  const hasKnownPayments = visiblePayments.length > 0;
+  const emptyCopy = updateError ? "No se pudo actualizar" : "Aún no hay pagos";
 
   return (
     <>
       <CounterPaymentToaster />
-      <div className="grid gap-6 md:grid-cols-2 md:items-start">
-      <section className="flex flex-col items-center gap-4 rounded-lg border border-border bg-surface p-4">
-        <h2 className="self-start text-lg font-semibold text-foreground">
-          Cobra en mostrador
-        </h2>
-        <p className="self-start text-base text-ink-500">{merchantName}</p>
-        <div className="print:[&_svg]:!w-72">
-          <CoDiQrCard
-            payload={payload}
-            simulated={simulated}
-            label="Código QR del mostrador. El cliente escribe el importe en su aplicación bancaria."
-          />
-        </div>
-        <CounterPaySteps />
-        <Button
-          type="button"
-          variant="outline"
-          size="md"
-          className="print:hidden"
-          onClick={() => window.print()}
-        >
-          <Printer aria-hidden="true" />
-          Imprimir QR
-        </Button>
-      </section>
-
-      <div className="flex flex-col gap-4 print:hidden">
-        <LatestPayment payment={latest} />
-        <Button
-          type="button"
-          variant={soundActive ? "outline" : "primary"}
-          className={
-            soundActive
-              ? "disabled:bg-[#E2E8E5] disabled:text-ink-500 disabled:opacity-100"
-              : undefined
-          }
-          disabled={soundActive}
-          onClick={activateAudio}
-        >
-          <Volume2 aria-hidden="true" />
-          {soundActive ? "Sonido activado" : "Activar sonido"}
-        </Button>
-        <section aria-label="Pagos recientes" className="flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold text-foreground">
-              Pagos recientes
+      <div className="flex flex-col gap-3 md:gap-4">
+        {updateError ? (
+          <ChargeAlert tone="warning" title="No se pudo actualizar">
+            {hasKnownPayments
+              ? "Seguimos mostrando el último pago confirmado. Lo intentaremos de nuevo."
+              : "No sabemos si hay pagos nuevos. Lo intentaremos de nuevo."}
+          </ChargeAlert>
+        ) : null}
+        <div className="flex flex-col gap-3 md:gap-4 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start lg:gap-6">
+          <section
+            aria-label="Código QR del mostrador"
+            className="flex flex-col rounded-lg border border-border bg-surface p-4 md:p-5"
+          >
+            <h2 className="hidden text-2xl font-bold text-foreground print:block">
+              Cobra en mostrador
             </h2>
-            {visiblePayments.length > 0 ? <AllSalesLink /> : null}
-          </div>
-          {allowTestPayment ? (
-            <div className="flex flex-col items-start gap-2">
-              <Button
-                type="button"
-                variant="secondary"
-                size="md"
-                disabled={testing}
-                onClick={() => void onTestPayment()}
-              >
-                {testing
-                  ? "Registrando el pago de prueba…"
-                  : `Simular un pago de ${formatMxn(COUNTER_TEST_PAYMENT_CENTS)}`}
-              </Button>
-              {testError ? (
-                <p role="alert" className="text-sm text-status-error">
-                  {testError}
-                </p>
-              ) : null}
+            <p className="hidden text-base font-semibold text-ink-600 print:block">
+              {merchantName}
+            </p>
+            <div className="flex flex-col items-center gap-3">
+              <div className="flex flex-col items-center gap-2">
+                <div className="shrink-0">
+                  <CoDiQrCard
+                    payload={payload}
+                    simulated={simulated}
+                    showSimulatedBadge={false}
+                    label="Código QR del mostrador. El cliente escribe el importe en su aplicación bancaria."
+                    className="[&_svg[role=img]]:w-58 min-[360px]:[&_svg[role=img]]:w-60 print:[&_svg[role=img]]:!w-72"
+                  />
+                </div>
+                {simulated ? (
+                  <p className="text-center text-xs leading-4 text-ink-500 print:text-sm">
+                    QR de prueba · no sirve para pagar
+                  </p>
+                ) : null}
+              </div>
+              <CounterPaySteps />
             </div>
-          ) : null}
-          {visiblePayments.length === 0 ? (
-            <p className="text-base text-muted-foreground">Aún no hay pagos</p>
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {visiblePayments.map((payment) => (
-                <TransactionRow
-                  key={payment.id}
-                  movement={counterMovement(payment)}
-                  from="mostrador"
-                  layout="card"
-                />
-              ))}
-            </ul>
-          )}
-        </section>
+            <Button
+              type="button"
+              variant="outline"
+              size="md"
+              className="mt-3 w-full border-primary text-lg font-bold text-primary hover:bg-primary-soft print:hidden"
+              onClick={() => window.print()}
+            >
+              <Printer aria-hidden="true" />
+              Imprimir QR
+            </Button>
+          </section>
+
+          <div className="flex flex-col gap-4 print:hidden">
+            <LatestPayment
+              payment={latest}
+              updateError={updateError}
+              highlight={highlight}
+            />
+            <Button
+              type="button"
+              variant={soundActive ? "outline" : "primary"}
+              size="md"
+              className={cn(
+                "w-full text-lg font-bold",
+                soundActive &&
+                  "border border-border bg-disabled text-disabled-foreground disabled:opacity-100",
+              )}
+              disabled={soundActive}
+              onClick={activateAudio}
+            >
+              <Volume2 aria-hidden="true" />
+              {soundActive ? "Sonido activado" : "Activar sonido"}
+            </Button>
+            {allowTestPayment ? (
+              <div className="flex flex-col items-start gap-2 print:hidden">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="md"
+                  className="h-11 text-sm font-semibold"
+                  disabled={testing}
+                  onClick={() => void onTestPayment()}
+                >
+                  {testing
+                    ? "Registrando el pago de prueba…"
+                    : `Simular un pago de ${formatMxn(COUNTER_TEST_PAYMENT_CENTS)}`}
+                </Button>
+                {testError ? (
+                  <p role="alert" className="text-sm text-status-error">
+                    {testError}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+            <section
+              aria-label="Pagos recientes"
+              className="flex flex-col gap-3"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-xl font-bold text-foreground">
+                  Pagos recientes
+                </h2>
+                {visiblePayments.length > 0 ? <AllSalesLink /> : null}
+              </div>
+              {visiblePayments.length === 0 ? (
+                <p className="rounded-lg border border-border bg-surface px-4 py-5 text-center text-base text-ink-600">
+                  {emptyCopy}
+                </p>
+              ) : (
+                <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
+                  {visiblePayments.map((payment) => (
+                    <CounterPaymentRow key={payment.id} payment={payment} />
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+        </div>
       </div>
-    </div>
     </>
   );
 }
 
-function LatestPayment({ payment }: { payment: CounterPaymentDto | null }) {
+function LatestPayment({
+  payment,
+  updateError,
+  highlight,
+}: {
+  payment: CounterPaymentDto | null;
+  updateError: boolean;
+  highlight: boolean;
+}) {
   return (
     <section
       aria-label="Último pago recibido"
-      className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4 md:border-transparent md:bg-financial md:text-on-financial"
+      className={cn(
+        "flex flex-col gap-2 rounded-lg border border-border p-4 transition-colors duration-300 motion-reduce:transition-none",
+        highlight ? "bg-status-success-soft" : "bg-surface",
+      )}
     >
-      <h2 className="text-sm font-semibold">Último pago recibido</h2>
+      <h2 className="text-lg font-bold text-foreground">
+        Último pago recibido
+      </h2>
       {payment ? (
         <>
-          <p className="flex flex-wrap items-baseline gap-2">
-            <span className="text-amount font-bold tabular-nums">
+          <p className="flex flex-wrap items-baseline gap-x-2">
+            <span className="text-amount font-bold tabular-nums text-foreground">
               {formatMxn(payment.amountCents)}
             </span>
-            <span className="text-sm font-semibold">MXN</span>
+            <span className="text-base font-semibold text-foreground">MXN</span>
           </p>
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-sm font-semibold">Pago confirmado</p>
-            <p className="text-sm">{payment.occurredLabel}</p>
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <span className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-status-confirmed-soft px-3 text-sm font-bold text-status-confirmed min-[360px]:text-base">
+              <CircleCheck aria-hidden="true" className="size-5" />
+              Pago confirmado
+            </span>
+            <p className="text-base text-ink-600">{payment.occurredLabel}</p>
           </div>
         </>
       ) : (
-        <p className="text-base">Aún no hay pagos</p>
+        <p className="text-base text-ink-600">
+          {updateError ? "No se pudo actualizar" : "Aún no hay pagos"}
+        </p>
       )}
     </section>
   );

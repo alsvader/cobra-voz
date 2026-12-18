@@ -61,4 +61,26 @@ describe("navegación durante un cobro", () => {
         .every((button) => button.getAttribute("aria-current") === "page"),
     ).toBe(true);
   });
+
+  it("en Mostrador marca Cobrar en barra/rail y Mostrador en el sidebar, nunca Inicio", () => {
+    render(
+      <>
+        <AppBar current="mostrador" />
+        <AppRail current="mostrador" />
+        <AppSidebar current="mostrador" />
+      </>,
+    );
+    expect(
+      screen
+        .getAllByRole("link", { name: "Inicio" })
+        .every((link) => link.getAttribute("aria-current") === null),
+    ).toBe(true);
+    expect(
+      screen
+        .getAllByRole("button", { name: "Cobrar" })
+        .every((button) => button.getAttribute("aria-current") === "page"),
+    ).toBe(true);
+    const marked = screen.getAllByRole("link", { current: "page" });
+    expect(marked.map((item) => item.textContent)).toEqual(["Mostrador"]);
+  });
 });

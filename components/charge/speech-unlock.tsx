@@ -10,11 +10,11 @@ import { primePaymentSpeech } from "@/adapters/speech/announce";
 export function SpeechUnlock() {
   useEffect(() => {
     const unlock = () => primePaymentSpeech();
-    document.addEventListener("touchend", unlock, true);
-    document.addEventListener("click", unlock, true);
+    document.addEventListener("touchend", unlock);
+    document.addEventListener("click", unlock);
     return () => {
-      document.removeEventListener("touchend", unlock, true);
-      document.removeEventListener("click", unlock, true);
+      document.removeEventListener("touchend", unlock);
+      document.removeEventListener("click", unlock);
     };
   }, []);
 

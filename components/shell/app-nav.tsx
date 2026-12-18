@@ -227,7 +227,7 @@ export function AppBar({
         label="Cobrar"
         icon={Mic}
         items={chargeChoices}
-        active={current === "cobro"}
+        active={current === "cobro" || current === "mostrador"}
         compact={false}
       />
       <TabLink
@@ -289,7 +289,7 @@ export function AppRail({
         label="Cobrar"
         icon={Mic}
         items={chargeChoices}
-        active={current === "cobro"}
+        active={current === "cobro" || current === "mostrador"}
         compact
       />
       <TabLink

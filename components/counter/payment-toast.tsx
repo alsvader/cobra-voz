@@ -44,7 +44,9 @@ export function showCounterPaymentToast(payment: CounterPaymentDto): void {
           className="mt-0.5 size-6 shrink-0 text-status-success"
         />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <p className="text-sm font-semibold text-status-success">Pagado</p>
+          <p className="text-sm font-semibold text-status-success">
+            Pago confirmado
+          </p>
           <p className="text-sm text-foreground">{COUNTER_PAYMENT_METHOD}</p>
           <p className="text-lg font-semibold tabular-nums text-foreground">
             {amount}

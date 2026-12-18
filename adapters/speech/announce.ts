@@ -35,6 +35,25 @@ let bellLoading: Promise<AudioBuffer | null> | null = null;
  * antes de ese toque, la frase se dice aquí.
  */
 let speechPrimed = false;
+const speechPrimedListeners = new Set<() => void>();
+
+function notifySpeechPrimed(): void {
+  for (const listener of speechPrimedListeners) listener();
+}
+
+function markSpeechPrimed(): void {
+  if (speechPrimed) return;
+  speechPrimed = true;
+  notifySpeechPrimed();
+}
+
+/** Avisa cuando el audio se desbloquea para que la UI refleje el estado. */
+export function subscribePaymentSpeechPrimed(listener: () => void): () => void {
+  speechPrimedListeners.add(listener);
+  return () => {
+    speechPrimedListeners.delete(listener);
+  };
+}
 let heldAnnouncement: {
   id: string;
   phrase: string;
@@ -44,6 +63,7 @@ let heldAnnouncement: {
 
 export function resetPaymentSpeechForTests(): void {
   speechPrimed = false;
+  notifySpeechPrimed();
   heldAnnouncement = null;
   bellBuffer = null;
   bellLoading = null;
@@ -52,6 +72,11 @@ export function resetPaymentSpeechForTests(): void {
   if (current && current.state !== "closed") {
     void current.close().catch(() => undefined);
   }
+}
+
+/** `true` si esta pestaña ya desbloqueó el audio con un gesto. */
+export function isPaymentSpeechPrimed(): boolean {
+  return speechPrimed;
 }
 
 function iosNeedsGesture(): boolean {
@@ -80,7 +105,7 @@ export function primePaymentSpeech(): void {
     } catch {
       // La pantalla ya mostró el pago.
     }
-    speechPrimed = true;
+    markSpeechPrimed();
     return;
   }
 
@@ -90,7 +115,7 @@ export function primePaymentSpeech(): void {
     const utterance = new SpeechSynthesisUtterance(" ");
     utterance.volume = 0;
     window.speechSynthesis.speak(utterance);
-    speechPrimed = true;
+    markSpeechPrimed();
   } catch {
     // Si este toque no abre el audio, el anuncio real tampoco sonará.
   }
