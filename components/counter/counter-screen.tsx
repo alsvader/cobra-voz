@@ -270,9 +270,9 @@ export function CounterScreen({
         <div className="flex flex-col gap-3 md:gap-4 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start lg:gap-6">
           <section
             aria-label="Código QR del mostrador"
-            className="flex flex-col rounded-lg border border-border bg-surface p-4 md:p-5"
+            className="flex flex-col rounded-lg border border-border bg-surface p-4 md:p-5 xl:p-6"
           >
-            <h2 className="hidden text-2xl font-bold text-foreground print:block">
+            <h2 className="hidden text-2xl font-bold text-foreground xl:mb-5 xl:block xl:text-3xl print:mb-4 print:block">
               Cobra en mostrador
             </h2>
             <p className="hidden text-base font-semibold text-ink-600 print:block">
@@ -286,7 +286,7 @@ export function CounterScreen({
                     simulated={simulated}
                     showSimulatedBadge={false}
                     label="Código QR del mostrador. El cliente escribe el importe en su aplicación bancaria."
-                    className="[&_svg[role=img]]:w-58 min-[360px]:[&_svg[role=img]]:w-60 md:[&_svg[role=img]]:w-88 lg:[&_svg[role=img]]:w-80 print:[&_svg[role=img]]:!w-72"
+                    className="[&_svg[role=img]]:w-58 min-[360px]:[&_svg[role=img]]:w-60 md:[&_svg[role=img]]:w-88 lg:[&_svg[role=img]]:w-80 xl:[&_svg[role=img]]:w-88 print:[&_svg[role=img]]:!w-72"
                   />
                 </div>
                 {simulated ? (
@@ -393,7 +393,7 @@ function LatestPayment({
     <section
       aria-label="Último pago recibido"
       className={cn(
-        "flex flex-col gap-2 rounded-lg border border-transparent bg-financial p-4 text-on-financial transition-colors duration-300 motion-reduce:transition-none md:p-5",
+        "flex flex-col gap-2 rounded-lg border border-transparent bg-financial p-4 text-on-financial transition-colors duration-300 motion-reduce:transition-none md:p-5 xl:p-6",
         highlight && "ring-2 ring-status-confirmed-soft",
       )}
     >

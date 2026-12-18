@@ -199,7 +199,7 @@ function MostradorSkeleton() {
         <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start lg:gap-6">
           <div className="rounded-lg border border-border bg-surface p-4">
             <div className="flex flex-col items-center gap-4">
-              <Skeleton className="size-60 shrink-0 rounded-lg md:size-72 lg:size-64" />
+              <Skeleton className="size-60 shrink-0 rounded-lg md:size-72 lg:size-64 xl:size-88" />
               <div className="flex w-full flex-col gap-2">
                 <Skeleton className="h-5 w-full" />
                 <Skeleton className="h-5 w-4/5" />
