@@ -31,6 +31,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ROUTES } from "@/lib/routes";
 import { formatMxn } from "@/modules/charges/amount";
+import { COUNTER_TEST_QR_NOTICE } from "@/modules/counter/poster-copy";
 import {
   COUNTER_RECENT_LIMIT,
   COUNTER_TEST_PAYMENT_CENTS,
@@ -293,7 +294,7 @@ export function CounterScreen({
                 </div>
                 {simulated ? (
                   <p className="counter-print-test-notice text-center text-xs leading-4 text-ink-500">
-                    QR de prueba · no sirve para pagar
+                    {COUNTER_TEST_QR_NOTICE}
                   </p>
                 ) : null}
               </div>
@@ -305,7 +306,15 @@ export function CounterScreen({
               variant="outline"
               size="md"
               className="mt-3 w-full border-primary text-lg font-bold text-primary hover:bg-primary-soft print:hidden"
-              onClick={() => window.print()}
+              onClick={() => {
+                if (CSS.supports("-webkit-touch-callout", "none")) {
+                  // El visor del sistema requiere navegar al PDF como documento.
+                  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+                  window.location.assign(`/api/counter-qr/poster?${query}`);
+                } else {
+                  window.print();
+                }
+              }}
             >
               <Printer aria-hidden="true" />
               Imprimir QR

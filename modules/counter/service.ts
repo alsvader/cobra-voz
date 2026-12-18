@@ -267,7 +267,8 @@ function presentCounterPayment(
   };
 }
 
-async function readCounterQr(
+/** Solo para una sucursal ya autorizada por el llamador. */
+export async function readCounterQr(
   db: Database,
   branchId: string,
 ): Promise<CounterQrView | null> {

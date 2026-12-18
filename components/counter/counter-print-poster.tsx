@@ -1,14 +1,11 @@
 import { ArrowUpRight, Smartphone } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
+import {
+  POSTER_SITE,
+  POSTER_SITE_URL,
+  POSTER_STEPS,
+} from "@/modules/counter/poster-copy";
 import "./counter-print-poster.css";
-
-const SITE_URL = "https://cobra-voz.vercel.app/";
-
-const PRINT_STEPS = [
-  ["Escanea el QR", "Desde tu app bancaria."],
-  ["Ingresa el importe", "Escribe el total de tu compra."],
-  ["Confirma el pago", "Revisa el comercio y el importe."],
-] as const;
 
 export function CounterPrintHeader({ merchantName }: { merchantName: string }) {
   return (
@@ -34,7 +31,7 @@ export function CounterPrintFooter() {
   return (
     <>
       <ol className="counter-print-instructions">
-        {PRINT_STEPS.map(([title, detail], index) => (
+        {POSTER_STEPS.map(([title, detail], index) => (
           <li key={title}>
             <div className="counter-print-step-title">
               <span aria-hidden="true">{index + 1}</span>
@@ -50,8 +47,8 @@ export function CounterPrintFooter() {
           <h3>Prueba CobraVoz</h3>
           <p>Cobra con tu voz y recibe pagos por QR.</p>
         </div>
-        <a href={SITE_URL}>
-          cobra-voz.vercel.app
+        <a href={POSTER_SITE_URL}>
+          {POSTER_SITE}
           <ArrowUpRight aria-hidden="true" />
         </a>
       </aside>

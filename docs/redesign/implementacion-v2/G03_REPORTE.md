@@ -114,6 +114,12 @@ base de 228 mm y un ajuste interno del 4 % para que el cartel y los
 encabezados y pies del navegador quepan en la misma hoja, con el diálogo
 al 100 %. El QR se escala junto con el resto del cartel.
 
+En iPhone y iPad, **Imprimir QR** abre un PDF de una sola página Carta,
+listo para **Compartir → Imprimir** con AirPrint. El documento se arma con
+el QR guardado de la sucursal activa y se entrega sin caché a la sesión
+autorizada. AirPrint recibe una página ya compuesta y permite elegir el
+tamaño del papel disponible en la impresora.
+
 ### Verificación de impresión
 
 - Chrome con «Encabezados y pies de página» activado. Tanto Carta (8.5 × 11 in)
