@@ -9,8 +9,12 @@ funcional con proveedor ni F10. El resumen del programa está en
 
 Autor: agente principal. Rama `redesign/f09-g03-mostrador`, base `74aa343`
 (G02 integrado). Código evaluado: `ec328de`. Commits: `5132f2d` (mobile),
-`f4eaa14` (tablet), `ec328de` (desktop). Sin merge a `main`, sin push, sin
-despliegue y sin cambios de pagos, adaptadores ni endpoints.
+`f4eaa14` (tablet), `ec328de` (desktop), `5605d63` (evidencia). Integrada a
+`main` local por avance rápido hasta `5605d63` (17 diciembre 2026) y
+publicada en `origin/main`; sin despliegue y sin cambios de pagos,
+adaptadores ni endpoints. Smoke posintegración a 390/1024/1440 px: QR
+240/320/352, lista, sonido y sin desborde PASS; evidencia en
+`evidence/G03/ec328de/integrated/`.
 
 Referencias canónicas (paquete congelado `docs/redesign/hadoff-v2/`):
 - `06_Grupos/G03_MOSTRADOR/MOSTRADOR_MOBILE.png`
@@ -146,6 +150,8 @@ Evidencia en `docs/redesign/implementacion-v2/evidence/G03/ec328de/`:
   carga e impresión en 390/1024/1440 y 768/320 poblado/vacío/activado.
 - `panels/` (6 composites lado a lado): referencia vs. real en 390, 1024 y
   1440 (poblado/activado/scroll).
+- `integrated/` (3 PNG, smoke posintegración en `main`/`5605d63`):
+  390/1024/1440 poblado, con QR 240/320/352, lista y sonido.
 
 Capturas con Chromium (Playwright), DPR 1, zoom 100 %, locale es-MX,
 viewports 320×800, 390×844, 768×1024, 1024×768, 1280×800 y 1440×900.
@@ -198,7 +204,8 @@ Sin pruebas E2E con limpieza de tenants, sin pagos reales y sin proveedor.
 VIS-013, G03-014 a G03-017 y FUNC-G03-01) pasan de `NOT_STARTED` a
 `READY_FOR_REVIEW`. Ninguno se firma como `PASS`: falta el veredicto
 independiente. `HR-04` y `F02` quedan `BLOCKED` con motivo (dependen de G04 y
-G08 y de validación integrada).
+G08 y de validación integrada). La columna `evidencia_integrada` referencia
+el smoke posintegración en `evidence/G03/ec328de/integrated/`.
 
 ## Bloqueos y pendientes
 
@@ -213,7 +220,8 @@ G08 y de validación integrada).
 4. **AUD-001** sigue abierto como deuda transversal; no se cambió ningún
    monto ni adaptador.
 5. QA funcional detallada y F10 pendientes.
-6. Integración a `main` y push pendientes de orden explícita del PO.
+6. Integración a `main` y publicación en `origin/main` realizadas; la
+   validación independiente y la QA funcional detallada siguen pendientes.
 7. El QR bancario real y los pagos reales no se probaron; el simulador local
    de Pey marca pagado al consultar y el fixture de Norte recibió su QR de
    mostrador simulado al visitarlo.

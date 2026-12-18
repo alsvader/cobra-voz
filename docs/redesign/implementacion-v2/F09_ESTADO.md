@@ -11,7 +11,7 @@ por el PO.
 | --- | --- | --- |
 | G01 Inicio y base compartida | Implementado en `redesign/f09-g01-pilot` e integrado a `main`; composición móvil, tablet y desktop aprobada visualmente por el PO. | Smoke posintegración a 390/1024/1440 PASS; QA funcional detallada y F10 aún pendientes. |
 | G02 Cobros | Implementado en `redesign/f09-g02-cobros` (código evaluado `66684f8`) e integrado a `main` local por avance rápido (`f56babe`), sin push; las 7 pantallas con lámina, los estados sin lámina y tablet/desktop fueron revisados y aprobados visualmente por el PO. | 15 criterios `READY_FOR_REVIEW` y `FUNC-G02-03` `BLOCKED`; AUD-001 y validación independiente pendientes. Ver `G02_REPORTE.md`. |
-| G03 Mostrador | Implementado en `redesign/f09-g03-mostrador` (mobile `5132f2d`, tablet `f4eaa14`, desktop `ec328de`); composición móvil, tablet y desktop aprobada visualmente por el PO. | 8 criterios `READY_FOR_REVIEW`, `HR-04` y `F02` `BLOCKED`; validación independiente, QA funcional y F10 pendientes. Sin integrar a `main`. Ver `G03_REPORTE.md`. |
+| G03 Mostrador | Implementado en `redesign/f09-g03-mostrador` (mobile `5132f2d`, tablet `f4eaa14`, desktop `ec328de`) e integrado a `main` local por avance rápido (`5605d63`), publicado en `origin/main`; composición móvil, tablet y desktop aprobada visualmente por el PO. | 8 criterios `READY_FOR_REVIEW`, `HR-04` y `F02` `BLOCKED`; smoke posintegración 390/1024/1440 PASS; validación independiente, QA funcional y F10 pendientes. Ver `G03_REPORTE.md`. |
 | G04 Caja | No iniciado en F09. | Depende de G02/G05. |
 | G05 Productos | No iniciado en F09. | Próxima ola según plan maestro. |
 | G06 Menú público | No iniciado en F09. | Depende de G02/G05. |
@@ -23,10 +23,13 @@ por el PO.
 ## G03: alcance aceptado y límites
 
 - Rama `redesign/f09-g03-mostrador` desde `74aa343` (G02 integrado);
-  commits `5132f2d` (mobile), `f4eaa14` (tablet) y `ec328de` (desktop);
-  sin merge a `main`, sin push y sin despliegue. Las tres versiones con
-  lámina fueron revisadas y aprobadas visualmente por el PO el 17 diciembre
-  2026. Contiene estados de carga, vacío, actualización interrumpida,
+  commits `5132f2d` (mobile), `f4eaa14` (tablet), `ec328de` (desktop) y
+  `5605d63` (evidencia); integrada a `main` local por avance rápido
+  (`5605d63`) y publicada en `origin/main` tras la aprobación del PO; sin
+  despliegue. Smoke posintegración a 390/1024/1440 PASS (QR 240/320/352,
+  lista, sonido y sin desborde). Las tres versiones con lámina fueron
+  revisadas y aprobadas visualmente por el PO el 17 diciembre 2026. Contiene
+  estados de carga, vacío, actualización interrumpida,
   sucursal cambiada, QR pendiente/incierto, sonido bloqueado/activado,
   impresión y botón local de simulación.
 - Decisiones del PO sobre la SPEC/láminas: tarjeta de último pago
@@ -42,7 +45,8 @@ por el PO.
   dependen de G04 Caja y G08 Ventas y de validación integrada. AUD-001 sigue
   abierto y no se cambió ningún monto.
 - Evidencia antes y después en `evidence/G03/ec328de/` (21 PNG baseline, 42
-  PNG after y 6 paneles comparativos), con el mismo fixture local: sucursal
+  PNG after, 6 paneles comparativos y 3 PNG del smoke integrado), con el
+  mismo fixture local: sucursal
   Principal con 7 pagos sintéticos (máximo 5 visibles) y Norte con QR
   simulado y 0 pagos. Sin pagos reales; los datos sintéticos permanecen en
   la base local.
@@ -51,8 +55,8 @@ por el PO.
   `components/landing/reveal.tsx:29`. Runtime Playwright: mobile 23/23,
   tablet 16/16 y desktop 17/17 PASS. El worktree temporal de baseline fue
   eliminado.
-- La integración a `main` y el push quedan pendientes de orden explícita
-  del PO; QA independiente y F10 siguen pendientes.
+- Integración a `main` y publicación en `origin/main` realizadas; QA
+  independiente, validación funcional detallada y F10 siguen pendientes.
 
 ## G02: alcance aceptado y límites
 
