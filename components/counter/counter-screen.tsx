@@ -7,7 +7,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { CircleCheck, Printer, Volume2 } from "lucide-react";
+import { CircleCheck, Volume2 } from "lucide-react";
 import {
   announceVerifiedPayment,
   isPaymentSpeechPrimed,
@@ -16,6 +16,7 @@ import {
 } from "@/adapters/speech/announce";
 import { ChargeAlert } from "@/components/charge/charge-alert";
 import { CoDiQrCard } from "@/components/charge/codi-qr-card";
+import { CounterPrintButton } from "@/components/counter/counter-print-button";
 import { CounterPaymentRow } from "@/components/counter/counter-payment-row";
 import {
   CounterPrintFooter,
@@ -301,24 +302,7 @@ export function CounterScreen({
               <CounterPaySteps className="print:hidden" />
             </div>
             <CounterPrintFooter />
-            <Button
-              type="button"
-              variant="outline"
-              size="md"
-              className="mt-3 w-full border-primary text-lg font-bold text-primary hover:bg-primary-soft print:hidden"
-              onClick={() => {
-                if (CSS.supports("-webkit-touch-callout", "none")) {
-                  // El visor del sistema requiere navegar al PDF como documento.
-                  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-                  window.location.assign(`/api/counter-qr/poster?${query}`);
-                } else {
-                  window.print();
-                }
-              }}
-            >
-              <Printer aria-hidden="true" />
-              Imprimir QR
-            </Button>
+            <CounterPrintButton query={query} />
           </section>
 
           <div className="flex flex-col gap-4 print:hidden">

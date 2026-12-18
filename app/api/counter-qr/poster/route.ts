@@ -7,7 +7,8 @@ import { getMerchantProfile } from "@/modules/merchant/service";
 
 export const GET = withMerchantApi(
   async (request, { merchantId, branchId }) => {
-    if (new URL(request.url).searchParams.get("branchId") !== branchId) {
+    const params = new URL(request.url).searchParams;
+    if (params.get("branchId") !== branchId) {
       return errorJson(
         409,
         "counter_branch_changed",
@@ -36,7 +37,7 @@ export const GET = withMerchantApi(
     return new Response(pdf, {
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": 'inline; filename="cobravoz-mostrador.pdf"',
+        "Content-Disposition": `${params.get("download") === "1" ? "attachment" : "inline"}; filename="cobravoz-mostrador.pdf"`,
         Vary: "Cookie",
       },
     });
