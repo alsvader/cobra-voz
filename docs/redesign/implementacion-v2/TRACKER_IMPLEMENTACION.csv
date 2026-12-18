@@ -1,7 +1,7 @@
 grupo,estado,autor,revisor,branch,sha,criterios_pass,criterios_propios_total,p0_p1_abiertos,evidencia,checkpoint_PO,post_integracion,pendientes
 G01,READY_FOR_REVIEW,agente principal,PO revision visual manual; matriz detallada pendiente,main,b8e1c1b,0,16,FUNC-G01-02 y AUD-001 transversal,evidence/G01/59a60bf/; G01_REPORTE.md,APROBADO_VISUAL_2026-12-16,smoke 390 1024 1440 PASS; QA funcional pendiente,voz real y comparativa poblada equivalente pendientes; sin cierre de QA funcional
 G02,READY_FOR_REVIEW,agente principal,PO revision visual manual; QA independiente pendiente,main (desde redesign/f09-g02-cobros),f56babe,0,16,FUNC-G02-03 BLOCKED y AUD-001 transversal,evidence/G02/; G02_REPORTE.md,APROBADO_VISUAL_2026-12-16,integrado a main local sin push; smoke 390 1024 1440 PASS; QA funcional y F10 pendientes,validacion independiente; importes distintos con cliente real; QR de mostrador con G03
-G03,NOT_STARTED,,,,,0,8,,,,,
+G03,READY_FOR_REVIEW,agente principal,PO revision visual manual; QA independiente pendiente,redesign/f09-g03-mostrador (desde main 74aa343),ec328de,0,8,HR-04 y F02 BLOCKED; AUD-001 transversal,evidence/G03/ec328de/; G03_REPORTE.md,APROBADO_VISUAL_2026-12-17,en rama sin integrar a main; smoke local 320/390/768/1024/1280/1440 PASS; QA funcional y F10 pendientes,validacion independiente; QA funcional/F10; HR-04/F02 (G04/G08); AUD-001; integracion y push con orden PO
 G04,NOT_STARTED,,,,,0,11,,,,,
 G05,NOT_STARTED,,,,,0,18,,,,,
 G06,NOT_STARTED,,,,,0,12,,,,,

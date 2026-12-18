@@ -1,6 +1,6 @@
 # F09 — Avance del Developer Handoff v2.0
 
-**Corte: 16 diciembre 2026.** El paquete normativo congelado permanece en
+**Corte: 17 diciembre 2026.** El paquete normativo congelado permanece en
 `docs/redesign/hadoff-v2/` y no se edita. Esta carpeta registra la ejecución
 en el repositorio, no modifica las referencias aprobadas.
 El cierre técnico de G01 es `b8e1c1b`; el primer SHA integrado y publicado
@@ -11,7 +11,7 @@ por el PO.
 | --- | --- | --- |
 | G01 Inicio y base compartida | Implementado en `redesign/f09-g01-pilot` e integrado a `main`; composición móvil, tablet y desktop aprobada visualmente por el PO. | Smoke posintegración a 390/1024/1440 PASS; QA funcional detallada y F10 aún pendientes. |
 | G02 Cobros | Implementado en `redesign/f09-g02-cobros` (código evaluado `66684f8`) e integrado a `main` local por avance rápido (`f56babe`), sin push; las 7 pantallas con lámina, los estados sin lámina y tablet/desktop fueron revisados y aprobados visualmente por el PO. | 15 criterios `READY_FOR_REVIEW` y `FUNC-G02-03` `BLOCKED`; AUD-001 y validación independiente pendientes. Ver `G02_REPORTE.md`. |
-| G03 Mostrador | No iniciado en F09. | Seguir orden de implementación y contrato G02. |
+| G03 Mostrador | Implementado en `redesign/f09-g03-mostrador` (mobile `5132f2d`, tablet `f4eaa14`, desktop `ec328de`); composición móvil, tablet y desktop aprobada visualmente por el PO. | 8 criterios `READY_FOR_REVIEW`, `HR-04` y `F02` `BLOCKED`; validación independiente, QA funcional y F10 pendientes. Sin integrar a `main`. Ver `G03_REPORTE.md`. |
 | G04 Caja | No iniciado en F09. | Depende de G02/G05. |
 | G05 Productos | No iniciado en F09. | Próxima ola según plan maestro. |
 | G06 Menú público | No iniciado en F09. | Depende de G02/G05. |
@@ -19,6 +19,40 @@ por el PO.
 | G08 Enlace de pago | No iniciado en F09. | Depende de G02 y pruebas cruzadas. |
 | G09 Negocios y sucursales | No iniciado en F09. | Usa contrato de contexto G01. |
 | G10 Offline | No iniciado en F09. | Depende de G02/G09. |
+
+## G03: alcance aceptado y límites
+
+- Rama `redesign/f09-g03-mostrador` desde `74aa343` (G02 integrado);
+  commits `5132f2d` (mobile), `f4eaa14` (tablet) y `ec328de` (desktop);
+  sin merge a `main`, sin push y sin despliegue. Las tres versiones con
+  lámina fueron revisadas y aprobadas visualmente por el PO el 17 diciembre
+  2026. Contiene estados de carga, vacío, actualización interrumpida,
+  sucursal cambiada, QR pendiente/incierto, sonido bloqueado/activado,
+  impresión y botón local de simulación.
+- Decisiones del PO sobre la SPEC/láminas: tarjeta de último pago
+  financiera `#214D4B` también en mobile; QR protagonista (240/232 mobile,
+  320/352 tablet, 352 desktop); pasos y Pagos recientes unificados con el
+  diseño mobile en todas las vistas; barra teal «Mostrador» conservada en
+  tablet; contexto desktop sin marcos (G01); tokens disabled
+  `#E2E8E5/#456067`; aviso de fixture «QR de prueba · no sirve para pagar»;
+  nav contextual Cobrar/Mostrador y no Inicio; «Ver todas» y simulación
+  local conservados. Detalle en `G03_REPORTE.md`.
+- Ningún criterio se firmó como `PASS`. Los 8 criterios propios de G03
+  quedan `READY_FOR_REVIEW`; `HR-04` y `F02` quedan `BLOCKED` porque
+  dependen de G04 Caja y G08 Ventas y de validación integrada. AUD-001 sigue
+  abierto y no se cambió ningún monto.
+- Evidencia antes y después en `evidence/G03/ec328de/` (21 PNG baseline, 42
+  PNG after y 6 paneles comparativos), con el mismo fixture local: sucursal
+  Principal con 7 pagos sintéticos (máximo 5 visibles) y Norte con QR
+  simulado y 0 pagos. Sin pagos reales; los datos sintéticos permanecen en
+  la base local.
+- Verificaciones: manifiesto, build, typecheck, 463 pruebas, lint dirigido,
+  formato y `check:bundle` pasan; el lint global sigue fallando en
+  `components/landing/reveal.tsx:29`. Runtime Playwright: mobile 23/23,
+  tablet 16/16 y desktop 17/17 PASS. El worktree temporal de baseline fue
+  eliminado.
+- La integración a `main` y el push quedan pendientes de orden explícita
+  del PO; QA independiente y F10 siguen pendientes.
 
 ## G02: alcance aceptado y límites
 
