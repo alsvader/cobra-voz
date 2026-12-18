@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Printer } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 
 const PDF_NAME = "cobravoz-mostrador.pdf";
 
@@ -42,11 +42,15 @@ export function CounterPrintButton({ query }: { query: string }) {
       const blob = await response.blob();
       if (!controller.signal.aborted) {
         const pdf = new File([blob], PDF_NAME, { type: "application/pdf" });
-        if (navigator.canShare?.({ files: [pdf] })) setFile(pdf);
+        if (navigator.canShare?.({ files: [pdf] })) {
+          setFile(pdf);
+        } else {
+          setError("Este navegador no permite compartir el PDF.");
+        }
       }
     } catch {
       if (!controller.signal.aborted) {
-        setError("No se pudo preparar el cartel. Intenta con Descargar PDF.");
+        setError("No se pudo preparar el cartel. Cierra y vuelve a intentar.");
       }
     } finally {
       if (!controller.signal.aborted) setLoading(false);
@@ -62,7 +66,7 @@ export function CounterPrintButton({ query }: { query: string }) {
       await navigator.share({ files: [file] });
     } catch (cause) {
       if (!(cause instanceof DOMException && cause.name === "AbortError")) {
-        setError("No se pudo abrir el menú de iOS. Intenta con Descargar PDF.");
+        setError("No se pudo abrir el menú de iOS. Vuelve a intentar.");
       }
     } finally {
       setSharing(false);
@@ -112,13 +116,6 @@ export function CounterPrintButton({ query }: { query: string }) {
               </Button>
             </>
           ) : null}
-          <a
-            href={`${url}&download=1`}
-            download={PDF_NAME}
-            className={buttonVariants({ variant: "outline" })}
-          >
-            Descargar PDF
-          </a>
           <Button
             type="button"
             variant="ghost"

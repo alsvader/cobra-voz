@@ -116,8 +116,7 @@ al 100 %. El QR se escala junto con el resto del cartel.
 
 En iPhone y iPad, **Imprimir QR** abre el diálogo del cartel. Pulsa
 **Imprimir o guardar PDF** para abrir el menú de iOS y elige **Imprimir**
-o **Guardar en Archivos**. **Descargar PDF** también está disponible
-si el navegador no admite compartir archivos. El PDF Carta se arma con
+o **Guardar en Archivos**. El PDF Carta se arma con
 el QR guardado de la sucursal activa y se entrega sin caché a la sesión
 autorizada. AirPrint recibe una página ya compuesta y permite elegir el
 tamaño del papel disponible en la impresora.
