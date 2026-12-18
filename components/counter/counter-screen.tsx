@@ -17,6 +17,10 @@ import {
 import { ChargeAlert } from "@/components/charge/charge-alert";
 import { CoDiQrCard } from "@/components/charge/codi-qr-card";
 import { CounterPaymentRow } from "@/components/counter/counter-payment-row";
+import {
+  CounterPrintFooter,
+  CounterPrintHeader,
+} from "@/components/counter/counter-print-poster";
 import { CounterPaySteps } from "@/components/counter/pay-steps";
 import {
   CounterPaymentToaster,
@@ -91,8 +95,8 @@ export type CounterScreenProps = {
 };
 
 /**
- * QR fijo, los pasos para pagarlo y los cobros que van llegando. Imprimir
- * deja en la hoja el nombre, el código y los pasos.
+ * QR fijo, los pasos para pagarlo y los cobros que van llegando. El cartel
+ * utiliza el mismo código que ve el comercio en pantalla.
  */
 export function CounterScreen({
   branchId,
@@ -270,33 +274,32 @@ export function CounterScreen({
         <div className="flex flex-col gap-3 md:gap-4 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start lg:gap-6">
           <section
             aria-label="Código QR del mostrador"
-            className="flex flex-col rounded-lg border border-border bg-surface p-4 md:p-5 xl:p-6"
+            className="counter-print-poster flex flex-col rounded-lg border border-border bg-surface p-4 md:p-5 xl:p-6"
           >
-            <h2 className="hidden text-2xl font-bold text-foreground xl:mb-5 xl:block xl:text-3xl print:mb-4 print:block">
+            <h2 className="hidden text-2xl font-bold text-foreground xl:mb-5 xl:block xl:text-3xl print:hidden">
               Cobra en mostrador
             </h2>
-            <p className="hidden text-base font-semibold text-ink-600 print:block">
-              {merchantName}
-            </p>
-            <div className="flex flex-col items-center gap-3">
-              <div className="flex flex-col items-center gap-2">
-                <div className="shrink-0">
+            <CounterPrintHeader merchantName={merchantName} />
+            <div className="flex flex-col items-center gap-3 print:contents">
+              <div className="counter-print-scan flex flex-col items-center gap-2">
+                <div className="counter-print-qr-frame shrink-0">
                   <CoDiQrCard
                     payload={payload}
                     simulated={simulated}
                     showSimulatedBadge={false}
                     label="Código QR del mostrador. El cliente escribe el importe en su aplicación bancaria."
-                    className="[&_svg[role=img]]:w-58 min-[360px]:[&_svg[role=img]]:w-60 md:[&_svg[role=img]]:w-88 lg:[&_svg[role=img]]:w-80 xl:[&_svg[role=img]]:w-88 print:[&_svg[role=img]]:!w-72"
+                    className="[&_svg[role=img]]:w-58 min-[360px]:[&_svg[role=img]]:w-60 md:[&_svg[role=img]]:w-88 lg:[&_svg[role=img]]:w-80 xl:[&_svg[role=img]]:w-88"
                   />
                 </div>
                 {simulated ? (
-                  <p className="text-center text-xs leading-4 text-ink-500 print:text-sm">
+                  <p className="counter-print-test-notice text-center text-xs leading-4 text-ink-500">
                     QR de prueba · no sirve para pagar
                   </p>
                 ) : null}
               </div>
-              <CounterPaySteps />
+              <CounterPaySteps className="print:hidden" />
             </div>
+            <CounterPrintFooter />
             <Button
               type="button"
               variant="outline"

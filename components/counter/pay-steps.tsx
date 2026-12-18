@@ -7,7 +7,7 @@ const STEPS = [
   { text: "Confirma el pago", icon: CircleCheck },
 ] as const;
 
-/** Pasos que ve el cliente, en la pantalla y en la hoja impresa. */
+/** Pasos que ve el cliente en la pantalla de Mostrador. */
 export function CounterPaySteps({ className }: { className?: string }) {
   return (
     <ol className={cn("flex w-full flex-col gap-1.5", className)}>

@@ -60,8 +60,8 @@ financiero de «Último pago recibido» también en mobile.
   importe fijo ni `$0.01`), con quiet zone y `CoDiQrCard` (`framed` por
   defecto, `showSimulatedBadge={false}` para mostrar el aviso de fixture como
   caption centrada). Tamaños: 240 px a 390 y 232 px a 320; 320 px a 1024 y
-  352 px a 768; 352 px a 1440/1280. Impresión conserva nombre del comercio,
-  QR de 288 px y pasos.
+  352 px a 768; 352 px a 1440/1280. El cartel reutiliza el mismo QR, con un
+  SVG de 94 mm que incluye la zona de silencio.
 - **Instrucciones**: tres pasos breves con iconos teal sin fondo, texto
   16 px semibold, unificados en todas las vistas:
   «Escanea desde tu app bancaria», «Introduce el importe», «Confirma el pago».
@@ -87,8 +87,35 @@ financiero de «Último pago recibido» también en mobile.
   aviso y recuperación real; actualización interrumpida («No se pudo
   actualizar»); 409 de sucursal cambiada sin mostrar QR ni pagos de la
   sucursal anterior; vacío; impresión; `prefers-reduced-motion`.
-- **Impresión**: se conserva la hoja con nombre, QR grande y pasos; controles
-  y columna derecha ocultos.
+- **Impresión**: «Imprimir QR» abre el diálogo del navegador con el cartel de
+  CobraVoz en una hoja vertical, en Carta o A4.
+
+## Cartel de mostrador aprobado el 18 de diciembre de 2026
+
+En `/mostrador`, selecciona el comercio y la sucursal y pulsa **Imprimir QR**.
+En el diálogo del navegador, elige **Carta** o **A4**. El cartel contiene el
+nombre del comercio activo, el QR CoDi de la sucursal activa, el logo de
+CobraVoz y tres pasos para pagar desde la app bancaria. Los QR del simulador
+conservan el aviso «QR de prueba · no sirve para pagar».
+
+El pie «¿Tienes un negocio? Prueba CobraVoz» usa el verde financiero
+`#214D4B` de «Cobros recibidos hoy». La dirección
+[cobra-voz.vercel.app](https://cobra-voz.vercel.app/) queda visible en papel
+y se puede abrir desde el PDF.
+
+La [hoja de estilos de impresión](../../../components/counter/counter-print-poster.css)
+aplica `@page` con margen cero solo al cartel y reserva el espacio en blanco
+dentro de la hoja. Con esta configuración, Chrome deja de añadir la fecha,
+el título, la URL local y el número de página en los márgenes predeterminados.
+
+### Verificación de impresión
+
+- Chrome con «Encabezados y pies de página» activado. Tanto Carta (8.5 × 11 in)
+  como A4 (210 × 297 mm) generaron un PDF de una página, con solo el cartel.
+- Se comprobó que el nombre impreso coincidiera con el comercio activo y se
+  decodificó en ambos formatos el mismo QR simulado que aparecía en G03.
+- Se verificó el vínculo del pie en ambos PDF y se comprobó que un nombre de
+  comercio de 80 caracteres cupiera en una hoja Carta.
 
 ## Decisiones del PO y desviaciones de la referencia
 
