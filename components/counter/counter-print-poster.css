@@ -265,3 +265,29 @@
     margin-top: 24mm;
   }
 }
+
+@media print {
+  /* Reserva espacio para los encabezados y pies predeterminados de Safari. */
+  @supports (hanging-punctuation: first) or (-webkit-touch-callout: none) {
+    body:has(.counter-print-poster) {
+      page: auto;
+      zoom: 0.96;
+    }
+
+    .counter-print-poster {
+      grid-template-rows: 12mm minmax(28mm, auto) 111mm 23mm 24mm;
+      max-width: none;
+      height: 228mm;
+      margin-top: 2mm;
+      padding-block: 7mm 6mm;
+    }
+
+    .counter-print-qr-frame {
+      border-color: var(--color-primary);
+    }
+
+    .counter-print-qr-frame::before {
+      display: none;
+    }
+  }
+}

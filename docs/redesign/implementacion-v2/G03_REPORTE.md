@@ -108,6 +108,12 @@ aplica `@page` con margen cero solo al cartel y reserva el espacio en blanco
 dentro de la hoja. Con esta configuración, Chrome deja de añadir la fecha,
 el título, la URL local y el número de página en los márgenes predeterminados.
 
+Safari usa los márgenes de su diálogo de impresión. El cartel conserva
+un ancho base de 184 mm aunque la ventana sea estrecha. Aplica una altura
+base de 228 mm y un ajuste interno del 4 % para que el cartel y los
+encabezados y pies del navegador quepan en la misma hoja, con el diálogo
+al 100 %. El QR se escala junto con el resto del cartel.
+
 ### Verificación de impresión
 
 - Chrome con «Encabezados y pies de página» activado. Tanto Carta (8.5 × 11 in)
@@ -116,6 +122,9 @@ el título, la URL local y el número de página en los márgenes predeterminado
   decodificó en ambos formatos el mismo QR simulado que aparecía en G03.
 - Se verificó el vínculo del pie en ambos PDF y se comprobó que un nombre de
   comercio de 80 caracteres cupiera en una hoja Carta.
+- En el diálogo de Safari en macOS, la configuración predeterminada
+  mostró una sola hoja en Carta y A4 con escala al 100 %, encabezados y pies
+  activados y «Imprimir fondos» desactivado.
 
 ## Decisiones del PO y desviaciones de la referencia
 
