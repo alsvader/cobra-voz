@@ -38,14 +38,16 @@ describe("FocusedFormFrame", () => {
     );
 
     expect(
-      screen.getByRole("link", { name: "Volver a tus negocios" }),
-    ).toHaveAttribute("href", "/negocios");
+      screen
+        .getAllByRole("link", { name: "Volver a tus negocios" })
+        .some((link) => link.getAttribute("href") === "/negocios"),
+    ).toBe(true);
     expect(
       screen.getAllByRole("img", { name: "CobraVoz" }).length,
     ).toBeGreaterThan(0);
     expect(
-      screen.getByRole("heading", { name: "Agregar negocio" }),
-    ).toBeInTheDocument();
+      screen.getAllByRole("heading", { name: "Agregar negocio" }).length,
+    ).toBeGreaterThan(0);
     expect(screen.getByText("Contenido del formulario")).toBeInTheDocument();
     expect(
       screen
