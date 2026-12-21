@@ -275,7 +275,7 @@ export function ManagedEntityRow({
               />
             </div>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 pl-10">
             <Button type="submit" size="md" disabled={pending}>
               Guardar
             </Button>
@@ -295,13 +295,14 @@ export function ManagedEntityRow({
           <div
             className={cn(
               "flex flex-wrap items-start gap-x-3",
-              adaptive && "md:flex-nowrap md:items-center md:gap-x-4",
+              adaptive &&
+                "md:flex-nowrap md:items-center md:gap-x-4 xl:grid xl:grid-cols-[28px_minmax(0,1fr)_16rem_28rem] xl:gap-x-3",
             )}
           >
             <div
               className={cn(
                 "order-1 flex min-w-0 flex-1 items-start gap-3",
-                adaptive && "md:items-center",
+                adaptive && "md:items-center xl:contents",
               )}
             >
               <Store
@@ -315,7 +316,8 @@ export function ManagedEntityRow({
               <div
                 className={cn(
                   "min-w-0 flex-1",
-                  adaptive && "md:block lg:flex lg:items-center lg:gap-4",
+                  adaptive &&
+                    "md:block lg:flex lg:items-center lg:gap-4 xl:contents",
                 )}
               >
                 <p
@@ -361,7 +363,7 @@ export function ManagedEntityRow({
                 ref={menuContainerRef}
                 className={cn(
                   "relative order-2 -mr-2 -mt-2 shrink-0",
-                  adaptive && "md:order-3 md:mr-0 md:mt-0",
+                  adaptive && "md:order-3 md:mr-0 md:mt-0 xl:hidden",
                 )}
               >
                 <button
@@ -434,7 +436,12 @@ export function ManagedEntityRow({
               )}
             >
               {disabled ? (
-                <div className={cn("pl-8", adaptive && "md:pl-0")}>
+                <div
+                  className={cn(
+                    "flex flex-wrap items-center gap-2 pl-8",
+                    adaptive && "md:pl-0",
+                  )}
+                >
                   <button
                     type="button"
                     className={cn(actionClass, "px-2", adaptive && "md:px-3")}
@@ -448,9 +455,28 @@ export function ManagedEntityRow({
                     />
                     {reactivateLabel}
                   </button>
+                  {adaptive ? (
+                    <button
+                      ref={editButtonRef}
+                      type="button"
+                      className={cn(
+                        actionClass,
+                        "hidden xl:inline-flex xl:px-3",
+                      )}
+                      disabled={pending}
+                      onClick={() => startEditing("edit")}
+                    >
+                      <Pencil
+                        aria-hidden="true"
+                        className="size-5 shrink-0"
+                        strokeWidth={1.75}
+                      />
+                      Editar
+                    </button>
+                  ) : null}
                 </div>
               ) : isActive ? (
-                <div className="flex items-stretch">
+                <div className="flex items-stretch xl:items-center">
                   <button
                     ref={editButtonRef}
                     type="button"
@@ -493,14 +519,53 @@ export function ManagedEntityRow({
                   </button>
                 </div>
               ) : canUse ? (
-                <form
-                  action={switchAction}
-                  className={cn("pl-8", adaptive && "md:pl-0")}
-                >
-                  <input type="hidden" name={idField} value={id} />
-                  <input type="hidden" name="desde" value={desde} />
-                  <SwitchSubmit label={useLabel} adaptive={adaptive} />
-                </form>
+                <div className="flex flex-wrap items-center gap-2">
+                  <form
+                    action={switchAction}
+                    className={cn("pl-8", adaptive && "md:pl-0")}
+                  >
+                    <input type="hidden" name={idField} value={id} />
+                    <input type="hidden" name="desde" value={desde} />
+                    <SwitchSubmit label={useLabel} adaptive={adaptive} />
+                  </form>
+                  {adaptive ? (
+                    <>
+                      <button
+                        ref={editButtonRef}
+                        type="button"
+                        className={cn(
+                          actionClass,
+                          "hidden xl:inline-flex xl:px-3",
+                        )}
+                        disabled={pending}
+                        onClick={() => startEditing("edit")}
+                      >
+                        <Pencil
+                          aria-hidden="true"
+                          className="size-5 shrink-0"
+                          strokeWidth={1.75}
+                        />
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        className={cn(
+                          actionClass,
+                          "hidden xl:inline-flex xl:px-3 text-danger-ink hover:bg-status-error-soft",
+                        )}
+                        disabled={pending}
+                        onClick={(event) => openConfirm(event.currentTarget)}
+                      >
+                        <Ban
+                          aria-hidden="true"
+                          className="size-5 shrink-0"
+                          strokeWidth={1.75}
+                        />
+                        Deshabilitar
+                      </button>
+                    </>
+                  ) : null}
+                </div>
               ) : null}
             </div>
           </div>

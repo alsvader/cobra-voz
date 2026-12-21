@@ -322,6 +322,32 @@ describe("ManagedEntityRow", () => {
     ).toBeInTheDocument();
   });
 
+  it("en modo adaptativo ofrece las acciones de escritorio inline", async () => {
+    const user = userEvent.setup();
+    const setEnabledAction = enabledResult({ ok: true, switched: false });
+    renderRow({
+      name: "La Esquina",
+      isActive: false,
+      adaptive: true,
+      setEnabledAction,
+    });
+
+    await user.click(screen.getByRole("button", { name: "Editar" }));
+    expect(
+      screen.getByRole("textbox", { name: "Nombre del negocio" }),
+    ).toHaveValue("La Esquina");
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(screen.getByRole("button", { name: "Editar" })).toHaveFocus();
+
+    await user.click(screen.getByRole("button", { name: "Deshabilitar" }));
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "Deshabilitar",
+      }),
+    );
+    await waitFor(() => expect(setEnabledAction).toHaveBeenCalledOnce());
+  });
+
   it("desde el menú, Editar abre el formulario y Cancelar devuelve el foco al menú", async () => {
     const user = userEvent.setup();
     renderRow({ name: "La Esquina", isActive: false });

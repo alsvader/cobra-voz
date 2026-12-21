@@ -127,34 +127,41 @@ async function ListContent({ searchParams }: { searchParams: Search }) {
           }
         />
       ) : (
-        <ul className="flex flex-col gap-3 md:gap-0 md:divide-y md:divide-border md:rounded-lg md:border md:border-border md:bg-surface">
-          {memberships.map((merchant) => (
-            <ManagedEntityRow
-              key={merchant.id}
-              adaptive
-              id={merchant.id}
-              name={merchant.name}
-              isActive={merchant.isActive}
-              disabled={merchant.disabledAt != null}
-              idField="merchantId"
-              desde={desde}
-              enabledLabel="Habilitado"
-              disabledLabel="Deshabilitado"
-              useLabel="Usar este negocio"
-              nameLabel="Nombre del negocio"
-              invalidNameMessage={MERCHANT_NAME_MESSAGE}
-              nameTakenMessage={MERCHANT_NAME_TAKEN_MESSAGE}
-              missingMessage="No encontramos ese negocio."
-              lastEnabledMessage="Es el único negocio que puedes usar."
-              disableTitle="Deshabilitar este negocio"
-              disableDescription="Deja de usarse para cobrar. Los cobros que ya tiene se quedan. Puedes volver a habilitarlo."
-              disableActiveDescription="Vas a pasar al negocio habilitado más antiguo."
-              switchAction={switchMerchantAction}
-              renameAction={renameMerchantAction}
-              setEnabledAction={setMerchantEnabledAction}
-            />
-          ))}
-        </ul>
+        <div className="md:rounded-lg md:border md:border-border md:bg-surface xl:overflow-hidden">
+          <div className="hidden xl:grid xl:grid-cols-[28px_minmax(0,1fr)_16rem_28rem] xl:items-center xl:gap-x-3 xl:border-b xl:border-border xl:bg-surface-subtle xl:px-4 xl:py-3 xl:text-base xl:font-bold xl:text-foreground">
+            <span className="xl:col-span-2">Nombre</span>
+            <span>Estado</span>
+            <span>Acciones</span>
+          </div>
+          <ul className="flex flex-col gap-3 md:gap-0 md:divide-y md:divide-border">
+            {memberships.map((merchant) => (
+              <ManagedEntityRow
+                key={merchant.id}
+                adaptive
+                id={merchant.id}
+                name={merchant.name}
+                isActive={merchant.isActive}
+                disabled={merchant.disabledAt != null}
+                idField="merchantId"
+                desde={desde}
+                enabledLabel="Habilitado"
+                disabledLabel="Deshabilitado"
+                useLabel="Usar este negocio"
+                nameLabel="Nombre del negocio"
+                invalidNameMessage={MERCHANT_NAME_MESSAGE}
+                nameTakenMessage={MERCHANT_NAME_TAKEN_MESSAGE}
+                missingMessage="No encontramos ese negocio."
+                lastEnabledMessage="Es el único negocio que puedes usar."
+                disableTitle="Deshabilitar este negocio"
+                disableDescription="Deja de usarse para cobrar. Los cobros que ya tiene se quedan. Puedes volver a habilitarlo."
+                disableActiveDescription="Vas a pasar al negocio habilitado más antiguo."
+                switchAction={switchMerchantAction}
+                renameAction={renameMerchantAction}
+                setEnabledAction={setMerchantEnabledAction}
+              />
+            ))}
+          </ul>
+        </div>
       )}
     </AppShell>
   );
