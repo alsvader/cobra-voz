@@ -44,6 +44,12 @@
   /* Control deshabilitado (SPEC G03 / sistema v1.0). */
   --color-disabled: #e2e8e5;
   --color-disabled-foreground: #456067;
+  /* G09 Administración: entidad habilitada/deshabilitada y acción destructiva. */
+  --color-status-enabled: #14532d;
+  --color-status-enabled-soft: #dcfce7;
+  --color-status-neutral: #475569;
+  --color-status-neutral-soft: #e2e8f0;
+  --color-danger-ink: #991b1b;
   --color-status-warning: #855716;
   --color-status-warning-soft: #fcf3de;
   --color-status-error: #a52c35;

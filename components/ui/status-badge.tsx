@@ -47,15 +47,18 @@ export type StatusBadgeProps = Omit<ComponentProps<"span">, "children"> & {
   tone: StatusTone;
   /** Etiqueta obligatoria: el estado nunca se comunica solo con color. */
   label: string;
+  /** Ícono propio del dominio; si falta, se usa el del tono. */
+  icon?: ComponentType<{ className?: string }>;
 };
 
 export function StatusBadge({
   tone,
   label,
+  icon,
   className,
   ...props
 }: StatusBadgeProps) {
-  const Icon = toneIcons[tone];
+  const Icon = icon ?? toneIcons[tone];
 
   return (
     <span className={cn(statusBadgeVariants({ tone }), className)} {...props}>

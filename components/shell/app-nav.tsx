@@ -29,7 +29,10 @@ export type NavCurrent =
   | "caja"
   | "productos"
   | "inventario"
-  | "mostrador";
+  | "mostrador"
+  | "negocios"
+  | "sucursales"
+  | "configuracion";
 
 type Icon = ComponentType<{ className?: string }>;
 
@@ -96,6 +99,17 @@ const moreChoices: Destination[] = [
 
 function isCurrent(current: NavCurrent, id: string): boolean {
   return current === id;
+}
+
+function isMoreCurrent(current: NavCurrent): boolean {
+  return (
+    current === "comandas" ||
+    current === "productos" ||
+    current === "inventario" ||
+    current === "negocios" ||
+    current === "sucursales" ||
+    current === "configuracion"
+  );
 }
 
 function barClass(active: boolean) {
@@ -250,11 +264,7 @@ export function AppBar({
         label="Más"
         icon={Ellipsis}
         items={moreChoices}
-        active={
-          current === "comandas" ||
-          current === "productos" ||
-          current === "inventario"
-        }
+        active={isMoreCurrent(current)}
         compact={false}
       />
     </nav>
@@ -312,11 +322,7 @@ export function AppRail({
         label="Más"
         icon={Ellipsis}
         items={moreChoices}
-        active={
-          current === "comandas" ||
-          current === "productos" ||
-          current === "inventario"
-        }
+        active={isMoreCurrent(current)}
         compact
       />
     </nav>
@@ -465,7 +471,7 @@ export function AppSidebar({
             href: ROUTES.businesses,
             icon: Store,
           }}
-          active={false}
+          active={current === "negocios"}
         />
         <SideLink
           item={{
@@ -474,7 +480,7 @@ export function AppSidebar({
             href: ROUTES.branches,
             icon: MapPin,
           }}
-          active={false}
+          active={current === "sucursales"}
         />
         <SideLink
           item={{
@@ -483,7 +489,7 @@ export function AppSidebar({
             href: ROUTES.settings,
             icon: Settings,
           }}
-          active={false}
+          active={current === "configuracion"}
         />
       </SideGroup>
     </nav>

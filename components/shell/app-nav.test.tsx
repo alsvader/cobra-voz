@@ -83,4 +83,33 @@ describe("navegación durante un cobro", () => {
     const marked = screen.getAllByRole("link", { current: "page" });
     expect(marked.map((item) => item.textContent)).toEqual(["Mostrador"]);
   });
+
+  it.each([
+    ["negocios", "Negocios"],
+    ["sucursales", "Sucursales"],
+    ["configuracion", "Configuración"],
+  ] as const)(
+    "en %s marca Más en barra/rail y %s en el sidebar, nunca Inicio",
+    (current, label) => {
+      render(
+        <>
+          <AppBar current={current} />
+          <AppRail current={current} />
+          <AppSidebar current={current} />
+        </>,
+      );
+      expect(
+        screen
+          .getAllByRole("link", { name: "Inicio" })
+          .every((link) => link.getAttribute("aria-current") === null),
+      ).toBe(true);
+      expect(
+        screen
+          .getAllByRole("button", { name: "Más" })
+          .every((button) => button.getAttribute("aria-current") === "page"),
+      ).toBe(true);
+      const marked = screen.getAllByRole("link", { current: "page" });
+      expect(marked.map((item) => item.textContent)).toEqual([label]);
+    },
+  );
 });

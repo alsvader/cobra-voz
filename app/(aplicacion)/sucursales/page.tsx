@@ -73,7 +73,7 @@ async function ListContent({ searchParams }: { searchParams: Search }) {
               disabled={branch.disabledAt != null}
               idField="branchId"
               desde={desde}
-              activeLabel="Activa"
+              enabledLabel="Habilitada"
               disabledLabel="Deshabilitada"
               useLabel="Usar esta sucursal"
               nameLabel="Nombre de la sucursal"

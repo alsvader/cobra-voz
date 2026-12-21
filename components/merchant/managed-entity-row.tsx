@@ -1,10 +1,23 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useTransition,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react";
 import { useRouter } from "next/navigation";
+import { useFormStatus } from "react-dom";
+import { Ban, Ellipsis, LogIn, Pencil, RefreshCw, Store } from "lucide-react";
+import { CashRegisterIcon } from "@/components/shell/cash-register-icon";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { TextField } from "@/components/ui/text-field";
+import { cn } from "@/lib/utils";
 import { ROUTES } from "@/lib/routes";
 
 type RenameResult = { ok: true; name: string } | { ok: false; error: string };
@@ -12,8 +25,30 @@ type RenameResult = { ok: true; name: string } | { ok: false; error: string };
 type EnabledResult =
   { ok: true; switched: boolean } | { ok: false; error: string };
 
-const linkClass =
-  "inline-flex h-12 items-center text-sm font-semibold text-teal-700 underline-offset-4 hover:text-teal-600 hover:underline disabled:opacity-60";
+const actionClass =
+  "inline-flex min-h-11 items-center gap-2 rounded-md text-base font-medium text-foreground transition-colors duration-150 hover:bg-surface-subtle disabled:pointer-events-none disabled:opacity-60";
+
+const menuItemClass =
+  "flex min-h-11 w-full items-center gap-2 rounded-md px-3 text-left text-base font-medium hover:bg-surface-subtle disabled:pointer-events-none disabled:opacity-60";
+
+function SwitchSubmit({ label }: { label: string }) {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      aria-busy={pending || undefined}
+      className={cn(actionClass, "w-full justify-start px-2")}
+    >
+      <LogIn
+        aria-hidden="true"
+        className="size-5 shrink-0"
+        strokeWidth={1.75}
+      />
+      {label}
+    </button>
+  );
+}
 
 export function ManagedEntityRow({
   id,
@@ -22,9 +57,11 @@ export function ManagedEntityRow({
   disabled,
   idField,
   desde,
-  activeLabel,
+  enabledLabel,
   disabledLabel,
+  inUseLabel = "En uso",
   useLabel,
+  reactivateLabel = "Reactivar",
   nameLabel,
   invalidNameMessage,
   nameTakenMessage,
@@ -43,9 +80,11 @@ export function ManagedEntityRow({
   disabled: boolean;
   idField: "merchantId" | "branchId";
   desde: string;
-  activeLabel: string;
+  enabledLabel: string;
   disabledLabel: string;
+  inUseLabel?: string;
   useLabel: string;
+  reactivateLabel?: string;
   nameLabel: string;
   invalidNameMessage: string;
   nameTakenMessage: string;
@@ -59,12 +98,48 @@ export function ManagedEntityRow({
   setEnabledAction: (formData: FormData) => Promise<EnabledResult>;
 }) {
   const router = useRouter();
+  const menuId = useId();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(name);
   const [saved, setSaved] = useState(name);
   const [error, setError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [pending, startTransition] = useTransition();
+  const menuContainerRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const editButtonRef = useRef<HTMLButtonElement>(null);
+  const disableButtonRef = useRef<HTMLButtonElement>(null);
+  const returnFocusRef = useRef<"edit" | "menu" | null>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const container = menuContainerRef.current;
+    container?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+
+    function handlePointerDown(event: PointerEvent) {
+      if (!container?.contains(event.target as Node)) setMenuOpen(false);
+    }
+    function handleEscape(event: globalThis.KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setMenuOpen(false);
+      menuButtonRef.current?.focus();
+    }
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [menuOpen]);
+
+  useEffect(() => {
+    if (editing || pending || !returnFocusRef.current) return;
+    const target = returnFocusRef.current;
+    returnFocusRef.current = null;
+    if (target === "menu") menuButtonRef.current?.focus();
+    else editButtonRef.current?.focus();
+  }, [editing, pending]);
 
   function message(code: string) {
     if (code === "invalid_name") return invalidNameMessage;
@@ -73,10 +148,18 @@ export function ManagedEntityRow({
     return missingMessage;
   }
 
-  function startEditing() {
+  function startEditing(trigger: "edit" | "menu") {
+    returnFocusRef.current = trigger;
+    setMenuOpen(false);
     setDraft(saved);
     setError(null);
     setEditing(true);
+  }
+
+  function cancelEditing() {
+    setDraft(saved);
+    setError(null);
+    setEditing(false);
   }
 
   function save(event: FormEvent<HTMLFormElement>) {
@@ -116,20 +199,62 @@ export function ManagedEntityRow({
     });
   }
 
-  const status = disabled ? disabledLabel : isActive ? activeLabel : null;
+  function openConfirm(trigger?: HTMLElement | null) {
+    if (trigger && trigger !== document.activeElement) trigger.focus();
+    setMenuOpen(false);
+    setError(null);
+    setConfirmOpen(true);
+  }
+
+  function handleMenuKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    const items = Array.from(
+      menuContainerRef.current?.querySelectorAll<HTMLElement>(
+        '[role="menuitem"]',
+      ) ?? [],
+    );
+    if (items.length === 0) return;
+    const index = items.indexOf(document.activeElement as HTMLElement);
+    const nextIndex =
+      index < 0
+        ? event.key === "ArrowDown"
+          ? 0
+          : items.length - 1
+        : (index + (event.key === "ArrowDown" ? 1 : -1) + items.length) %
+          items.length;
+    items[nextIndex]?.focus();
+  }
+
+  const hasOverflow = disabled || !isActive;
+  const canUse = !disabled && !isActive;
 
   return (
-    <li className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 shadow-card">
+    <li
+      aria-busy={pending || undefined}
+      className="rounded-lg border border-border bg-surface p-4"
+    >
       {editing ? (
         <form className="flex flex-col gap-3" noValidate onSubmit={save}>
-          <TextField
-            label={nameLabel}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            autoComplete="organization"
-            required
-            error={error ?? undefined}
-          />
+          <div className="flex items-start gap-3">
+            <Store
+              aria-hidden="true"
+              className="mt-0.5 size-7 shrink-0 text-primary"
+              strokeWidth={1.75}
+            />
+            <div className="min-w-0 flex-1">
+              <TextField
+                label={nameLabel}
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                autoComplete="organization"
+                autoFocus
+                required
+                disabled={pending}
+                error={error ?? undefined}
+              />
+            </div>
+          </div>
           <div className="flex flex-wrap gap-2">
             <Button type="submit" size="md" disabled={pending}>
               Guardar
@@ -139,11 +264,7 @@ export function ManagedEntityRow({
               variant="outline"
               size="md"
               disabled={pending}
-              onClick={() => {
-                setDraft(saved);
-                setError(null);
-                setEditing(false);
-              }}
+              onClick={cancelEditing}
             >
               Cancelar
             </Button>
@@ -151,79 +272,184 @@ export function ManagedEntityRow({
         </form>
       ) : (
         <>
-          <div className="flex items-center justify-between gap-3">
-            <p
-              className={
-                disabled
-                  ? "min-w-0 truncate text-base font-semibold text-muted-foreground"
-                  : "min-w-0 truncate text-base font-semibold text-foreground"
-              }
-            >
-              {saved}
-            </p>
-            {status ? (
-              <span
-                className={
-                  disabled
-                    ? "shrink-0 text-sm font-semibold text-muted-foreground"
-                    : "shrink-0 text-sm font-semibold text-teal-700"
-                }
+          <div className="flex items-start gap-3">
+            <Store
+              aria-hidden="true"
+              className="mt-0.5 size-7 shrink-0 text-primary"
+              strokeWidth={1.75}
+            />
+            <div className="min-w-0 flex-1">
+              <p className="break-words text-lg font-bold leading-7 text-foreground">
+                {saved}
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-2">
+                {disabled ? (
+                  <StatusBadge
+                    tone="closed"
+                    label={disabledLabel}
+                    className="bg-status-neutral-soft font-bold text-status-neutral"
+                  />
+                ) : (
+                  <StatusBadge
+                    tone="success"
+                    label={enabledLabel}
+                    className="bg-status-enabled-soft font-bold text-status-enabled"
+                  />
+                )}
+                {isActive && !disabled ? (
+                  <StatusBadge
+                    tone="info"
+                    label={inUseLabel}
+                    icon={CashRegisterIcon}
+                    className="bg-primary-soft font-bold text-teal-700"
+                  />
+                ) : null}
+              </div>
+            </div>
+            {hasOverflow ? (
+              <div
+                ref={menuContainerRef}
+                className="relative -mr-2 -mt-2 shrink-0"
               >
-                {status}
-              </span>
+                <button
+                  ref={menuButtonRef}
+                  type="button"
+                  aria-haspopup="menu"
+                  aria-expanded={menuOpen}
+                  aria-controls={menuOpen ? menuId : undefined}
+                  aria-label={`Más acciones de ${saved}`}
+                  disabled={pending}
+                  onClick={() => setMenuOpen((open) => !open)}
+                  className="flex size-11 items-center justify-center rounded-md text-ink-500 hover:bg-surface-subtle disabled:pointer-events-none disabled:opacity-60"
+                >
+                  <Ellipsis aria-hidden="true" className="size-6" />
+                </button>
+                {menuOpen ? (
+                  <div
+                    id={menuId}
+                    role="menu"
+                    aria-label={`Acciones de ${saved}`}
+                    onKeyDown={handleMenuKeyDown}
+                    className="absolute right-0 top-full z-20 mt-2 flex min-w-48 flex-col rounded-md border border-border bg-surface p-1 shadow-card"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -top-1.5 right-4 size-3 rotate-45 border-l border-t border-border bg-surface"
+                    />
+                    <button
+                      type="button"
+                      role="menuitem"
+                      disabled={pending}
+                      onClick={() => startEditing("menu")}
+                      className={cn(menuItemClass, "text-foreground")}
+                    >
+                      <Pencil
+                        aria-hidden="true"
+                        className="size-5 shrink-0"
+                        strokeWidth={1.75}
+                      />
+                      Editar
+                    </button>
+                    {!disabled && !isActive ? (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        disabled={pending}
+                        onClick={() => openConfirm(menuButtonRef.current)}
+                        className={cn(
+                          menuItemClass,
+                          "text-danger-ink hover:bg-status-error-soft",
+                        )}
+                      >
+                        <Ban
+                          aria-hidden="true"
+                          className="size-5 shrink-0"
+                          strokeWidth={1.75}
+                        />
+                        Deshabilitar
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
             ) : null}
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              className={linkClass}
-              onClick={startEditing}
-              disabled={pending}
-            >
-              Editar
-            </button>
+
+          <div className="mt-3 border-t border-border pt-2">
             {disabled ? (
-              <button
-                type="button"
-                className={linkClass}
-                disabled={pending}
-                onClick={() => changeEnabled(true)}
-              >
-                Habilitar
-              </button>
-            ) : (
-              <button
-                type="button"
-                className={linkClass}
-                disabled={pending}
-                onClick={() => {
-                  setError(null);
-                  setConfirmOpen(true);
-                }}
-              >
-                Deshabilitar
-              </button>
-            )}
-            {!disabled && !isActive ? (
-              <form action={switchAction}>
+              <div className="pl-8">
+                <button
+                  type="button"
+                  className={cn(actionClass, "px-2")}
+                  disabled={pending}
+                  onClick={() => changeEnabled(true)}
+                >
+                  <RefreshCw
+                    aria-hidden="true"
+                    className="size-5 shrink-0"
+                    strokeWidth={1.75}
+                  />
+                  {reactivateLabel}
+                </button>
+              </div>
+            ) : isActive ? (
+              <div className="flex items-stretch">
+                <button
+                  ref={editButtonRef}
+                  type="button"
+                  className={cn(actionClass, "flex-1 justify-center px-1")}
+                  disabled={pending}
+                  onClick={() => startEditing("edit")}
+                >
+                  <Pencil
+                    aria-hidden="true"
+                    className="size-5 shrink-0"
+                    strokeWidth={1.75}
+                  />
+                  Editar
+                </button>
+                <span
+                  aria-hidden="true"
+                  className="h-7 w-px shrink-0 self-center bg-border"
+                />
+                <button
+                  ref={disableButtonRef}
+                  type="button"
+                  className={cn(
+                    actionClass,
+                    "flex-1 justify-center px-1 text-danger-ink hover:bg-status-error-soft",
+                  )}
+                  disabled={pending}
+                  onClick={() => openConfirm(disableButtonRef.current)}
+                >
+                  <Ban
+                    aria-hidden="true"
+                    className="size-5 shrink-0"
+                    strokeWidth={1.75}
+                  />
+                  Deshabilitar
+                </button>
+              </div>
+            ) : canUse ? (
+              <form action={switchAction} className="pl-8">
                 <input type="hidden" name={idField} value={id} />
                 <input type="hidden" name="desde" value={desde} />
-                <button
-                  type="submit"
-                  className={buttonVariants({ variant: "outline", size: "md" })}
-                >
-                  {useLabel}
-                </button>
+                <SwitchSubmit label={useLabel} />
               </form>
             ) : null}
           </div>
+
           {error ? (
-            <p role="alert" className="text-sm font-semibold text-status-error">
+            <p
+              role="alert"
+              className="mt-2 text-sm font-semibold text-status-error"
+            >
               {error}
             </p>
           ) : null}
         </>
       )}
+
       <ConfirmDialog
         open={confirmOpen}
         title={disableTitle}
