@@ -11,9 +11,6 @@ import {
   merchantNameSchema,
 } from "@/modules/merchant/name";
 
-const linkClass =
-  "inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-teal-700 underline-offset-4 hover:text-teal-600 hover:underline disabled:opacity-60";
-
 const editClass =
   "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md border border-teal-600 px-3 text-sm font-semibold text-teal-700 hover:bg-secondary disabled:opacity-60";
 
@@ -122,32 +119,37 @@ export function MerchantNameField({ name }: { name: string }) {
   }
 
   return (
-    <form onSubmit={save} className="flex flex-col gap-3">
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0 flex-1">
-          <TextField
-            label="Nombre"
-            name="name"
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            autoComplete="organization"
-            autoFocus
-            disabled={saving}
-            error={error ?? undefined}
-          />
-        </div>
-        <button
-          type="button"
-          onClick={cancelEditing}
-          className={linkClass}
+    <form onSubmit={save} className="flex flex-col gap-4">
+      <TextField
+        label="Nombre"
+        name="name"
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        autoComplete="organization"
+        autoFocus
+        disabled={saving}
+        error={error ?? undefined}
+      />
+      <div className="flex flex-col gap-3 min-[360px]:flex-row">
+        <Button
+          type="submit"
+          size="md"
           disabled={saving}
+          className="min-[360px]:flex-1"
+        >
+          Guardar
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="md"
+          onClick={cancelEditing}
+          disabled={saving}
+          className="min-[360px]:flex-1"
         >
           Cancelar
-        </button>
+        </Button>
       </div>
-      <Button type="submit" size="md" disabled={saving}>
-        Guardar
-      </Button>
       {networkError ? (
         <Notice tone="error" label="No se guardó">
           No pudimos guardar el nombre. Revisa tu conexión e inténtalo de nuevo.

@@ -21,6 +21,16 @@ describe("MerchantNameField", () => {
     vi.unstubAllGlobals();
   });
 
+  it("en reposo muestra el nombre en dd y Editar como botón outline con lápiz", () => {
+    render(<MerchantNameField name="Comercio de prueba" />);
+
+    const name = screen.getByText("Comercio de prueba");
+    expect(name.tagName).toBe("DD");
+    const edit = screen.getByRole("button", { name: "Editar" });
+    expect(edit).toHaveClass("border-teal-600");
+    expect(edit.querySelector("svg")).toBeInTheDocument();
+  });
+
   it("empieza en solo lectura y Editar abre el nombre actual", async () => {
     const user = userEvent.setup();
     render(<MerchantNameField name="Comercio de prueba" />);
