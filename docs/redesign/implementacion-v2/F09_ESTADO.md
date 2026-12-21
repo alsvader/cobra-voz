@@ -1,6 +1,6 @@
 # F09 — Avance del Developer Handoff v2.0
 
-**Corte: 17 diciembre 2026.** El paquete normativo congelado permanece en
+**Corte: 21 diciembre 2026.** El paquete normativo congelado permanece en
 `docs/redesign/hadoff-v2/` y no se edita. Esta carpeta registra la ejecución
 en el repositorio, no modifica las referencias aprobadas.
 El cierre técnico de G01 es `b8e1c1b`; el primer SHA integrado y publicado
@@ -17,8 +17,48 @@ por el PO.
 | G06 Menú público | No iniciado en F09. | Depende de G02/G05. |
 | G07 Comandas | No iniciado en F09. | Depende de G06. |
 | G08 Enlace de pago | No iniciado en F09. | Depende de G02 y pruebas cruzadas. |
-| G09 Negocios y sucursales | No iniciado en F09. | Usa contrato de contexto G01. |
+| G09 Negocios y sucursales | Implementado en `redesign/f09-g09-administracion` (código evaluado `bb7451c`; 15 commits por superficie y versión) sin integrar a `main`; composición móvil, tablet y desktop de `/negocios`, `/negocios/nuevo`, `/sucursales`, `/sucursales/nuevo` y `/configuracion` revisada y aprobada visualmente por el PO. | 9 criterios propios `READY_FOR_REVIEW`; `HR-07`, `F06` y `F07` `BLOCKED`; AUD-001 abierto; QA funcional independiente, integración y F10 pendientes. Ver `G09_REPORTE.md`. |
 | G10 Offline | No iniciado en F09. | Depende de G02/G09. |
+
+## G09: alcance aceptado y límites
+
+- Rama `redesign/f09-g09-administracion` desde `0b96a66` (G03 integrado);
+  commits `bfe52fd`, `658160d`, `138069e` (S25 Negocios mobile/tablet/desktop);
+  `a821365`, `42cb95f`, `aba7a50` (S27 Sucursales);
+  `c78dc36`, `64f0dec`, `7fd63b5` (S26 Alta de negocio);
+  `cfb6974`, `6523709`, `b8971f7` (S28 Alta de sucursal); y
+  `7a5bac9`, `841c810`, `bb7451c` (S29 Configuración). Sin merge, push ni
+  despliegue. Las tres versiones de cada superficie fueron revisadas y
+  aprobadas visualmente por el PO el 21 diciembre 2026.
+- Decisiones del PO sobre la SPEC/láminas: base G01 workspace con rail/sidebar
+  y header con selectores de negocio/sucursal desde tablet; barra inferior en
+  mobile en los formularios de alta; logo único (fuera de la card desde
+  `md`); acciones de texto también en desktop; chips en negrita, barra
+  vertical, `Usar` alineado y menú con triángulo; CTA de alta deshabilitado
+  con nombre vacío, label 16/700 y CTA 18/700; subtítulo de negocio padre
+  omitido en Sucursales por no duplicar contexto; Configuración sin badges
+  duplicados y con flecha Volver a Inicio junto al logo en mobile; edición de
+  nombre con Guardar/Cancelar en el flujo. Detalle en `G09_REPORTE.md`.
+- Ningún criterio se firmó como `PASS`. Los 9 criterios propios de G09
+  (VIS-040 a VIS-046, FUNC-G09-01 y FUNC-G09-02) quedan
+  `READY_FOR_REVIEW`; `HR-07`, `F06` y `F07` quedan `BLOCKED` porque dependen
+  de G08, G04/G05/G07/G08 y G10, respectivamente. AUD-001 sigue abierto y no
+  se cambió ningún monto ni contrato.
+- Evidencia antes y después en `evidence/G09/bb7451c/`, por superficie y
+  versión (`s25-*` a `s29-*`), con baseline, after y paneles comparativos
+  (254 archivos). Fixture local: demo intacto y tenants sintéticos `g09-multi`,
+  `g09-single` y `g09-alta` (este último con «G09 Alta Nueva» y «Sucursal G09
+  Nueva» creados en las pruebas reales); los datos sintéticos permanecen en
+  la base local.
+- Verificaciones: manifiesto PASS, build PASS, `check:bundle` PASS, typecheck
+  PASS, 505 pruebas (57 archivos) PASS, lint dirigido y formato PASS; el lint
+  global sigue fallando en `components/landing/reveal.tsx:29`. Runtime
+  Playwright por versión: listados, altas, configuración, contexto con
+  `desde`, última entidad protegida, preferencia con rollback, logout y
+  bloqueo de rutas privadas; sin desborde horizontal. Worktrees temporales
+  eliminados.
+- Integración a `main`, publicación, QA funcional independiente, validación
+  visual independiente y F10 siguen pendientes de orden explícita.
 
 ## G03: alcance aceptado y límites
 

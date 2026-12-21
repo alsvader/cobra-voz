@@ -7,5 +7,5 @@ G05,NOT_STARTED,,,,,0,18,,,,,
 G06,NOT_STARTED,,,,,0,12,,,,,
 G07,NOT_STARTED,,,,,0,9,,,,,
 G08,NOT_STARTED,,,,,0,7,,,,,
-G09,NOT_STARTED,,,,,0,9,,,,,
+G09,READY_FOR_REVIEW,agente principal,PO revisión visual manual por versión; QA independiente pendiente,redesign/f09-g09-administracion (desde main 0b96a66),bb7451c,0,9,"HR-07, F06 y F07 BLOCKED; AUD-001 transversal",evidence/G09/bb7451c/; G09_REPORTE.md,APROBADO_VISUAL_2026-12-21,"rama local sin merge/push; verificación local de typecheck, lint dirigido, formato, 505 pruebas y runtime por versión; QA funcional y F10 pendientes",validación independiente; QA funcional/F10; HR-07/F06/F07 (G08/G04/G05/G07/G10); AUD-001; integración a main pendiente de orden
 G10,NOT_STARTED,,,,,0,8,,,,,
