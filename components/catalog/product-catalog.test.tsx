@@ -95,7 +95,7 @@ describe("catálogo de productos", () => {
     expect(rows()).toHaveLength(2);
   });
 
-  it("pinta los accesos de gestión entre los filtros y la lista", () => {
+  it("pinta los accesos solo en mobile, entre los filtros y la lista", () => {
     render(
       <ProductCatalog
         products={products}
@@ -106,10 +106,35 @@ describe("catálogo de productos", () => {
     const nav = screen.getByRole("navigation", {
       name: "Gestión de productos",
     });
+    const chips = screen.getByRole("group", { name: "Categoría" });
     const list = screen.getByRole("list", { name: "Productos" });
+    const follows = (a: Node, b: Node) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+    expect(nav.parentElement).toHaveClass("md:hidden");
+    expect(follows(chips, nav)).toBe(true);
+    expect(follows(nav, list)).toBe(true);
+  });
+
+  it("la tabla amplia enlaza el nombre y deja la flecha fuera del orden de tabulación", () => {
+    render(<ProductCatalog products={products} />);
+
+    const table = screen.getByRole("table");
     expect(
-      nav.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+      within(table)
+        .getAllByRole("columnheader")
+        .map((cell) => cell.textContent),
+    ).toEqual(["Producto", "Categoría", "Precio base", "Sucursales", "Editar"]);
+    const [cafe] = within(table).getAllByRole("row").slice(1);
+    const cells = within(cafe).getAllByRole("cell");
+    expect(within(cells[0]).getByRole("link")).toHaveAttribute(
+      "href",
+      `/productos/${products[0].id}`,
+    );
+    expect(cells[3]).toHaveTextContent(/^2$/);
+    const arrow = cells[4].querySelector("a");
+    expect(arrow).toHaveAttribute("tabindex", "-1");
+    expect(arrow).toHaveAttribute("aria-hidden", "true");
   });
 
   describe("mostrar más", () => {

@@ -19,6 +19,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Notice } from "@/components/ui/notice";
 import { Skeleton } from "@/components/ui/skeleton";
 import { InventoryList } from "@/components/catalog/inventory-list";
+import { CatalogTabs } from "@/components/catalog/catalog-tabs";
 import { ProductCatalog } from "@/components/catalog/product-catalog";
 import { findActiveBranchForUser } from "@/modules/branches/service";
 import { listBranchCatalog, listProducts } from "@/modules/catalog/service";
@@ -74,12 +75,14 @@ async function CatalogContent() {
     branchName: branch.name,
     desde,
   };
-  const addProduct = (
+  const empty = products.length === 0;
+  const addProduct = (className?: string) => (
     <Link
       href={ROUTES.newProduct}
       className={cn(
         buttonVariants({ variant: "primary", size: "md" }),
-        "w-full shrink-0 whitespace-nowrap lg:w-auto",
+        "shrink-0 whitespace-nowrap",
+        className,
       )}
     >
       <Plus aria-hidden="true" />
@@ -94,26 +97,30 @@ async function CatalogContent() {
           <h1 className="text-2xl font-bold text-foreground xl:text-3xl">
             Productos
           </h1>
-          <ContextSwitches
-            {...context}
-            compact
-            className="hidden max-w-[35rem] xl:flex"
-          />
+          <div className="hidden items-center gap-4 md:flex xl:gap-6">
+            <ContextSwitches
+              {...context}
+              compact
+              className="hidden max-w-[35rem] xl:flex"
+            />
+            {empty ? null : addProduct()}
+          </div>
         </header>
-        {products.length === 0 ? (
+        <CatalogTabs current="productos" className="hidden md:block" />
+        {empty ? (
           <>
             <EmptyState
               icon={Package}
               title="Aún no tienes productos"
               description="Regístralo una vez y elige en qué sucursales se vende."
               className="rounded-lg border border-border bg-surface"
-              action={addProduct}
+              action={addProduct()}
             />
-            <CatalogShortcuts />
+            <CatalogShortcuts className="md:hidden" />
           </>
         ) : (
           <>
-            {addProduct}
+            {addProduct("w-full md:hidden")}
             <ProductCatalog
               products={products}
               shortcuts={<CatalogShortcuts />}
@@ -131,9 +138,9 @@ const shortcuts = [
   { label: "Menú público", href: ROUTES.menuDesk, icon: UtensilsCrossed },
 ];
 
-function CatalogShortcuts() {
+function CatalogShortcuts({ className }: { className?: string }) {
   return (
-    <nav aria-label="Gestión de productos">
+    <nav aria-label="Gestión de productos" className={className}>
       <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
         {shortcuts.map(({ label, href, icon: Icon }) => (
           <li key={href}>

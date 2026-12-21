@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
+  ArrowRight,
   ChevronRight,
   ImageOff,
   Search,
@@ -29,7 +30,7 @@ export function ProductCatalog({
   shortcuts,
 }: {
   products: ProductSummary[];
-  /** Accesos de gestión: van entre los filtros y la lista (lámina mobile). */
+  /** Accesos de gestión en mobile, entre los filtros y la lista; desde tablet los reemplaza CatalogTabs. */
   shortcuts?: ReactNode;
 }) {
   const [query, setQuery] = useState("");
@@ -92,142 +93,169 @@ export function ProductCatalog({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="relative">
-        <label htmlFor="buscar-productos" className="sr-only">
-          Buscar productos
-        </label>
-        <Search
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-ink-500"
-        />
-        <input
-          ref={searchRef}
-          id="buscar-productos"
-          type="search"
-          value={query}
-          placeholder="Buscar producto"
-          autoComplete="off"
-          onChange={(event) => search(event.target.value)}
-          className="h-12 w-full rounded-md border border-border-interactive bg-surface pr-4 pl-12 text-base text-foreground placeholder:text-ink-500"
-        />
-      </div>
-      {categories.length > 0 ? (
-        <div
-          className="-mx-4 -my-1 flex scroll-px-4 gap-2 overflow-x-auto overscroll-x-contain px-4 py-1 [scrollbar-width:none] min-[360px]:-mx-5 min-[360px]:scroll-px-5 min-[360px]:px-5 md:-mx-6 md:scroll-px-6 md:px-6 xl:-mx-8 xl:scroll-px-8 xl:px-8 [&::-webkit-scrollbar]:hidden"
-          role="group"
-          aria-label="Categoría"
-        >
-          <Chip
-            label="Todos"
-            selected={category == null}
-            onClick={() => filterBy(null)}
-          />
-          {categories.map((name) => (
-            <Chip
-              key={name}
-              label={name}
-              icon={categoryIcon(name)}
-              selected={category === name}
-              onClick={() => filterBy(name)}
+      <div className="flex flex-col gap-4 md:rounded-lg md:border md:border-border md:bg-surface md:p-4 lg:p-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
+          <div className="relative lg:w-80 lg:shrink-0">
+            <label htmlFor="buscar-productos" className="sr-only">
+              Buscar productos
+            </label>
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-ink-500"
             />
-          ))}
-        </div>
-      ) : null}
-      {shortcuts}
-      <p className="sr-only" aria-live="polite">
-        {filtered ? productCount(visible.length) : ""}
-      </p>
-      {visible.length === 0 ? (
-        <EmptyState
-          icon={SearchX}
-          title="Ningún producto coincide"
-          description="Prueba con otro nombre o categoría. El catálogo no cambió."
-          className="rounded-lg border border-border bg-surface"
-          action={
-            <button
-              type="button"
-              onClick={clearFilters}
-              className={buttonVariants({ variant: "outline", size: "md" })}
-            >
-              Limpiar filtros
-            </button>
-          }
-        />
-      ) : (
-        <div ref={listsRef} className="flex flex-col gap-4">
-          <ul
-            aria-label="Productos"
-            className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface lg:hidden"
-          >
-            {shown.map((product, index) => (
-              <li key={product.id}>
-                <ProductRow product={product} row={index} />
-              </li>
-            ))}
-          </ul>
-          <div className="hidden overflow-x-auto lg:block">
-            <table className="w-full min-w-[40rem] border-separate border-spacing-y-2 text-left">
-              <thead>
-                <tr className="text-sm text-ink-500">
-                  <th className="px-3 font-semibold">Producto</th>
-                  <th className="px-3 font-semibold">Categoría</th>
-                  <th className="px-3 font-semibold">Precio base</th>
-                  <th className="px-3 font-semibold">Sucursales</th>
-                </tr>
-              </thead>
-              <tbody>
-                {shown.map((product, index) => (
-                  <tr key={product.id} className="bg-surface">
-                    <td className="rounded-l-lg border border-r-0 border-border px-3 py-3">
-                      <Link
-                        href={productPath(product.id)}
-                        data-row={index}
-                        className="flex items-center gap-3 font-semibold"
-                      >
-                        <Thumb product={product} />
-                        {product.name}
-                        {product.kind === "bundle" ? (
-                          <span className="text-sm font-normal text-ink-500">
-                            Paquete
-                          </span>
-                        ) : null}
-                      </Link>
-                    </td>
-                    <td className="border-y border-border px-3">
-                      {product.category}
-                    </td>
-                    <td className="border-y border-border px-3 tabular-nums">
-                      {formatMxn(product.basePriceCents)}
-                    </td>
-                    <td className="rounded-r-lg border border-l-0 border-border px-3">
-                      {branchCount(product.offerCount)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <input
+              ref={searchRef}
+              id="buscar-productos"
+              type="search"
+              value={query}
+              placeholder="Buscar producto"
+              autoComplete="off"
+              onChange={(event) => search(event.target.value)}
+              className="h-12 w-full rounded-md border border-border-interactive bg-surface pr-4 pl-12 text-base text-foreground placeholder:text-ink-500"
+            />
           </div>
-          {visible.length > PRODUCT_PAGE_SIZE ? (
-            <div className="flex flex-col items-center gap-3 text-center">
-              <p className="text-sm text-ink-500">
-                Mostrando {shown.length} de {productCount(visible.length)}
-              </p>
-              {shown.length < visible.length ? (
-                <button
-                  type="button"
-                  onClick={showMore}
-                  className={cn(
-                    buttonVariants({ variant: "outline", size: "md" }),
-                    "w-full min-[390px]:w-auto",
-                  )}
-                >
-                  Mostrar más
-                </button>
-              ) : null}
+          {categories.length > 0 ? (
+            <div
+              className="-mx-4 -my-1 flex scroll-px-4 gap-2 overflow-x-auto overscroll-x-contain px-4 py-1 [scrollbar-width:none] min-[360px]:-mx-5 min-[360px]:scroll-px-5 min-[360px]:px-5 md:-mx-1 md:scroll-px-1 md:px-1 lg:min-w-0 lg:flex-1 [&::-webkit-scrollbar]:hidden"
+              role="group"
+              aria-label="Categoría"
+            >
+              <Chip
+                label="Todos"
+                selected={category == null}
+                onClick={() => filterBy(null)}
+              />
+              {categories.map((name) => (
+                <Chip
+                  key={name}
+                  label={name}
+                  icon={categoryIcon(name)}
+                  selected={category === name}
+                  onClick={() => filterBy(name)}
+                />
+              ))}
             </div>
           ) : null}
         </div>
-      )}
+        {shortcuts ? <div className="md:hidden">{shortcuts}</div> : null}
+        <p className="sr-only" aria-live="polite">
+          {filtered ? productCount(visible.length) : ""}
+        </p>
+        {visible.length === 0 ? (
+          <EmptyState
+            icon={SearchX}
+            title="Ningún producto coincide"
+            description="Prueba con otro nombre o categoría. El catálogo no cambió."
+            className="rounded-lg border border-border bg-surface md:border-0 md:py-8"
+            action={
+              <button
+                type="button"
+                onClick={clearFilters}
+                className={buttonVariants({ variant: "outline", size: "md" })}
+              >
+                Limpiar filtros
+              </button>
+            }
+          />
+        ) : (
+          <div ref={listsRef} className="flex flex-col gap-4">
+            <ul
+              aria-label="Productos"
+              className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface lg:hidden"
+            >
+              {shown.map((product, index) => (
+                <li key={product.id}>
+                  <ProductRow product={product} row={index} />
+                </li>
+              ))}
+            </ul>
+            <div className="hidden overflow-hidden rounded-lg border border-border lg:block">
+              <table className="w-full text-left">
+                <thead className="bg-surface-subtle">
+                  <tr className="text-sm font-semibold whitespace-nowrap text-foreground">
+                    <th scope="col" className="px-4 py-3">
+                      Producto
+                    </th>
+                    <th scope="col" className="px-4 py-3">
+                      Categoría
+                    </th>
+                    <th scope="col" className="px-4 py-3">
+                      Precio base
+                    </th>
+                    <th scope="col" className="px-4 py-3">
+                      Sucursales
+                    </th>
+                    <th scope="col" className="w-16 px-4 py-3">
+                      <span className="sr-only">Editar</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {shown.map((product, index) => (
+                    <tr key={product.id} className="bg-surface">
+                      <td className="px-4 py-2">
+                        <Link
+                          href={productPath(product.id)}
+                          data-row={index}
+                          className="flex items-center gap-3 rounded-md text-base font-bold text-foreground hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                        >
+                          <Thumb product={product} compact />
+                          <span className="min-w-0 break-words">
+                            {product.name}
+                            {product.kind === "bundle" ? (
+                              <span className="ml-2 text-sm font-normal text-ink-500">
+                                Paquete
+                              </span>
+                            ) : null}
+                          </span>
+                        </Link>
+                      </td>
+                      <td className="px-4 py-2 text-base whitespace-nowrap text-foreground">
+                        {product.category}
+                      </td>
+                      <td className="px-4 py-2 text-base whitespace-nowrap text-foreground tabular-nums">
+                        {formatMxn(product.basePriceCents)}
+                      </td>
+                      <td className="px-4 py-2 text-base whitespace-nowrap text-foreground tabular-nums">
+                        {product.offerCount}
+                      </td>
+                      <td className="px-4 py-2 text-right">
+                        <Link
+                          href={productPath(product.id)}
+                          tabIndex={-1}
+                          aria-hidden="true"
+                          className="inline-flex size-10 items-center justify-center rounded-md border border-border-interactive text-primary transition-colors duration-150 hover:bg-muted"
+                        >
+                          <ArrowRight className="size-5" />
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {visible.length > PRODUCT_PAGE_SIZE ? (
+              <div className="flex flex-col items-center gap-3 text-center">
+                <p className="text-sm text-ink-500">
+                  Mostrando {shown.length} de {productCount(visible.length)}
+                </p>
+                {shown.length < visible.length ? (
+                  <button
+                    type="button"
+                    onClick={showMore}
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "md" }),
+                      "w-full min-[390px]:w-auto",
+                    )}
+                  >
+                    Mostrar más
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -274,9 +302,18 @@ function ProductRow({
   );
 }
 
-function Thumb({ product }: { product: ProductSummary }) {
+function Thumb({
+  product,
+  compact = false,
+}: {
+  product: ProductSummary;
+  compact?: boolean;
+}) {
   const [failed, setFailed] = useState(false);
-  const size = "size-12 shrink-0 rounded-md min-[360px]:size-14";
+  const size = cn(
+    "size-12 shrink-0 rounded-md",
+    !compact && "min-[360px]:size-14",
+  );
   if (!product.photoObjectKey || failed) {
     return (
       <span
