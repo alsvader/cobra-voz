@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { branchErrorMessage } from "@/components/merchant/branch-form-messages";
+import { FocusedFormSkeleton } from "@/components/merchant/focused-form-frame";
 import { NewBranchForm } from "@/components/merchant/new-branch-form";
 import {
   BRANCH_NAME_MESSAGE,
@@ -22,6 +23,18 @@ describe("branchErrorMessage", () => {
     expect(branchErrorMessage("invalid_name")).toBe(BRANCH_NAME_MESSAGE);
     expect(branchErrorMessage("name_taken")).toBe(BRANCH_NAME_TAKEN_MESSAGE);
     expect(branchErrorMessage(undefined)).toBeNull();
+  });
+});
+
+describe("FocusedFormSkeleton de sucursal", () => {
+  it("incluye la tarjeta esqueletal del negocio padre", () => {
+    const { container } = render(
+      <FocusedFormSkeleton current="sucursales" withContextCard />,
+    );
+    expect(container.querySelector("[aria-hidden='true']")).toBeInTheDocument();
+    expect(
+      container.querySelector("[aria-hidden='true'] .rounded-md.border"),
+    ).toBeInTheDocument();
   });
 });
 
