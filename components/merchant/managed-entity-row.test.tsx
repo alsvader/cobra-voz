@@ -322,6 +322,24 @@ describe("ManagedEntityRow", () => {
     ).toBeInTheDocument();
   });
 
+  it("muestra las etiquetas de sucursal con género femenino", () => {
+    renderRow({
+      name: "Principal",
+      isActive: true,
+      enabledLabel: "Habilitada",
+      disabledLabel: "Deshabilitada",
+      useLabel: "Usar esta sucursal",
+      nameLabel: "Nombre de la sucursal",
+    });
+
+    expect(screen.getByText("Habilitada")).toBeInTheDocument();
+    expect(screen.getByText("En uso")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Editar" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Deshabilitar" }),
+    ).toBeInTheDocument();
+  });
+
   it("en modo adaptativo ofrece las acciones de escritorio inline", async () => {
     const user = userEvent.setup();
     const setEnabledAction = enabledResult({ ok: true, switched: false });
