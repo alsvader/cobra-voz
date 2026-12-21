@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import {
+  FocusedFormFrame,
+  FocusedFormSkeleton,
+} from "@/components/merchant/focused-form-frame";
 import { NewMerchantForm } from "@/components/merchant/new-merchant-form";
-import { AppShell } from "@/components/ui/app-shell";
-import { PageHeader } from "@/components/ui/page-header";
-import { Skeleton } from "@/components/ui/skeleton";
 import { requireMerchantContext } from "@/modules/identity/guards";
 import { businessesPath } from "@/lib/routes";
 import {
@@ -32,7 +33,7 @@ export default function NuevoNegocioPage({
   searchParams: Search;
 }) {
   return (
-    <Suspense fallback={<FormSkeleton />}>
+    <Suspense fallback={<FocusedFormSkeleton />}>
       <FormContent searchParams={searchParams} />
     </Suspense>
   );
@@ -43,33 +44,16 @@ async function FormContent({ searchParams }: { searchParams: Search }) {
   await requireMerchantContext();
 
   return (
-    <AppShell
-      header={
-        <PageHeader
-          title="Agregar negocio"
-          backHref={businessesPath(params.desde)}
-          backLabel="Volver a tus negocios"
-        />
-      }
+    <FocusedFormFrame
+      title="Agregar negocio"
+      backHref={businessesPath(params.desde)}
+      backLabel="Volver a tus negocios"
     >
-      <div className="py-4">
-        <NewMerchantForm
-          defaultName={(params.nombre ?? "").slice(0, 80)}
-          error={CREATE_ERRORS[params.error ?? ""] ?? null}
-          desde={params.desde ?? ""}
-        />
-      </div>
-    </AppShell>
-  );
-}
-
-function FormSkeleton() {
-  return (
-    <AppShell>
-      <div className="flex flex-col gap-5 py-4" aria-hidden="true">
-        <Skeleton className="h-14 rounded-md" />
-        <Skeleton className="h-14 rounded-button" />
-      </div>
-    </AppShell>
+      <NewMerchantForm
+        defaultName={(params.nombre ?? "").slice(0, 80)}
+        error={CREATE_ERRORS[params.error ?? ""] ?? null}
+        desde={params.desde ?? ""}
+      />
+    </FocusedFormFrame>
   );
 }

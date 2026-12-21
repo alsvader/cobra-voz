@@ -13,6 +13,8 @@ export type TextFieldProps = Omit<ComponentProps<"input">, "id"> & {
   counter?: string;
   /** `lg` sube etiqueta y campo (formularios de tarea enfocada). */
   scale?: "md" | "lg";
+  /** Clases extra para la etiqueta, p. ej. más peso. */
+  labelClassName?: string;
 };
 
 export function TextField({
@@ -22,6 +24,7 @@ export function TextField({
   optional,
   counter,
   scale = "md",
+  labelClassName,
   className,
   ...props
 }: TextFieldProps) {
@@ -42,6 +45,7 @@ export function TextField({
           className={cn(
             "font-semibold text-foreground",
             scale === "lg" ? "text-lg font-bold" : "text-base",
+            labelClassName,
           )}
         >
           {label}
