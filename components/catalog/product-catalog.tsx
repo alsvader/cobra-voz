@@ -28,8 +28,11 @@ export const PRODUCT_PAGE_SIZE = 30;
 export function ProductCatalog({
   products,
   shortcuts,
+  action,
 }: {
   products: ProductSummary[];
+  /** Alta en la franja de herramientas desde desktop (G05-024). */
+  action?: ReactNode;
   /** Accesos de gestión en mobile, entre los filtros y la lista; desde tablet los reemplaza CatalogTabs. */
   shortcuts?: ReactNode;
 }) {
@@ -38,6 +41,8 @@ export function ProductCatalog({
   const [limit, setLimit] = useState(PRODUCT_PAGE_SIZE);
   const searchRef = useRef<HTMLInputElement>(null);
   const listsRef = useRef<HTMLDivElement>(null);
+  const chipsRef = useRef<HTMLDivElement>(null);
+  const [chipFade, setChipFade] = useState({ start: false, end: false });
   const focusRow = useRef<number | null>(null);
   const categories = useMemo(
     () =>
@@ -69,6 +74,25 @@ export function ProductCatalog({
     focusRow.current = null;
     (rows.find((row) => row.offsetParent !== null) ?? rows[0])?.focus();
   }, [limit]);
+
+  useEffect(() => {
+    const row = chipsRef.current;
+    if (!row) return;
+    const update = () =>
+      setChipFade({
+        start: row.scrollLeft > 1,
+        end: row.scrollLeft + row.clientWidth < row.scrollWidth - 1,
+      });
+    update();
+    row.addEventListener("scroll", update, { passive: true });
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    observer?.observe(row);
+    return () => {
+      row.removeEventListener("scroll", update);
+      observer?.disconnect();
+    };
+  }, [categories.length]);
 
   function search(text: string) {
     setQuery(text);
@@ -116,6 +140,8 @@ export function ProductCatalog({
           </div>
           {categories.length > 0 ? (
             <div
+              ref={chipsRef}
+              style={chipMask(chipFade)}
               className="-mx-4 -my-1 flex scroll-px-4 gap-2 overflow-x-auto overscroll-x-contain px-4 py-1 [scrollbar-width:none] min-[360px]:-mx-5 min-[360px]:scroll-px-5 min-[360px]:px-5 md:-mx-1 md:scroll-px-1 md:px-1 lg:min-w-0 lg:flex-1 [&::-webkit-scrollbar]:hidden"
               role="group"
               aria-label="Categoría"
@@ -135,6 +161,9 @@ export function ProductCatalog({
                 />
               ))}
             </div>
+          ) : null}
+          {action ? (
+            <div className="hidden shrink-0 xl:ml-auto xl:flex">{action}</div>
           ) : null}
         </div>
         {shortcuts ? <div className="md:hidden">{shortcuts}</div> : null}
@@ -386,4 +415,11 @@ function branchCount(count: number): string {
 
 function productCount(count: number): string {
   return count === 1 ? "1 producto" : `${count} productos`;
+}
+
+/** Desvanece el borde por el que la fila de chips tiene más contenido. */
+function chipMask({ start, end }: { start: boolean; end: boolean }) {
+  if (!start && !end) return undefined;
+  const mask = `linear-gradient(to right, ${start ? "transparent, black 32px" : "black"}, ${end ? "black calc(100% - 32px), transparent" : "black"})`;
+  return { maskImage: mask, WebkitMaskImage: mask };
 }

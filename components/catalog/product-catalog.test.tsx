@@ -116,6 +116,20 @@ describe("catálogo de productos", () => {
     expect(follows(nav, list)).toBe(true);
   });
 
+  it("pone la acción de alta en la franja de herramientas solo desde desktop", () => {
+    render(
+      <ProductCatalog
+        products={products}
+        action={<button type="button">Agregar producto</button>}
+      />,
+    );
+
+    const action = screen.getByRole("button", { name: "Agregar producto" });
+    const chips = screen.getByRole("group", { name: "Categoría" });
+    expect(action.parentElement).toHaveClass("hidden", "xl:flex");
+    expect(action.parentElement?.parentElement).toBe(chips.parentElement);
+  });
+
   it("la tabla amplia enlaza el nombre y deja la flecha fuera del orden de tabulación", () => {
     render(<ProductCatalog products={products} />);
 

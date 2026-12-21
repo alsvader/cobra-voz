@@ -103,7 +103,7 @@ async function CatalogContent() {
               compact
               className="hidden max-w-[35rem] xl:flex"
             />
-            {empty ? null : addProduct()}
+            {empty ? null : addProduct("xl:hidden")}
           </div>
         </header>
         <CatalogTabs current="productos" className="hidden md:block" />
@@ -124,6 +124,7 @@ async function CatalogContent() {
             <ProductCatalog
               products={products}
               shortcuts={<CatalogShortcuts />}
+              action={addProduct()}
             />
           </>
         )}
