@@ -131,7 +131,12 @@ async function ListContent({ searchParams }: { searchParams: Search }) {
           }
         />
       ) : (
-        <div className="md:rounded-lg md:border md:border-border md:bg-surface">
+        <div className="md:rounded-lg md:border md:border-border md:bg-surface xl:overflow-hidden">
+          <div className="hidden xl:grid xl:grid-cols-[28px_minmax(0,1fr)_16rem_28rem] xl:items-center xl:gap-x-3 xl:border-b xl:border-border xl:bg-surface-subtle xl:px-4 xl:py-3 xl:text-base xl:font-bold xl:text-foreground">
+            <span className="xl:col-span-2">Nombre</span>
+            <span>Estado</span>
+            <span>Acciones</span>
+          </div>
           <ul className="flex flex-col gap-3 md:gap-0 md:divide-y md:divide-border">
             {branches.map((branch) => (
               <ManagedEntityRow
