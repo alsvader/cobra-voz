@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { getDb } from "@/adapters/db/client";
 import {
-  NewBranchForm,
-  branchErrorMessage,
-} from "@/components/merchant/new-branch-form";
-import { AppShell } from "@/components/ui/app-shell";
-import { PageHeader } from "@/components/ui/page-header";
-import { Skeleton } from "@/components/ui/skeleton";
+  FocusedFormFrame,
+  FocusedFormSkeleton,
+} from "@/components/merchant/focused-form-frame";
+import { branchErrorMessage } from "@/components/merchant/branch-form-messages";
+import { NewBranchForm } from "@/components/merchant/new-branch-form";
+import { findActiveBranchForUser } from "@/modules/branches/service";
 import { requireMerchantContext } from "@/modules/identity/guards";
+import { getMerchantProfile } from "@/modules/merchant/service";
 import { branchesPath } from "@/lib/routes";
 
 export const metadata: Metadata = {
@@ -23,7 +25,7 @@ export default function NuevaSucursalPage({
   searchParams: Search;
 }) {
   return (
-    <Suspense fallback={<FormSkeleton />}>
+    <Suspense fallback={<FocusedFormSkeleton current="sucursales" />}>
       <FormContent searchParams={searchParams} />
     </Suspense>
   );
@@ -31,36 +33,34 @@ export default function NuevaSucursalPage({
 
 async function FormContent({ searchParams }: { searchParams: Search }) {
   const params = await searchParams;
-  await requireMerchantContext();
+  const desde = params.desde ?? "";
+  const { userId, merchantId } = await requireMerchantContext();
+  const db = getDb();
+  const [profile, activeBranch] = await Promise.all([
+    getMerchantProfile(db, merchantId),
+    findActiveBranchForUser(db, userId, merchantId),
+  ]);
+  const merchantName = profile?.name ?? "Tu comercio";
+  const context = {
+    merchantName,
+    branchName: activeBranch.name,
+    desde,
+  };
 
   return (
-    <AppShell
-      header={
-        <PageHeader
-          title="Agregar sucursal"
-          backHref={branchesPath(params.desde)}
-          backLabel="Volver a sucursales"
-        />
-      }
+    <FocusedFormFrame
+      current="sucursales"
+      context={context}
+      title="Agregar sucursal"
+      backHref={branchesPath(desde)}
+      backLabel="Volver a sucursales"
     >
-      <div className="py-4">
-        <NewBranchForm
-          defaultName={(params.nombre ?? "").slice(0, 80)}
-          error={branchErrorMessage(params.error)}
-          desde={params.desde ?? ""}
-        />
-      </div>
-    </AppShell>
-  );
-}
-
-function FormSkeleton() {
-  return (
-    <AppShell>
-      <div className="flex flex-col gap-5 py-4" aria-hidden="true">
-        <Skeleton className="h-14 rounded-md" />
-        <Skeleton className="h-14 rounded-button" />
-      </div>
-    </AppShell>
+      <NewBranchForm
+        defaultName={(params.nombre ?? "").slice(0, 80)}
+        error={branchErrorMessage(params.error)}
+        desde={desde}
+        merchantName={merchantName}
+      />
+    </FocusedFormFrame>
   );
 }

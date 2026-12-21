@@ -4,7 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { ContextSwitches } from "@/components/home/context-switches";
 import { AdminContextHeader } from "@/components/merchant/admin-context-header";
-import { AppRail, AppSidebar } from "@/components/shell/app-nav";
+import { AppBar, AppRail, AppSidebar } from "@/components/shell/app-nav";
 import { Skeleton } from "@/components/ui/skeleton";
 
 type FocusedFormCurrent = "negocios" | "sucursales";
@@ -78,6 +78,7 @@ export function FocusedFormFrame({
           </div>
         </div>
       </div>
+      <AppBar current={current} collapse />
     </div>
   );
 }
@@ -132,6 +133,7 @@ export function FocusedFormSkeleton({
           </div>
         </div>
       </div>
+      <AppBar current={current} collapse />
     </div>
   );
 }
