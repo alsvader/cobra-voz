@@ -102,59 +102,70 @@ async function SettingsContent() {
         />
       </header>
 
-      <div className="flex flex-col gap-6">
-        <section aria-labelledby="tu-comercio" className="flex flex-col gap-2">
-          <h2 id="tu-comercio" className="text-lg font-bold text-foreground">
-            Tu comercio
-          </h2>
-          <div className="rounded-lg border border-border bg-surface p-4 shadow-card">
-            <dl>
-              <MerchantNameField name={merchantName} />
-            </dl>
-          </div>
-        </section>
-
-        <section aria-labelledby="cuenta-pagos" className="flex flex-col gap-2">
-          <h2 id="cuenta-pagos" className="text-lg font-bold text-foreground">
-            Cuenta que recibe los pagos
-          </h2>
-          <div className="flex items-start gap-3 rounded-lg border border-border bg-surface p-4 shadow-card">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
-              <CreditCard
-                aria-hidden="true"
-                className="size-5 shrink-0"
-                strokeWidth={1.75}
-              />
-            </span>
-            <div className="flex min-w-0 flex-col gap-1">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:items-start">
+        <div className="flex flex-col gap-6 md:col-start-1 md:row-start-1">
+          <section
+            aria-labelledby="tu-comercio"
+            className="flex flex-col gap-2"
+          >
+            <h2 id="tu-comercio" className="text-lg font-bold text-foreground">
+              Tu comercio
+            </h2>
+            <div className="rounded-lg border border-border bg-surface p-4 shadow-card">
               <dl>
-                <dt className="sr-only">Cuenta que recibe los pagos</dt>
-                <dd className="break-words text-base font-semibold text-foreground">
-                  {profile?.receivingAccountLabel ?? "Configurada"}
-                </dd>
+                <MerchantNameField name={merchantName} />
               </dl>
-              <p className="text-sm text-muted-foreground">
-                La cuenta la configura CobraVoz y no se puede cambiar desde
-                aquí.
-              </p>
             </div>
-          </div>
-        </section>
+          </section>
 
-        <section aria-labelledby="preferencias" className="flex flex-col gap-2">
-          <h2 id="preferencias" className="text-lg font-bold text-foreground">
-            Preferencias
-          </h2>
-          <div className="rounded-lg border border-border bg-surface p-4 shadow-card">
-            <VoiceAnnouncementsSwitch
-              initialEnabled={preferences.voiceAnnouncementsEnabled}
-            />
-          </div>
-        </section>
+          <section
+            aria-labelledby="cuenta-pagos"
+            className="flex flex-col gap-2"
+          >
+            <h2 id="cuenta-pagos" className="text-lg font-bold text-foreground">
+              Cuenta que recibe los pagos
+            </h2>
+            <div className="flex items-start gap-3 rounded-lg border border-border bg-surface p-4 shadow-card">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
+                <CreditCard
+                  aria-hidden="true"
+                  className="size-5 shrink-0"
+                  strokeWidth={1.75}
+                />
+              </span>
+              <div className="flex min-w-0 flex-col gap-1">
+                <dl>
+                  <dt className="sr-only">Cuenta que recibe los pagos</dt>
+                  <dd className="break-words text-base font-semibold text-foreground">
+                    {profile?.receivingAccountLabel ?? "Configurada"}
+                  </dd>
+                </dl>
+                <p className="text-sm text-muted-foreground">
+                  La cuenta la configura CobraVoz y no se puede cambiar desde
+                  aquí.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <section
+            aria-labelledby="preferencias"
+            className="flex flex-col gap-2"
+          >
+            <h2 id="preferencias" className="text-lg font-bold text-foreground">
+              Preferencias
+            </h2>
+            <div className="rounded-lg border border-border bg-surface p-4 shadow-card">
+              <VoiceAnnouncementsSwitch
+                initialEnabled={preferences.voiceAnnouncementsEnabled}
+              />
+            </div>
+          </section>
+        </div>
 
         <section
           aria-labelledby="administracion"
-          className="flex flex-col gap-2"
+          className="flex flex-col gap-2 md:col-start-2 md:row-span-2 md:row-start-1 md:self-start"
         >
           <h2 id="administracion" className="text-lg font-bold text-foreground">
             Administración
@@ -188,7 +199,7 @@ async function SettingsContent() {
           </nav>
         </section>
 
-        <form action={logoutAction}>
+        <form action={logoutAction} className="md:col-start-1 md:row-start-2">
           <Button
             type="submit"
             variant="outline"
