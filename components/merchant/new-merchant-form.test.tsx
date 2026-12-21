@@ -17,10 +17,18 @@ beforeEach(() => {
   createMerchantAction.mockReset();
 });
 
+const context = {
+  merchantName: "Comercio de prueba",
+  branchName: "Principal",
+  desde: "",
+};
+
 describe("FocusedFormFrame", () => {
-  it("muestra volver, logo, título y contenido en una columna", () => {
+  it("muestra volver, logo, título, contexto y contenido en una columna", () => {
     render(
       <FocusedFormFrame
+        current="negocios"
+        context={context}
         backHref="/negocios"
         backLabel="Volver a tus negocios"
         title="Agregar negocio"
@@ -32,15 +40,56 @@ describe("FocusedFormFrame", () => {
     expect(
       screen.getByRole("link", { name: "Volver a tus negocios" }),
     ).toHaveAttribute("href", "/negocios");
-    expect(screen.getByRole("img", { name: "CobraVoz" })).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("img", { name: "CobraVoz" }).length,
+    ).toBeGreaterThan(0);
     expect(
       screen.getByRole("heading", { name: "Agregar negocio" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Contenido del formulario")).toBeInTheDocument();
+    expect(
+      screen
+        .getAllByRole("link", { name: /Comercio de prueba/ })
+        .some((link) => link.getAttribute("href") === "/negocios"),
+    ).toBe(true);
+    expect(
+      screen
+        .getAllByRole("link", { name: /Principal/ })
+        .some((link) => link.getAttribute("href") === "/sucursales"),
+    ).toBe(true);
+  });
+
+  it("marca Negocios en el rail/sidebar y nunca Inicio", () => {
+    render(
+      <FocusedFormFrame
+        current="negocios"
+        context={context}
+        backHref="/negocios"
+        backLabel="Volver a tus negocios"
+        title="Agregar negocio"
+      >
+        <p>Contenido</p>
+      </FocusedFormFrame>,
+    );
+
+    const negocios = screen.getAllByRole("link", { name: "Negocios" });
+    expect(
+      negocios.some((link) => link.getAttribute("aria-current") === "page"),
+    ).toBe(true);
+    expect(
+      screen
+        .getAllByRole("link", { name: "Inicio" })
+        .every((link) => link.getAttribute("aria-current") === null),
+    ).toBe(true);
+    expect(
+      screen
+        .getAllByRole("button", { name: "Más" })
+        .some((button) => button.getAttribute("aria-current") === "page"),
+    ).toBe(true);
   });
 
   it("el esqueleto no anuncia contenido falso", () => {
-    const { container } = render(<FocusedFormSkeleton />);
+    const { container } = render(<FocusedFormSkeleton current="negocios" />);
     expect(container.querySelector("[aria-hidden='true']")).toBeInTheDocument();
   });
 });
