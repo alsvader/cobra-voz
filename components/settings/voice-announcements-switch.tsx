@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { Megaphone } from "lucide-react";
 import { Notice } from "@/components/ui/notice";
 import { Switch } from "@/components/ui/switch";
 
@@ -49,17 +50,25 @@ export function VoiceAnnouncementsSwitch({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <span
-            id={labelId}
-            className="text-base font-semibold text-foreground"
-          >
-            Anunciar pagos
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
+            <Megaphone
+              aria-hidden="true"
+              className="size-5 shrink-0"
+              strokeWidth={1.75}
+            />
           </span>
-          <span id={descriptionId} className="text-sm text-muted-foreground">
-            Dice en voz alta cuando recibes un pago. El aviso en pantalla
-            siempre aparece.
-          </span>
+          <div className="flex min-w-0 flex-col gap-1">
+            <span
+              id={labelId}
+              className="text-base font-semibold text-foreground"
+            >
+              Anunciar pagos
+            </span>
+            <span id={descriptionId} className="text-sm text-muted-foreground">
+              El aviso visual siempre aparece.
+            </span>
+          </div>
         </div>
         <Switch
           checked={enabled}

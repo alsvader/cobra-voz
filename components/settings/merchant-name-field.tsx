@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { Pencil } from "lucide-react";
 import { Notice } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
@@ -12,6 +13,9 @@ import {
 
 const linkClass =
   "inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-teal-700 underline-offset-4 hover:text-teal-600 hover:underline disabled:opacity-60";
+
+const editClass =
+  "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md border border-teal-600 px-3 text-sm font-semibold text-teal-700 hover:bg-secondary disabled:opacity-60";
 
 type ProfileResponse = {
   name: string;
@@ -98,14 +102,21 @@ export function MerchantNameField({ name }: { name: string }) {
 
   if (!editing) {
     return (
-      <div className="flex flex-col gap-1">
-        <div className="flex items-center justify-between gap-4">
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
           <dt className="text-sm text-muted-foreground">Nombre</dt>
-          <button type="button" onClick={startEditing} className={linkClass}>
-            Editar
-          </button>
+          <dd className="break-words text-base font-semibold text-foreground">
+            {saved}
+          </dd>
         </div>
-        <dd className="text-base font-semibold text-foreground">{saved}</dd>
+        <button type="button" onClick={startEditing} className={editClass}>
+          <Pencil
+            aria-hidden="true"
+            className="size-4 shrink-0"
+            strokeWidth={1.75}
+          />
+          Editar
+        </button>
       </div>
     );
   }
