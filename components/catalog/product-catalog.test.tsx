@@ -1,0 +1,173 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import type { ProductSummary } from "@/modules/catalog/service";
+import { PRODUCT_PAGE_SIZE, ProductCatalog } from "./product-catalog";
+
+const products: ProductSummary[] = [
+  {
+    id: "11111111-1111-4111-8111-111111111111",
+    name: "Café de olla",
+    category: "Bebidas",
+    basePriceCents: 4200,
+    kind: "item",
+    photoObjectKey: "merchant/product.png",
+    archivedAt: null,
+    offerCount: 2,
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222222",
+    name: "Paquete desayuno",
+    category: "Paquetes",
+    basePriceCents: 8900,
+    kind: "bundle",
+    photoObjectKey: null,
+    archivedAt: null,
+    offerCount: 1,
+  },
+];
+
+function rows() {
+  return within(screen.getByRole("list", { name: "Productos" })).getAllByRole(
+    "link",
+  );
+}
+
+describe("catálogo de productos", () => {
+  it("muestra precio base explícito, sucursales y enlace a la ficha", () => {
+    render(<ProductCatalog products={products} />);
+
+    const [cafe, paquete] = rows();
+    expect(cafe).toHaveAttribute("href", `/productos/${products[0].id}`);
+    expect(cafe).toHaveTextContent("Precio base");
+    expect(cafe).toHaveTextContent("$42.00");
+    expect(cafe).toHaveTextContent("2 sucursales");
+    expect(cafe.querySelector("img")).toHaveAttribute(
+      "src",
+      `/api/productos/${products[0].id}/foto`,
+    );
+    expect(paquete).toHaveTextContent("Paquetes · Paquete");
+    expect(paquete).toHaveTextContent("1 sucursal");
+    expect(paquete.querySelector("img")).toBeNull();
+  });
+
+  it("filtra por categoría real sin cambiar el catálogo", () => {
+    render(<ProductCatalog products={products} />);
+
+    expect(screen.getByRole("button", { name: "Todos" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(
+      screen.getByRole("button", { name: "Paquetes" }).querySelector("svg"),
+    ).toHaveAttribute("aria-hidden", "true");
+    expect(
+      screen.getByRole("button", { name: "Todos" }).querySelector("svg"),
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Paquetes" }).querySelector("svg"),
+    ).toHaveClass("text-primary");
+    fireEvent.click(screen.getByRole("button", { name: "Paquetes" }));
+    expect(
+      screen.getByRole("button", { name: "Paquetes" }).querySelector("svg"),
+    ).not.toHaveClass("text-primary");
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toHaveTextContent("Paquete desayuno");
+  });
+
+  it("muestra los chips aunque solo haya una categoría", () => {
+    render(<ProductCatalog products={[products[0]]} />);
+
+    expect(screen.getByRole("button", { name: "Todos" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Bebidas" })).toBeInTheDocument();
+  });
+
+  it("sin coincidencias ofrece limpiar filtros y regresa el foco a la búsqueda", () => {
+    render(<ProductCatalog products={products} />);
+
+    const search = screen.getByRole("searchbox", { name: "Buscar productos" });
+    fireEvent.change(search, { target: { value: "zzz" } });
+    expect(screen.getByText("Ningún producto coincide")).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Productos" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Limpiar filtros" }));
+    expect(search).toHaveValue("");
+    expect(search).toHaveFocus();
+    expect(rows()).toHaveLength(2);
+  });
+
+  it("pinta los accesos de gestión entre los filtros y la lista", () => {
+    render(
+      <ProductCatalog
+        products={products}
+        shortcuts={<nav aria-label="Gestión de productos" />}
+      />,
+    );
+
+    const nav = screen.getByRole("navigation", {
+      name: "Gestión de productos",
+    });
+    const list = screen.getByRole("list", { name: "Productos" });
+    expect(
+      nav.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  describe("mostrar más", () => {
+    const many: ProductSummary[] = Array.from({ length: 70 }, (_, index) => ({
+      ...products[0],
+      id: `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
+      name: `Producto ${String(index + 1).padStart(2, "0")}`,
+      category: index === 64 ? "Temporada" : "Bebidas",
+    }));
+
+    it("muestra tandas de 30 y enfoca la primera fila nueva", () => {
+      render(<ProductCatalog products={many} />);
+
+      expect(rows()).toHaveLength(PRODUCT_PAGE_SIZE);
+      expect(
+        screen.getByText("Mostrando 30 de 70 productos"),
+      ).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Mostrar más" }));
+      expect(rows()).toHaveLength(60);
+      expect(rows()[30]).toHaveFocus();
+      expect(rows()[30]).toHaveTextContent("Producto 31");
+
+      fireEvent.click(screen.getByRole("button", { name: "Mostrar más" }));
+      expect(rows()).toHaveLength(70);
+      expect(
+        screen.getByText("Mostrando 70 de 70 productos"),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Mostrar más" })).toBeNull();
+    });
+
+    it("busca y filtra en todo el catálogo, no solo en lo mostrado", () => {
+      render(<ProductCatalog products={many} />);
+
+      const search = screen.getByRole("searchbox", {
+        name: "Buscar productos",
+      });
+      fireEvent.change(search, { target: { value: "Producto 65" } });
+      expect(rows()).toHaveLength(1);
+      expect(rows()[0]).toHaveTextContent("Producto 65");
+
+      fireEvent.change(search, { target: { value: "" } });
+      fireEvent.click(screen.getByRole("button", { name: "Temporada" }));
+      expect(rows()).toHaveLength(1);
+      expect(rows()[0]).toHaveTextContent("Producto 65");
+      expect(screen.queryByText(/Mostrando/)).toBeNull();
+    });
+
+    it("vuelve a la primera tanda al cambiar el filtro", () => {
+      render(<ProductCatalog products={many} />);
+
+      fireEvent.click(screen.getByRole("button", { name: "Mostrar más" }));
+      expect(rows()).toHaveLength(60);
+      fireEvent.click(screen.getByRole("button", { name: "Bebidas" }));
+      expect(rows()).toHaveLength(PRODUCT_PAGE_SIZE);
+      expect(
+        screen.getByText("Mostrando 30 de 69 productos"),
+      ).toBeInTheDocument();
+    });
+  });
+});

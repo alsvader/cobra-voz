@@ -1,19 +1,31 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
-import { Package } from "lucide-react";
+import {
+  ChevronRight,
+  Package,
+  Plus,
+  Tags,
+  UtensilsCrossed,
+} from "lucide-react";
 import { getDb } from "@/adapters/db/client";
+import { Logo } from "@/components/brand/logo";
+import { ContextSwitches } from "@/components/home/context-switches";
+import { AdminContextHeader } from "@/components/merchant/admin-context-header";
 import { AppBar, AppRail, AppSidebar } from "@/components/shell/app-nav";
 import { AppShell } from "@/components/ui/app-shell";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Notice } from "@/components/ui/notice";
 import { Skeleton } from "@/components/ui/skeleton";
 import { InventoryList } from "@/components/catalog/inventory-list";
 import { ProductCatalog } from "@/components/catalog/product-catalog";
 import { findActiveBranchForUser } from "@/modules/branches/service";
 import { listBranchCatalog, listProducts } from "@/modules/catalog/service";
 import { requireMerchantContext } from "@/modules/identity/guards";
+import { getMerchantProfile } from "@/modules/merchant/service";
 import { ROUTES } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Productos",
@@ -36,66 +48,212 @@ export default function ProductosPage({
 
 async function ListContent({ searchParams }: { searchParams: Search }) {
   const query = await searchParams;
-  const inventory = query.vista === "inventario";
+  if (query.vista === "inventario") return <InventoryContent />;
+  return <CatalogContent />;
+}
+
+const desde = ROUTES.products;
+
+async function CatalogContent() {
   const { merchantId, userId } = await requireMerchantContext();
   const db = getDb();
-  const products = await listProducts(db, merchantId);
-  const branch = inventory
-    ? await findActiveBranchForUser(db, userId, merchantId)
-    : null;
-  const offers =
-    branch == null ? [] : await listBranchCatalog(db, merchantId, branch.id);
+  let products;
+  let profile;
+  let branch;
+  try {
+    [products, profile, branch] = await Promise.all([
+      listProducts(db, merchantId),
+      getMerchantProfile(db, merchantId),
+      findActiveBranchForUser(db, userId, merchantId),
+    ]);
+  } catch {
+    return <CatalogError />;
+  }
+  const context = {
+    merchantName: profile?.name ?? "Tu comercio",
+    branchName: branch.name,
+    desde,
+  };
+  const addProduct = (
+    <Link
+      href={ROUTES.newProduct}
+      className={cn(
+        buttonVariants({ variant: "primary", size: "md" }),
+        "w-full shrink-0 whitespace-nowrap lg:w-auto",
+      )}
+    >
+      <Plus aria-hidden="true" />
+      Agregar producto
+    </Link>
+  );
+
+  return (
+    <CatalogFrame workspaceHeader={<AdminContextHeader {...context} />}>
+      <div className="flex flex-col gap-4">
+        <header className="flex flex-wrap items-center justify-between gap-3 xl:mb-4">
+          <h1 className="text-2xl font-bold text-foreground xl:text-3xl">
+            Productos
+          </h1>
+          <ContextSwitches
+            {...context}
+            compact
+            className="hidden max-w-[35rem] xl:flex"
+          />
+        </header>
+        {products.length === 0 ? (
+          <>
+            <EmptyState
+              icon={Package}
+              title="Aún no tienes productos"
+              description="Regístralo una vez y elige en qué sucursales se vende."
+              className="rounded-lg border border-border bg-surface"
+              action={addProduct}
+            />
+            <CatalogShortcuts />
+          </>
+        ) : (
+          <>
+            {addProduct}
+            <ProductCatalog
+              products={products}
+              shortcuts={<CatalogShortcuts />}
+            />
+          </>
+        )}
+      </div>
+    </CatalogFrame>
+  );
+}
+
+const shortcuts = [
+  { label: "Categorías", href: ROUTES.categories, icon: Tags },
+  { label: "Inventario", href: ROUTES.inventory, icon: Package },
+  { label: "Menú público", href: ROUTES.menuDesk, icon: UtensilsCrossed },
+];
+
+function CatalogShortcuts() {
+  return (
+    <nav aria-label="Gestión de productos">
+      <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
+        {shortcuts.map(({ label, href, icon: Icon }) => (
+          <li key={href}>
+            <Link
+              href={href}
+              className="flex min-h-12 items-center gap-3 px-4 py-2 text-base font-bold text-foreground transition-colors duration-150 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+            >
+              <Icon aria-hidden="true" className="size-5 shrink-0" />
+              <span className="flex-1">{label}</span>
+              <ChevronRight aria-hidden="true" className="size-5 shrink-0" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+function CatalogFrame({
+  workspaceHeader,
+  children,
+}: {
+  workspaceHeader?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <AppShell
+      frame="workspace"
+      sideNav={
+        <>
+          <AppSidebar current="productos" className="g01-desktop-sidebar" />
+          <AppRail
+            current="productos"
+            className="g01-tablet-rail lg:my-6 lg:w-24"
+          />
+        </>
+      }
+      bottomNav={<AppBar current="productos" collapse />}
+      workspaceHeader={workspaceHeader}
+    >
+      {children}
+    </AppShell>
+  );
+}
+
+function CatalogError() {
+  return (
+    <CatalogFrame
+      workspaceHeader={
+        <div className="px-4 pt-3 min-[360px]:px-5 md:px-6 md:pt-6 lg:pl-[8.25rem] lg:pt-11 xl:hidden">
+          <div className="flex rounded-lg border border-border bg-surface p-3 md:border-0 md:bg-transparent md:p-0">
+            <Logo className="h-10 shrink-0 md:h-11" />
+          </div>
+        </div>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <h1 className="text-2xl font-bold text-foreground xl:text-3xl">
+          Productos
+        </h1>
+        <Notice
+          tone="error"
+          label="No pudimos cargar tus productos"
+          action={
+            <Link
+              href={ROUTES.products}
+              className={cn(
+                buttonVariants({ variant: "outline", size: "md" }),
+                "self-start",
+              )}
+            >
+              Reintentar
+            </Link>
+          }
+        >
+          Revisa tu conexión e inténtalo de nuevo.
+        </Notice>
+      </div>
+    </CatalogFrame>
+  );
+}
+
+/** Vista de inventario sin cambios hasta S16. */
+async function InventoryContent() {
+  const { merchantId, userId } = await requireMerchantContext();
+  const db = getDb();
+  const [products, branch] = await Promise.all([
+    listProducts(db, merchantId),
+    findActiveBranchForUser(db, userId, merchantId),
+  ]);
+  const offers = await listBranchCatalog(db, merchantId, branch.id);
   const photos = new Map(
     products.map((product) => [product.id, product.photoObjectKey]),
   );
-  const current = inventory ? "inventario" : "productos";
 
   return (
     <AppShell
       frame="workspace"
       sideNav={
         <>
-          <AppSidebar current={current} />
-          <AppRail current={current} />
+          <AppSidebar current="inventario" />
+          <AppRail current="inventario" />
         </>
       }
-      bottomNav={<AppBar current={current} collapse />}
+      bottomNav={<AppBar current="inventario" collapse />}
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-bold text-foreground">
-            {inventory ? "Inventario" : "Productos"}
-          </h1>
-          {inventory ? null : (
-            <Link
-              href={ROUTES.newProduct}
-              className={buttonVariants({ variant: "primary", size: "md" })}
-            >
-              Agregar producto
-            </Link>
-          )}
+          <h1 className="text-2xl font-bold text-foreground">Inventario</h1>
         </div>
-        {inventory && branch ? (
-          <p className="text-sm text-ink-500">
-            Existencias de {branch.name}. El ajuste se hace en la ficha.
-          </p>
-        ) : null}
+        <p className="text-sm text-ink-500">
+          Existencias de {branch.name}. El ajuste se hace en la ficha.
+        </p>
         <div className="flex flex-wrap gap-2">
-          {inventory ? (
-            <Link
-              href={ROUTES.products}
-              className={buttonVariants({ variant: "outline", size: "md" })}
-            >
-              Productos
-            </Link>
-          ) : (
-            <Link
-              href={ROUTES.inventory}
-              className={buttonVariants({ variant: "outline", size: "md" })}
-            >
-              Inventario
-            </Link>
-          )}
+          <Link
+            href={ROUTES.products}
+            className={buttonVariants({ variant: "outline", size: "md" })}
+          >
+            Productos
+          </Link>
           <Link
             href={ROUTES.categories}
             className={buttonVariants({ variant: "outline", size: "md" })}
@@ -109,42 +267,32 @@ async function ListContent({ searchParams }: { searchParams: Search }) {
             Menú público
           </Link>
         </div>
-        {inventory ? (
-          offers.length === 0 || branch == null ? (
-            <EmptyState
-              icon={Package}
-              title="Esta sucursal no tiene productos"
-              description="Asigna productos desde el catálogo del negocio."
-              action={
-                <Link
-                  href={ROUTES.products}
-                  className={buttonVariants({ variant: "outline", size: "md" })}
-                >
-                  Ir a productos
-                </Link>
-              }
-            />
-          ) : (
-            <InventoryList
-              branchId={branch.id}
-              rows={offers.map((offer) => ({
-                productId: offer.productId,
-                name: offer.name,
-                photoObjectKey: photos.get(offer.productId) ?? null,
-                trackStock: offer.trackStock,
-                quantityOnHand: offer.quantityOnHand,
-                soldOut: offer.availability === "sold_out",
-              }))}
-            />
-          )
-        ) : products.length === 0 ? (
+        {offers.length === 0 ? (
           <EmptyState
             icon={Package}
-            title="Aún no tienes productos"
-            description="Regístralo una vez y elige en qué sucursales se vende."
+            title="Esta sucursal no tiene productos"
+            description="Asigna productos desde el catálogo del negocio."
+            action={
+              <Link
+                href={ROUTES.products}
+                className={buttonVariants({ variant: "outline", size: "md" })}
+              >
+                Ir a productos
+              </Link>
+            }
           />
         ) : (
-          <ProductCatalog products={products} />
+          <InventoryList
+            branchId={branch.id}
+            rows={offers.map((offer) => ({
+              productId: offer.productId,
+              name: offer.name,
+              photoObjectKey: photos.get(offer.productId) ?? null,
+              trackStock: offer.trackStock,
+              quantityOnHand: offer.quantityOnHand,
+              soldOut: offer.availability === "sold_out",
+            }))}
+          />
         )}
       </div>
     </AppShell>
@@ -153,10 +301,13 @@ async function ListContent({ searchParams }: { searchParams: Search }) {
 
 function ListSkeleton() {
   return (
-    <AppShell>
-      <div className="flex flex-col gap-3 py-4" aria-hidden="true">
-        <Skeleton className="h-16 rounded-lg" />
-        <Skeleton className="h-14 rounded-button" />
+    <AppShell frame="workspace">
+      <div className="flex flex-col gap-4" aria-hidden="true">
+        <Skeleton className="h-8 w-40" />
+        <Skeleton className="h-12 rounded-button" />
+        <Skeleton className="h-12 rounded-md" />
+        <Skeleton className="h-36 rounded-lg" />
+        <Skeleton className="h-64 rounded-lg" />
       </div>
     </AppShell>
   );
