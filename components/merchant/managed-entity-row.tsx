@@ -31,14 +31,24 @@ const actionClass =
 const menuItemClass =
   "flex min-h-11 w-full items-center gap-2 rounded-md px-3 text-left text-base font-medium hover:bg-surface-subtle disabled:pointer-events-none disabled:opacity-60";
 
-function SwitchSubmit({ label }: { label: string }) {
+function SwitchSubmit({
+  label,
+  adaptive,
+}: {
+  label: string;
+  adaptive: boolean;
+}) {
   const { pending } = useFormStatus();
   return (
     <button
       type="submit"
       disabled={pending}
       aria-busy={pending || undefined}
-      className={cn(actionClass, "w-full justify-start px-2")}
+      className={cn(
+        actionClass,
+        "w-full justify-start px-2",
+        adaptive && "md:w-auto md:justify-center md:px-3",
+      )}
     >
       <LogIn
         aria-hidden="true"
@@ -73,6 +83,7 @@ export function ManagedEntityRow({
   switchAction,
   renameAction,
   setEnabledAction,
+  adaptive = false,
 }: {
   id: string;
   name: string;
@@ -96,6 +107,8 @@ export function ManagedEntityRow({
   switchAction: (formData: FormData) => Promise<void>;
   renameAction: (formData: FormData) => Promise<RenameResult>;
   setEnabledAction: (formData: FormData) => Promise<EnabledResult>;
+  /** En tablet/escritorio la card pasa a fila dentro del panel del listado. */
+  adaptive?: boolean;
 }) {
   const router = useRouter();
   const menuId = useId();
@@ -232,10 +245,17 @@ export function ManagedEntityRow({
   return (
     <li
       aria-busy={pending || undefined}
-      className="rounded-lg border border-border bg-surface p-4"
+      className={cn(
+        "rounded-lg border border-border bg-surface p-4",
+        adaptive && "md:rounded-none md:border-0 md:bg-transparent",
+      )}
     >
       {editing ? (
-        <form className="flex flex-col gap-3" noValidate onSubmit={save}>
+        <form
+          className="flex flex-col gap-3 md:max-w-xl"
+          noValidate
+          onSubmit={save}
+        >
           <div className="flex items-start gap-3">
             <Store
               aria-hidden="true"
@@ -272,44 +292,77 @@ export function ManagedEntityRow({
         </form>
       ) : (
         <>
-          <div className="flex items-start gap-3">
-            <Store
-              aria-hidden="true"
-              className="mt-0.5 size-7 shrink-0 text-primary"
-              strokeWidth={1.75}
-            />
-            <div className="min-w-0 flex-1">
-              <p className="break-words text-lg font-bold leading-7 text-foreground">
-                {saved}
-              </p>
-              <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-2">
-                {disabled ? (
-                  <StatusBadge
-                    tone="closed"
-                    label={disabledLabel}
-                    className="bg-status-neutral-soft font-bold text-status-neutral"
-                  />
-                ) : (
-                  <StatusBadge
-                    tone="success"
-                    label={enabledLabel}
-                    className="bg-status-enabled-soft font-bold text-status-enabled"
-                  />
+          <div
+            className={cn(
+              "flex flex-wrap items-start gap-x-3",
+              adaptive && "md:flex-nowrap md:items-center md:gap-x-4",
+            )}
+          >
+            <div
+              className={cn(
+                "order-1 flex min-w-0 flex-1 items-start gap-3",
+                adaptive && "md:items-center",
+              )}
+            >
+              <Store
+                aria-hidden="true"
+                className={cn(
+                  "mt-0.5 size-7 shrink-0 text-primary",
+                  adaptive && "md:mt-0",
                 )}
-                {isActive && !disabled ? (
-                  <StatusBadge
-                    tone="info"
-                    label={inUseLabel}
-                    icon={CashRegisterIcon}
-                    className="bg-primary-soft font-bold text-teal-700"
-                  />
-                ) : null}
+                strokeWidth={1.75}
+              />
+              <div
+                className={cn(
+                  "min-w-0 flex-1",
+                  adaptive && "md:block lg:flex lg:items-center lg:gap-4",
+                )}
+              >
+                <p
+                  className={cn(
+                    "break-words text-lg font-bold leading-7 text-foreground",
+                    adaptive && "md:min-w-0 lg:flex-1",
+                  )}
+                >
+                  {saved}
+                </p>
+                <div
+                  className={cn(
+                    "mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-2",
+                    adaptive && "md:mt-1.5 lg:mt-0 lg:shrink-0",
+                  )}
+                >
+                  {disabled ? (
+                    <StatusBadge
+                      tone="closed"
+                      label={disabledLabel}
+                      className="bg-status-neutral-soft font-bold text-status-neutral"
+                    />
+                  ) : (
+                    <StatusBadge
+                      tone="success"
+                      label={enabledLabel}
+                      className="bg-status-enabled-soft font-bold text-status-enabled"
+                    />
+                  )}
+                  {isActive && !disabled ? (
+                    <StatusBadge
+                      tone="info"
+                      label={inUseLabel}
+                      icon={CashRegisterIcon}
+                      className="bg-primary-soft font-bold text-teal-700"
+                    />
+                  ) : null}
+                </div>
               </div>
             </div>
             {hasOverflow ? (
               <div
                 ref={menuContainerRef}
-                className="relative -mr-2 -mt-2 shrink-0"
+                className={cn(
+                  "relative order-2 -mr-2 -mt-2 shrink-0",
+                  adaptive && "md:order-3 md:mr-0 md:mt-0",
+                )}
               >
                 <button
                   ref={menuButtonRef}
@@ -373,70 +426,83 @@ export function ManagedEntityRow({
                 ) : null}
               </div>
             ) : null}
-          </div>
 
-          <div className="mt-3 border-t border-border pt-2">
-            {disabled ? (
-              <div className="pl-8">
-                <button
-                  type="button"
-                  className={cn(actionClass, "px-2")}
-                  disabled={pending}
-                  onClick={() => changeEnabled(true)}
-                >
-                  <RefreshCw
+            <div
+              className={cn(
+                "order-3 mt-3 w-full border-t border-border pt-2",
+                adaptive && "md:order-2 md:mt-0 md:w-auto md:border-0 md:p-0",
+              )}
+            >
+              {disabled ? (
+                <div className={cn("pl-8", adaptive && "md:pl-0")}>
+                  <button
+                    type="button"
+                    className={cn(actionClass, "px-2", adaptive && "md:px-3")}
+                    disabled={pending}
+                    onClick={() => changeEnabled(true)}
+                  >
+                    <RefreshCw
+                      aria-hidden="true"
+                      className="size-5 shrink-0"
+                      strokeWidth={1.75}
+                    />
+                    {reactivateLabel}
+                  </button>
+                </div>
+              ) : isActive ? (
+                <div className="flex items-stretch">
+                  <button
+                    ref={editButtonRef}
+                    type="button"
+                    className={cn(
+                      actionClass,
+                      "flex-1 justify-center px-1",
+                      adaptive && "md:flex-initial md:px-3",
+                    )}
+                    disabled={pending}
+                    onClick={() => startEditing("edit")}
+                  >
+                    <Pencil
+                      aria-hidden="true"
+                      className="size-5 shrink-0"
+                      strokeWidth={1.75}
+                    />
+                    Editar
+                  </button>
+                  <span
                     aria-hidden="true"
-                    className="size-5 shrink-0"
-                    strokeWidth={1.75}
+                    className="h-7 w-px shrink-0 self-center bg-border"
                   />
-                  {reactivateLabel}
-                </button>
-              </div>
-            ) : isActive ? (
-              <div className="flex items-stretch">
-                <button
-                  ref={editButtonRef}
-                  type="button"
-                  className={cn(actionClass, "flex-1 justify-center px-1")}
-                  disabled={pending}
-                  onClick={() => startEditing("edit")}
+                  <button
+                    ref={disableButtonRef}
+                    type="button"
+                    className={cn(
+                      actionClass,
+                      "flex-1 justify-center px-1 text-danger-ink hover:bg-status-error-soft",
+                      adaptive && "md:flex-initial md:px-3",
+                    )}
+                    disabled={pending}
+                    onClick={() => openConfirm(disableButtonRef.current)}
+                  >
+                    <Ban
+                      aria-hidden="true"
+                      className="size-5 shrink-0"
+                      strokeWidth={1.75}
+                    />
+                    Deshabilitar
+                  </button>
+                </div>
+              ) : canUse ? (
+                <form
+                  action={switchAction}
+                  className={cn("pl-8", adaptive && "md:pl-0")}
                 >
-                  <Pencil
-                    aria-hidden="true"
-                    className="size-5 shrink-0"
-                    strokeWidth={1.75}
-                  />
-                  Editar
-                </button>
-                <span
-                  aria-hidden="true"
-                  className="h-7 w-px shrink-0 self-center bg-border"
-                />
-                <button
-                  ref={disableButtonRef}
-                  type="button"
-                  className={cn(
-                    actionClass,
-                    "flex-1 justify-center px-1 text-danger-ink hover:bg-status-error-soft",
-                  )}
-                  disabled={pending}
-                  onClick={() => openConfirm(disableButtonRef.current)}
-                >
-                  <Ban
-                    aria-hidden="true"
-                    className="size-5 shrink-0"
-                    strokeWidth={1.75}
-                  />
-                  Deshabilitar
-                </button>
-              </div>
-            ) : canUse ? (
-              <form action={switchAction} className="pl-8">
-                <input type="hidden" name={idField} value={id} />
-                <input type="hidden" name="desde" value={desde} />
-                <SwitchSubmit label={useLabel} />
-              </form>
-            ) : null}
+                  <input type="hidden" name={idField} value={id} />
+                  <input type="hidden" name="desde" value={desde} />
+                  <SwitchSubmit label={useLabel} adaptive={adaptive} />
+                </form>
+              ) : null}
+            </div>
           </div>
 
           {error ? (

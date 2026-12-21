@@ -127,10 +127,11 @@ async function ListContent({ searchParams }: { searchParams: Search }) {
           }
         />
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col gap-3 md:gap-0 md:divide-y md:divide-border md:rounded-lg md:border md:border-border md:bg-surface">
           {memberships.map((merchant) => (
             <ManagedEntityRow
               key={merchant.id}
+              adaptive
               id={merchant.id}
               name={merchant.name}
               isActive={merchant.isActive}

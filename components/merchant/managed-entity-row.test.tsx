@@ -304,6 +304,24 @@ describe("ManagedEntityRow", () => {
     expect(router.refresh).toHaveBeenCalledOnce();
   });
 
+  it("en modo adaptativo mantiene las mismas acciones y el menú accesible", async () => {
+    const user = userEvent.setup();
+    renderRow({ name: "La Esquina", isActive: false, adaptive: true });
+
+    expect(
+      screen.getByRole("button", { name: "Usar este negocio" }),
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Más acciones de La Esquina" }),
+    );
+    expect(
+      screen.getByRole("menuitem", { name: "Editar" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("menuitem", { name: "Deshabilitar" }),
+    ).toBeInTheDocument();
+  });
+
   it("desde el menú, Editar abre el formulario y Cancelar devuelve el foco al menú", async () => {
     const user = userEvent.setup();
     renderRow({ name: "La Esquina", isActive: false });
