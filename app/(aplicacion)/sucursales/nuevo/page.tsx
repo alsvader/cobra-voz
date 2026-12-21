@@ -25,7 +25,9 @@ export default function NuevaSucursalPage({
   searchParams: Search;
 }) {
   return (
-    <Suspense fallback={<FocusedFormSkeleton current="sucursales" />}>
+    <Suspense
+      fallback={<FocusedFormSkeleton current="sucursales" withContextCard />}
+    >
       <FormContent searchParams={searchParams} />
     </Suspense>
   );
