@@ -77,19 +77,22 @@ export function InventoryList({
 
   return (
     <div className="flex flex-col gap-4 md:rounded-lg md:border md:border-border md:bg-surface md:p-4 lg:p-5">
-      <CatalogSearch
-        id="buscar-existencias"
-        label="Buscar en el inventario"
-        value={query}
-        onChange={search}
-        inputRef={searchRef}
-        className="lg:max-w-md"
-      />
-      <CategoryChips
-        categories={categories}
-        selected={category}
-        onSelect={filterBy}
-      />
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
+        <CatalogSearch
+          id="buscar-existencias"
+          label="Buscar en el inventario"
+          value={query}
+          onChange={search}
+          inputRef={searchRef}
+          className="lg:w-80 lg:shrink-0"
+        />
+        <CategoryChips
+          categories={categories}
+          selected={category}
+          onSelect={filterBy}
+          className="lg:min-w-0 lg:flex-1"
+        />
+      </div>
       {shortcuts ? <div className="md:hidden">{shortcuts}</div> : null}
       <p className="sr-only" aria-live="polite">
         {filtered ? productCount(visible.length) : ""}
