@@ -17,7 +17,7 @@ por el PO.
 | G06 Menú público | No iniciado en F09. | Depende de G02/G05. |
 | G07 Comandas | No iniciado en F09. | Depende de G06. |
 | G08 Enlace de pago | No iniciado en F09. | Depende de G02 y pruebas cruzadas. |
-| G09 Negocios y sucursales | Implementado en `redesign/f09-g09-administracion` (código evaluado `bb7451c`; 15 commits por superficie y versión) sin integrar a `main`; composición móvil, tablet y desktop de `/negocios`, `/negocios/nuevo`, `/sucursales`, `/sucursales/nuevo` y `/configuracion` revisada y aprobada visualmente por el PO. | 9 criterios propios `READY_FOR_REVIEW`; `HR-07`, `F06` y `F07` `BLOCKED`; AUD-001 abierto; QA funcional independiente, integración y F10 pendientes. Ver `G09_REPORTE.md`. |
+| G09 Negocios y sucursales | Implementado en `redesign/f09-g09-administracion` (código evaluado `bb7451c`; 15 commits por superficie y versión) e integrado a `main` local por avance rápido (`5847d3a`), publicado en `origin/main`; composición móvil, tablet y desktop de `/negocios`, `/negocios/nuevo`, `/sucursales`, `/sucursales/nuevo` y `/configuracion` revisada y aprobada visualmente por el PO. | 9 criterios propios `READY_FOR_REVIEW`; `HR-07`, `F06` y `F07` `BLOCKED`; smoke posintegración 390/1024/1440 PASS (15/15); AUD-001 abierto; QA funcional independiente y F10 pendientes. Ver `G09_REPORTE.md`. |
 | G10 Offline | No iniciado en F09. | Depende de G02/G09. |
 
 ## G09: alcance aceptado y límites
@@ -27,9 +27,12 @@ por el PO.
   `a821365`, `42cb95f`, `aba7a50` (S27 Sucursales);
   `c78dc36`, `64f0dec`, `7fd63b5` (S26 Alta de negocio);
   `cfb6974`, `6523709`, `b8971f7` (S28 Alta de sucursal); y
-  `7a5bac9`, `841c810`, `bb7451c` (S29 Configuración). Sin merge, push ni
-  despliegue. Las tres versiones de cada superficie fueron revisadas y
-  aprobadas visualmente por el PO el 21 diciembre 2026.
+  `7a5bac9`, `841c810`, `bb7451c` (S29 Configuración) y `5847d3a`
+  (evidencia); integrada a `main` local por avance rápido (`5847d3a`) y
+  publicada en `origin/main`; sin despliegue. Las tres versiones de cada
+  superficie fueron revisadas y aprobadas visualmente por el PO el 21
+  diciembre 2026. Smoke posintegración 390/1024/1440 (5 rutas × 3 viewports)
+  15/15 PASS, sin desborde y con navegación activa correcta.
 - Decisiones del PO sobre la SPEC/láminas: base G01 workspace con rail/sidebar
   y header con selectores de negocio/sucursal desde tablet; barra inferior en
   mobile en los formularios de alta; logo único (fuera de la card desde
@@ -45,8 +48,8 @@ por el PO.
   de G08, G04/G05/G07/G08 y G10, respectivamente. AUD-001 sigue abierto y no
   se cambió ningún monto ni contrato.
 - Evidencia antes y después en `evidence/G09/bb7451c/`, por superficie y
-  versión (`s25-*` a `s29-*`), con baseline, after y paneles comparativos
-  (254 archivos). Fixture local: demo intacto y tenants sintéticos `g09-multi`,
+  versión (`s25-*` a `s29-*`), con baseline, after, paneles comparativos e
+  `integrated/` (269 archivos). Fixture local: demo intacto y tenants sintéticos `g09-multi`,
   `g09-single` y `g09-alta` (este último con «G09 Alta Nueva» y «Sucursal G09
   Nueva» creados en las pruebas reales); los datos sintéticos permanecen en
   la base local.
@@ -57,8 +60,9 @@ por el PO.
   `desde`, última entidad protegida, preferencia con rollback, logout y
   bloqueo de rutas privadas; sin desborde horizontal. Worktrees temporales
   eliminados.
-- Integración a `main`, publicación, QA funcional independiente, validación
-  visual independiente y F10 siguen pendientes de orden explícita.
+- Integración a `main` y publicación en `origin/main` realizadas; QA funcional
+  independiente, validación visual independiente y F10 siguen pendientes de
+  orden explícita.
 
 ## G03: alcance aceptado y límites
 

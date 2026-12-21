@@ -8,8 +8,12 @@ proveedor, integración a `main`, publicación ni F10. El resumen del programa
 está en `F09_ESTADO.md`.
 
 Autor: agente principal. Rama `redesign/f09-g09-administracion`, base
-`0b96a66` (G03 integrado en `main`). Código evaluado: `bb7451c`. Sin merge,
-push ni despliegue. La rama no se integró a `main`.
+`0b96a66` (G03 integrado en `main`). Código evaluado: `bb7451c`; evidencia y
+documentación en `5847d3a`. Integrada a `main` local por avance rápido hasta
+`5847d3a` (21 diciembre 2026) y publicada en `origin/main`; sin despliegue.
+Smoke posintegración a 390/1024/1440 px: 15/15 rutas/viewports PASS, sin
+desborde y con navegación activa correcta; evidencia en
+`evidence/G09/bb7451c/integrated/`.
 
 Referencias canónicas (paquete congelado `docs/redesign/hadoff-v2/`):
 
@@ -195,8 +199,8 @@ adaptativo inferior de `ADMINISTRACION_ADAPTATIVO.png`.
 
 Evidencia en `evidence/G09/bb7451c/`, organizada por superficie y versión
 (`s25-mobile`, `s25-tablet`, `s25-desktop`, `s26-*`, `s27-*`, `s28-*`,
-`s29-*`), cada una con `baseline/`, `after/` y `panels/`. Total: 254 archivos
-(23 MB). Capturas con Chromium (Playwright), DPR 1, zoom 100 %, locale es-MX,
+`s29-*`), cada una con `baseline/`, `after/` y `panels/`, más `integrated/`
+con 15 PNG del smoke posintegración. Total: 269 archivos (23 MB). Capturas con Chromium (Playwright), DPR 1, zoom 100 %, locale es-MX,
 viewports 320×800, 390×844, 768×1024, 1024×768, 1280×800 y 1440×900. El
 indicador de desarrollo de Next se ocultó en las capturas; no se alteró la
 UI. Los baseline se capturaron en worktrees temporales de la versión
@@ -257,7 +261,8 @@ VIS-046, FUNC-G09-01 y FUNC-G09-02) pasan de `NOT_STARTED` a
 `READY_FOR_REVIEW`. Ninguno se firma como `PASS`: falta el veredicto
 independiente. `HR-07`, `F06` y `F07` quedan `BLOCKED` con motivo (dependen
 de G08, G04/G05/G07/G08 y G10, respectivamente). La columna
-`evidencia_integrada` queda vacía porque la rama no se integró a `main`.
+`evidencia_integrada` referencia el smoke posintegración en
+`evidence/G09/bb7451c/integrated/`.
 
 ## Bloqueos y pendientes
 
@@ -271,7 +276,7 @@ de G08, G04/G05/G07/G08 y G10, respectivamente). La columna
    preferencias y bloqueo de rutas privadas verificado en local.
 5. **AUD-001** sigue abierto como deuda transversal; no se cambió ningún
    monto ni adaptador.
-6. QA funcional detallada, F10 e integración a `main`/publicación quedan
-   pendientes de orden explícita.
+6. Integración a `main` y publicación en `origin/main` realizadas; QA
+   funcional detallada y F10 siguen pendientes.
 7. El paquete congelado no se editó; `docs/integraciones/` no forma parte de
    este cambio.
