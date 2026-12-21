@@ -131,33 +131,36 @@ async function ListContent({ searchParams }: { searchParams: Search }) {
           }
         />
       ) : (
-        <ul className="flex flex-col gap-3">
-          {branches.map((branch) => (
-            <ManagedEntityRow
-              key={branch.id}
-              id={branch.id}
-              name={branch.name}
-              isActive={branch.isActive}
-              disabled={branch.disabledAt != null}
-              idField="branchId"
-              desde={desde}
-              enabledLabel="Habilitada"
-              disabledLabel="Deshabilitada"
-              useLabel="Usar esta sucursal"
-              nameLabel="Nombre de la sucursal"
-              invalidNameMessage={BRANCH_NAME_MESSAGE}
-              nameTakenMessage={BRANCH_NAME_TAKEN_MESSAGE}
-              missingMessage="No encontramos esa sucursal."
-              lastEnabledMessage="Es la única sucursal que puedes usar."
-              disableTitle="Deshabilitar esta sucursal"
-              disableDescription="Deja de usarse para cobrar. Los cobros que ya tiene se quedan. Puedes volver a habilitarla."
-              disableActiveDescription="Vas a pasar a la sucursal habilitada más antigua."
-              switchAction={switchBranchAction}
-              renameAction={renameBranchAction}
-              setEnabledAction={setBranchEnabledAction}
-            />
-          ))}
-        </ul>
+        <div className="md:rounded-lg md:border md:border-border md:bg-surface">
+          <ul className="flex flex-col gap-3 md:gap-0 md:divide-y md:divide-border">
+            {branches.map((branch) => (
+              <ManagedEntityRow
+                key={branch.id}
+                adaptive
+                id={branch.id}
+                name={branch.name}
+                isActive={branch.isActive}
+                disabled={branch.disabledAt != null}
+                idField="branchId"
+                desde={desde}
+                enabledLabel="Habilitada"
+                disabledLabel="Deshabilitada"
+                useLabel="Usar esta sucursal"
+                nameLabel="Nombre de la sucursal"
+                invalidNameMessage={BRANCH_NAME_MESSAGE}
+                nameTakenMessage={BRANCH_NAME_TAKEN_MESSAGE}
+                missingMessage="No encontramos esa sucursal."
+                lastEnabledMessage="Es la única sucursal que puedes usar."
+                disableTitle="Deshabilitar esta sucursal"
+                disableDescription="Deja de usarse para cobrar. Los cobros que ya tiene se quedan. Puedes volver a habilitarla."
+                disableActiveDescription="Vas a pasar a la sucursal habilitada más antigua."
+                switchAction={switchBranchAction}
+                renameAction={renameBranchAction}
+                setEnabledAction={setBranchEnabledAction}
+              />
+            ))}
+          </ul>
+        </div>
       )}
     </AppShell>
   );
