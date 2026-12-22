@@ -80,18 +80,17 @@ export function ProductForm({
           <option key={name} value={name} />
         ))}
       </datalist>
-      <TextField
-        label="Descripción"
+      <DescriptionField
         name="description"
         defaultValue={defaults.description}
-        hint="Opcional."
       />
       <TextField
-        label="Precio base (MXN)"
+        label="Precio base"
         name="price"
         inputMode="decimal"
         required
         defaultValue={defaults.price}
+        suffix="MXN"
         hint="Pesos mexicanos. Cada sucursal puede usar otro precio."
       />
       <label className="flex flex-col gap-2 text-base font-semibold text-foreground">
@@ -105,7 +104,41 @@ export function ProductForm({
           <option value="bundle">Paquete</option>
         </select>
       </label>
-      <Button type="submit">{submitLabel}</Button>
+      <Button type="submit" size="lg">
+        {submitLabel}
+      </Button>
     </form>
+  );
+}
+
+/** Descripción multilínea opcional (máx. 280 según el servicio). */
+function DescriptionField({
+  name,
+  defaultValue,
+}: {
+  name: string;
+  defaultValue: string;
+}) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-baseline gap-x-1.5">
+        <label htmlFor={id} className="text-base font-semibold text-foreground">
+          Descripción
+        </label>
+        <span className="text-base text-muted-foreground">(opcional)</span>
+      </div>
+      <textarea
+        id={id}
+        name={name}
+        rows={3}
+        maxLength={280}
+        defaultValue={defaultValue}
+        className="w-full rounded-md border border-border bg-surface px-4 py-3 text-base text-foreground placeholder:text-ink-400"
+      />
+      <p className="text-sm text-muted-foreground">
+        Opcional. Hasta 280 caracteres.
+      </p>
+    </div>
   );
 }

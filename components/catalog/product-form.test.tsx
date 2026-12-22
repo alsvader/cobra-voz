@@ -71,6 +71,24 @@ describe("alta de producto", () => {
     ]);
   });
 
+  it("la descripción es multilínea y el precio lleva sufijo MXN", () => {
+    render(
+      <ProductForm
+        action={vi.fn()}
+        error={null}
+        defaults={defaults}
+        submitLabel="Crear producto"
+        categories={["Tacos"]}
+      />,
+    );
+    const description = screen.getByRole("textbox", { name: /Descripción/ });
+    expect(description.tagName).toBe("TEXTAREA");
+    expect(description).toHaveAttribute("maxlength", "280");
+
+    const price = screen.getByRole("textbox", { name: "Precio base" });
+    expect(price.parentElement).toHaveTextContent("MXN");
+  });
+
   it("la ficha de un producto ya guardado conserva el nombre", async () => {
     const user = userEvent.setup();
     function Edit() {

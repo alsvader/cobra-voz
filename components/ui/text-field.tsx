@@ -11,6 +11,8 @@ export type TextFieldProps = Omit<ComponentProps<"input">, "id"> & {
   optional?: boolean;
   /** Contador dentro del campo, p. ej. «3/7». */
   counter?: string;
+  /** Sufijo fijo dentro del campo, p. ej. «MXN». */
+  suffix?: string;
   /** `lg` sube etiqueta y campo (formularios de tarea enfocada). */
   scale?: "md" | "lg";
   /** Clases extra para la etiqueta, p. ej. más peso. */
@@ -23,6 +25,7 @@ export function TextField({
   hint,
   optional,
   counter,
+  suffix,
   scale = "md",
   labelClassName,
   className,
@@ -72,7 +75,7 @@ export function TextField({
             scale === "lg" ? "h-14 text-lg" : "h-12 text-base",
             "placeholder:text-ink-400 disabled:opacity-60",
             error ? "border-status-error" : "border-border",
-            counter && "pr-16",
+            (counter || suffix) && "pr-16",
             className,
           )}
           {...props}
@@ -83,6 +86,14 @@ export function TextField({
             className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-sm tabular-nums text-ink-500"
           >
             {counter}
+          </span>
+        ) : null}
+        {suffix ? (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-base text-ink-500"
+          >
+            {suffix}
           </span>
         ) : null}
       </div>
