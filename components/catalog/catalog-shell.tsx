@@ -8,11 +8,15 @@ export function CatalogShell({
   title,
   backHref,
   backLabel = "Volver a productos",
+  mobileHeader,
+  current = "productos",
   children,
 }: {
   title?: string;
   backHref?: string;
   backLabel?: string;
+  mobileHeader?: ReactNode;
+  current?: "productos" | "menu";
   children: ReactNode;
 }) {
   return (
@@ -20,14 +24,21 @@ export function CatalogShell({
       frame="workspace"
       sideNav={
         <>
-          <AppSidebar current="productos" />
-          <AppRail current="productos" />
+          <AppSidebar current={current} />
+          <AppRail current={current} />
         </>
       }
-      bottomNav={<AppBar current="productos" collapse />}
+      bottomNav={<AppBar current={current} collapse />}
+      workspaceHeader={
+        mobileHeader ? (
+          <div className="md:hidden">{mobileHeader}</div>
+        ) : undefined
+      }
     >
       {title && backHref ? (
-        <PageHeader title={title} backHref={backHref} backLabel={backLabel} />
+        <div className={mobileHeader ? "hidden md:block" : undefined}>
+          <PageHeader title={title} backHref={backHref} backLabel={backLabel} />
+        </div>
       ) : null}
       {children}
     </AppShell>

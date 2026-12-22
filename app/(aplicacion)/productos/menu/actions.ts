@@ -20,8 +20,12 @@ async function requireUser() {
   );
 }
 
-function back(error?: string): never {
-  const path = error ? `${ROUTES.menuDesk}?error=${error}` : ROUTES.menuDesk;
+function back(error?: string, branchId?: string): never {
+  const params = new URLSearchParams();
+  if (error) params.set("error", error);
+  if (branchId) params.set("sucursal", branchId);
+  const query = params.toString();
+  const path = query ? `${ROUTES.menuDesk}?${query}` : ROUTES.menuDesk;
   redirect(path);
 }
 
@@ -37,10 +41,11 @@ export async function saveMenuBusinessAction(formData: FormData) {
 
 export async function saveBranchPublicationAction(formData: FormData) {
   const context = await requireUser();
+  const branchId = String(formData.get("branchId") ?? "");
   const result = await saveBranchPublication(
     getDb(),
     context.merchantId,
-    String(formData.get("branchId") ?? ""),
+    branchId,
     {
       address: String(formData.get("address") ?? ""),
       whatsappPhone: String(formData.get("whatsappPhone") ?? ""),
@@ -48,6 +53,6 @@ export async function saveBranchPublicationAction(formData: FormData) {
       ordersPaused: formData.get("ordersPaused") === "on",
     },
   );
-  if (!result.ok) back(result.error);
-  back();
+  if (!result.ok) back(result.error, branchId);
+  back(undefined, branchId);
 }
