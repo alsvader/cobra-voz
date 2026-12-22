@@ -1,9 +1,11 @@
 import "server-only";
 import { readSignupAuthConfig } from "@/adapters/auth/admin";
-import { sniffImageType } from "@/modules/catalog/photo";
+import {
+  PRODUCT_PHOTO_MAX_BYTES,
+  sniffImageType,
+} from "@/modules/catalog/photo";
 
 const BUCKET = "product-photos";
-const MAX_BYTES = 4_000_000;
 
 const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp"]);
 
@@ -36,7 +38,7 @@ export function acceptedPhoto(file: {
   type: string;
   size: number;
 }): PhotoError | null {
-  if (file.size <= 0 || file.size > MAX_BYTES) return "rejected";
+  if (file.size <= 0 || file.size > PRODUCT_PHOTO_MAX_BYTES) return "rejected";
   if (!ALLOWED.has(file.type)) return "rejected";
   return null;
 }
@@ -56,12 +58,11 @@ async function ensureBucket(config: {
 export async function uploadProductPhoto(input: {
   objectKey: string;
   bytes: Uint8Array;
-  contentType: string;
+  /** Compatibilidad con llamadas existentes; el tipo se determina por el contenido. */
+  contentType?: string;
 }): Promise<{ ok: true } | { ok: false; error: PhotoError }> {
   const sniffed = sniffImageType(input.bytes);
-  const contentType = ALLOWED.has(input.contentType)
-    ? input.contentType
-    : sniffed;
+  const contentType = sniffed;
   if (!contentType) return { ok: false, error: "rejected" };
   const rejected = acceptedPhoto({
     type: contentType,

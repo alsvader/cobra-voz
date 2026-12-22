@@ -5,7 +5,10 @@ import { getDb } from "@/adapters/db/client";
 import { uploadProductPhoto } from "@/adapters/storage/product-photos";
 import { loginUrl, productPath, ROUTES } from "@/lib/routes";
 import { parseAmountToCents } from "@/modules/charges/amount";
-import { sniffImageType } from "@/modules/catalog/photo";
+import {
+  PRODUCT_PHOTO_MAX_BYTES,
+  sniffImageType,
+} from "@/modules/catalog/photo";
 import {
   adjustOfferStock,
   assignProductToBranch,
@@ -110,25 +113,22 @@ export async function uploadPhotoAction(formData: FormData) {
   const context = await requireUser();
   const productId = String(formData.get("productId") ?? "");
   const file = formData.get("photo");
-  if (!(file instanceof File) || file.size === 0) {
+  if (
+    !(file instanceof File) ||
+    file.size === 0 ||
+    file.size > PRODUCT_PHOTO_MAX_BYTES
+  ) {
     redirect(productPath(productId) + "?error=photo_rejected");
   }
   const bytes = new Uint8Array(await file.arrayBuffer());
   const sniffed = sniffImageType(bytes);
-  const contentType =
-    file.type === "image/jpeg" ||
-    file.type === "image/png" ||
-    file.type === "image/webp"
-      ? file.type
-      : sniffed;
-  if (!contentType) {
+  if (!sniffed) {
     redirect(productPath(productId) + "?error=photo_rejected");
   }
   const objectKey = productPhotoKey(context.merchantId, productId);
   const uploaded = await uploadProductPhoto({
     objectKey,
     bytes,
-    contentType,
   });
   if (!uploaded.ok) {
     const code =
@@ -154,7 +154,7 @@ export async function assignBranchAction(formData: FormData) {
     productId,
     branchId,
   );
-  redirect(offerRedirect(productId, result));
+  redirect(offerRedirect(productId, branchId, result));
 }
 
 export async function unassignBranchAction(formData: FormData) {
@@ -167,7 +167,7 @@ export async function unassignBranchAction(formData: FormData) {
     productId,
     branchId,
   );
-  redirect(offerRedirect(productId, result));
+  redirect(offerRedirect(productId, branchId, result));
 }
 
 export async function updateOfferAction(formData: FormData) {
@@ -178,7 +178,9 @@ export async function updateOfferAction(formData: FormData) {
   const parsed = parseAmountToCents(String(formData.get("price") ?? ""));
   const priceCentsOverride = useBase ? null : parsed.ok ? parsed.cents : 0;
   if (!useBase && !parsed.ok) {
-    redirect(productPath(productId) + "?error=invalid_price");
+    redirect(
+      offerRedirect(productId, branchId, { ok: false, error: "invalid_price" }),
+    );
   }
   const availability =
     formData.get("availability") === "sold_out" ? "sold_out" : "available";
@@ -194,7 +196,7 @@ export async function updateOfferAction(formData: FormData) {
       visiblePublicly: formData.get("visiblePublicly") === "on",
     },
   );
-  redirect(offerRedirect(productId, result));
+  redirect(offerRedirect(productId, branchId, result));
 }
 
 export async function adjustStockAction(formData: FormData) {
@@ -210,15 +212,17 @@ export async function adjustStockAction(formData: FormData) {
     reason: String(formData.get("reason") ?? ""),
     userId: context.userId,
   });
-  redirect(offerRedirect(productId, result));
+  redirect(offerRedirect(productId, branchId, result));
 }
 
 function offerRedirect(
   productId: string,
+  branchId: string,
   result: { ok: true } | { ok: false; error: CatalogError },
 ): string {
-  if (result.ok) return productPath(productId);
-  return `${productPath(productId)}?error=${result.error}`;
+  const params = new URLSearchParams({ sucursal: branchId });
+  if (!result.ok) params.set("error", result.error);
+  return `${productPath(productId)}?${params.toString()}`;
 }
 
 function isRedirect(error: unknown): boolean {

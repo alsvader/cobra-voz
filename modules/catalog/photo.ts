@@ -1,6 +1,9 @@
 const JPEG = [0xff, 0xd8, 0xff];
 const PNG = [0x89, 0x50, 0x4e, 0x47];
 
+/** Límite decimal de 4 MB compartido por la ficha y el servidor. */
+export const PRODUCT_PHOTO_MAX_BYTES = 4_000_000;
+
 /** Tipo real del archivo. En algunos celulares `file.type` llega vacío. */
 export function sniffImageType(bytes: Uint8Array): string | null {
   if (startsWith(bytes, JPEG)) return "image/jpeg";
