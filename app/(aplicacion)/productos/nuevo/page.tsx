@@ -83,7 +83,7 @@ async function FormContent({ searchParams }: { searchParams: Search }) {
           />
         </header>
         <CatalogTabs current="productos" className="hidden md:block" />
-        <div className="mx-auto w-full max-w-xl py-2">
+        <div className="mx-auto w-full max-w-xl rounded-lg border border-border bg-surface p-4 [&_button]:text-lg [&_button]:font-bold [&_label]:font-bold md:p-6">
           <ProductForm
             action={createProductAction}
             error={catalogErrorMessage(params.error)}

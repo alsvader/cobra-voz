@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { TextField } from "@/components/ui/text-field";
+import { parseAmountToCents } from "@/modules/charges/amount";
 import type { ProductKind } from "@/modules/catalog/service";
 
 export function ProductForm({
@@ -29,6 +30,7 @@ export function ProductForm({
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const categoryListId = useId();
+  const [canCreate, setCanCreate] = useState(false);
 
   useEffect(() => {
     // Alta nueva: Next deja la pantalla montada al salir (cacheComponents).
@@ -46,10 +48,28 @@ export function ProductForm({
   return (
     <form
       ref={formRef}
+      data-unsaved-product={productId ? "" : undefined}
       action={action}
       className="flex flex-col gap-5"
       autoComplete="off"
       noValidate
+      onInput={(event) => {
+        if (productId) return;
+        const fields = new FormData(event.currentTarget);
+        const name = String(fields.get("productName") ?? "").trim();
+        const category = String(fields.get("category") ?? "").trim();
+        const description = String(fields.get("description") ?? "").trim();
+        const price = parseAmountToCents(String(fields.get("price") ?? ""));
+        setCanCreate(
+          name.length >= 2 &&
+            name.length <= 80 &&
+            category.length >= 1 &&
+            category.length <= 40 &&
+            description.length <= 280 &&
+            price.ok,
+        );
+      }}
+      onReset={() => setCanCreate(false)}
     >
       {productId ? (
         <input type="hidden" name="productId" value={productId} />
@@ -104,7 +124,7 @@ export function ProductForm({
           <option value="bundle">Paquete</option>
         </select>
       </label>
-      <Button type="submit" size="lg">
+      <Button type="submit" size="lg" disabled={!productId && !canCreate}>
         {submitLabel}
       </Button>
     </form>
