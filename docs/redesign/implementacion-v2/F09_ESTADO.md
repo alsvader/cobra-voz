@@ -13,12 +13,54 @@ por el PO.
 | G02 Cobros | Implementado en `redesign/f09-g02-cobros` (código evaluado `66684f8`) e integrado a `main` local por avance rápido (`f56babe`), sin push; las 7 pantallas con lámina, los estados sin lámina y tablet/desktop fueron revisados y aprobados visualmente por el PO. | 15 criterios `READY_FOR_REVIEW` y `FUNC-G02-03` `BLOCKED`; AUD-001 y validación independiente pendientes. Ver `G02_REPORTE.md`. |
 | G03 Mostrador | Implementado en `redesign/f09-g03-mostrador` (mobile `5132f2d`, tablet `f4eaa14`, desktop `ec328de`) e integrado a `main` local por avance rápido (`5605d63`), publicado en `origin/main`; composición móvil, tablet y desktop aprobada visualmente por el PO. | 8 criterios `READY_FOR_REVIEW`, `HR-04` y `F02` `BLOCKED`; smoke posintegración 390/1024/1440 PASS; validación independiente, QA funcional y F10 pendientes. Ver `G03_REPORTE.md`. |
 | G04 Caja | No iniciado en F09. | Depende de G02/G05. |
-| G05 Productos | No iniciado en F09. | Próxima ola según plan maestro. |
+| G05 Productos | En curso en `redesign/f09-g05-productos` desde `483e866`: S12 Productos, S13 Categorías y S16 Inventario aprobados visualmente por el PO en mobile, tablet y desktop; S14 Alta de producto implementado en mobile, pendiente de corrección visual contra lámina; S15–S18 sin iniciar. | S14 mobile en corrección; luego S14 tablet/desktop, S15 ficha (incluye fix de anclas `#oferta`/`#existencias`), S17 menú, S18 vista previa y cierre documental. |
 | G06 Menú público | No iniciado en F09. | Depende de G02/G05. |
 | G07 Comandas | No iniciado en F09. | Depende de G06. |
 | G08 Enlace de pago | No iniciado en F09. | Depende de G02 y pruebas cruzadas. |
 | G09 Negocios y sucursales | Implementado en `redesign/f09-g09-administracion` (código evaluado `bb7451c`; 15 commits por superficie y versión) e integrado a `main` local por avance rápido (`5847d3a`), publicado en `origin/main`; composición móvil, tablet y desktop de `/negocios`, `/negocios/nuevo`, `/sucursales`, `/sucursales/nuevo` y `/configuracion` revisada y aprobada visualmente por el PO. | 9 criterios propios `READY_FOR_REVIEW`; `HR-07`, `F06` y `F07` `BLOCKED`; smoke posintegración 390/1024/1440 PASS (15/15); AUD-001 abierto; QA funcional independiente y F10 pendientes. Ver `G09_REPORTE.md`. |
 | G10 Offline | No iniciado en F09. | Depende de G02/G09. |
+
+## G05: avance parcial
+
+- Rama `redesign/f09-g05-productos` desde `483e866`; commits por superficie
+  y versión: `027cd7f`, `b856aea`, `c20a8fe` (S12 Productos), `a62949f`,
+  `274f3b6` (S16 Inventario), `b30901f`, `86f376b`, `6ab0e57` (S13
+  Categorías). S14 Alta mobile implementado sin commit, pendiente de
+  corrección visual. Sin integración a `main` ni push; sin despliegue.
+- S12 Productos: listado con CTA, búsqueda, chips de categoría con icono,
+  tabla desktop, pestañas de gestión desde tablet y «Mostrar más» de 30;
+  aprobado en las tres versiones. S16 Inventario (`?vista=inventario`, sin
+  ruta nueva): contexto de sucursal, chips por sucursal, filas con nombre
+  completo y tabla desktop; aprobado en las tres versiones. S13 Categorías:
+  alta primero, búsqueda, icono por categoría con genérico, conteo real,
+  edición en línea, layout a dos columnas en desktop y botón habilitado
+  solo con nombre no vacío; aprobado en las tres versiones.
+- Decisiones del PO sobre la SPEC/láminas: pestañas de gestión visibles
+  también en desktop; chips con icono por categoría y borde `#D7E3DE`;
+  icono por categoría también en Categorías con genérico de etiqueta;
+  buscador dentro del panel del listado desde tablet; secciones divididas
+  y botón de alta a todo el ancho en desktop; botón deshabilitado con
+  campo vacío. Detalle en la evidencia `evidence/G05/`.
+- Hallazgos corregidos: descripción del producto ahora es textarea de 3
+  filas (`maxlength=280`) y el precio muestra sufijo «MXN» fijo; ambos en
+  `ProductForm`, compartido con la ficha (S15). Problema preexistente
+  anotado: las anclas `#oferta-<branchId>`/`#existencias-<branchId>` de la
+  ficha no desplazan al hacer scroll; se corregirá en S15.
+- Ningún criterio se firmó como `PASS`. 9 criterios quedan
+  `READY_FOR_REVIEW` (VIS-019, VIS-020, VIS-023, VIS-024 y G05-024 a
+  G05-028); VIS-025 (alta) y G05-029 quedan abiertos porque el PO reportó
+  que la composición no coincide con la lámina; VIS-018, VIS-021, VIS-022,
+  G05-030 a G05-032 y FUNC-G05-01 siguen `NOT_STARTED` a la espera de
+  S15–S18 y QA funcional. AUD-001 sigue abierto.
+- Evidencia antes y después en `evidence/G05/` por superficie y versión
+  (`review-s12-*`, `review-s13-*`, `review-s16-*`, `review-s14-mobile/`),
+  con paneles comparativos y `runtime-*.jsonl`. Fixture local: tenant
+  «G05 Catálogo» (5 productos/3 categorías), «G05 Catálogo amplio» (150
+  productos/10 categorías) y vacío con «G09 Único»; script
+  `g05-local-fixtures.ts`. Baseline en worktree `/tmp/cv-g05-baseline`
+  (se conserva hasta cerrar G05). Verificaciones por versión: typecheck,
+  eslint, prettier y `npm test` en verde (533 pruebas al último conteo);
+  sin desborde horizontal a 320/390/768/1024/1280/1440.
 
 ## G09: alcance aceptado y límites
 
