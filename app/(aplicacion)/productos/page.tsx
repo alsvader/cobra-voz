@@ -1,28 +1,22 @@
 import type { Metadata } from "next";
-import { Suspense, type ReactNode } from "react";
+import { Suspense } from "react";
 import Link from "next/link";
-import {
-  ChevronRight,
-  Package,
-  Plus,
-  Tags,
-  UtensilsCrossed,
-} from "lucide-react";
+import { Package, Plus } from "lucide-react";
 import { getDb } from "@/adapters/db/client";
 import { Logo } from "@/components/brand/logo";
 import { ContextSwitches } from "@/components/home/context-switches";
 import { AdminContextHeader } from "@/components/merchant/admin-context-header";
-import { AppBar, AppRail, AppSidebar } from "@/components/shell/app-nav";
 import { AppShell } from "@/components/ui/app-shell";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Notice } from "@/components/ui/notice";
 import { Skeleton } from "@/components/ui/skeleton";
-import { InventoryList } from "@/components/catalog/inventory-list";
 import {
-  CatalogTabs,
-  type CatalogSection,
-} from "@/components/catalog/catalog-tabs";
+  CatalogFrame,
+  CatalogShortcuts,
+} from "@/components/catalog/catalog-frame";
+import { InventoryList } from "@/components/catalog/inventory-list";
+import { CatalogTabs } from "@/components/catalog/catalog-tabs";
 import { ProductCatalog } from "@/components/catalog/product-catalog";
 import { findActiveBranchForUser } from "@/modules/branches/service";
 import { listBranchCatalog, listProducts } from "@/modules/catalog/service";
@@ -133,87 +127,6 @@ async function CatalogContent() {
         )}
       </div>
     </CatalogFrame>
-  );
-}
-
-const shortcuts = [
-  { id: "productos", label: "Productos", href: ROUTES.products, icon: Package },
-  {
-    id: "categorias",
-    label: "Categorías",
-    href: ROUTES.categories,
-    icon: Tags,
-  },
-  {
-    id: "inventario",
-    label: "Inventario",
-    href: ROUTES.inventory,
-    icon: Package,
-  },
-  {
-    id: "menu",
-    label: "Menú público",
-    href: ROUTES.menuDesk,
-    icon: UtensilsCrossed,
-  },
-] as const;
-
-/** Accesos de Gestión en mobile; omite la sección en la que ya estás. */
-function CatalogShortcuts({
-  current,
-  className,
-}: {
-  current: CatalogSection;
-  className?: string;
-}) {
-  return (
-    <nav aria-label="Gestión de productos" className={className}>
-      <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
-        {shortcuts
-          .filter(({ id }) => id !== current)
-          .map(({ label, href, icon: Icon }) => (
-            <li key={href}>
-              <Link
-                href={href}
-                className="flex min-h-12 items-center gap-3 px-4 py-2 text-base font-bold text-foreground transition-colors duration-150 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
-              >
-                <Icon aria-hidden="true" className="size-5 shrink-0" />
-                <span className="flex-1">{label}</span>
-                <ChevronRight aria-hidden="true" className="size-5 shrink-0" />
-              </Link>
-            </li>
-          ))}
-      </ul>
-    </nav>
-  );
-}
-
-function CatalogFrame({
-  current = "productos",
-  workspaceHeader,
-  children,
-}: {
-  current?: "productos" | "inventario";
-  workspaceHeader?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <AppShell
-      frame="workspace"
-      sideNav={
-        <>
-          <AppSidebar current={current} className="g01-desktop-sidebar" />
-          <AppRail
-            current={current}
-            className="g01-tablet-rail lg:my-6 lg:w-24"
-          />
-        </>
-      }
-      bottomNav={<AppBar current={current} collapse />}
-      workspaceHeader={workspaceHeader}
-    >
-      {children}
-    </AppShell>
   );
 }
 

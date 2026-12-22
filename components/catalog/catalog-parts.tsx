@@ -49,6 +49,7 @@ export function ProductThumb({
 export function CatalogSearch({
   id,
   label,
+  placeholder = "Buscar producto",
   value,
   onChange,
   inputRef,
@@ -56,6 +57,7 @@ export function CatalogSearch({
 }: {
   id: string;
   label: string;
+  placeholder?: string;
   value: string;
   onChange: (value: string) => void;
   inputRef?: Ref<HTMLInputElement>;
@@ -75,7 +77,7 @@ export function CatalogSearch({
         id={id}
         type="search"
         value={value}
-        placeholder="Buscar producto"
+        placeholder={placeholder}
         autoComplete="off"
         onChange={(event) => onChange(event.target.value)}
         className="h-12 w-full rounded-md border border-border-interactive bg-surface pr-4 pl-12 text-base text-foreground placeholder:text-ink-500"
