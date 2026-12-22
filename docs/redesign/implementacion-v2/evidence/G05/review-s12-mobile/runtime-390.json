@@ -1,0 +1,145 @@
+{
+ "h1": {
+  "w": 121,
+  "h": 32,
+  "font-size": "24px",
+  "line-height": "32px",
+  "font-weight": "700",
+  "color": "rgb(23, 45, 50)"
+ },
+ "cta": {
+  "w": 350,
+  "h": 48,
+  "background-color": "rgb(16, 123, 117)",
+  "color": "rgb(255, 255, 255)",
+  "border-radius": "14px",
+  "font-weight": "600"
+ },
+ "ctaHref": "/productos/nuevo",
+ "search": {
+  "w": 350,
+  "h": 48,
+  "border-color": "rgb(102, 127, 121)",
+  "border-radius": "12px",
+  "font-size": "16px"
+ },
+ "chipSel": {
+  "w": 72,
+  "h": 44,
+  "background-color": "rgb(16, 123, 117)",
+  "color": "rgb(255, 255, 255)",
+  "border-radius": "3.35544e+07px"
+ },
+ "chip": {
+  "w": 110,
+  "h": 44,
+  "background-color": "rgb(255, 255, 255)",
+  "border-color": "rgb(215, 227, 222)",
+  "color": "rgb(23, 45, 50)"
+ },
+ "shortcuts": [
+  [
+   "Categorías",
+   "/productos/categorias",
+   48
+  ],
+  [
+   "Inventario",
+   "/productos?vista=inventario",
+   48
+  ],
+  [
+   "Menú público",
+   "/productos/menu",
+   48
+  ]
+ ],
+ "shortcutCard": {
+  "w": 350,
+  "h": 148,
+  "border-color": "rgb(215, 227, 222)",
+  "border-radius": "16px",
+  "background-color": "rgb(255, 255, 255)"
+ },
+ "rows": [
+  [
+   "Café de ollaBebidasPrecio base$42.002 sucursales",
+   "/productos/3a346fde-1881-4bfd-ab03-66e33c737a74",
+   84
+  ],
+  [
+   "Chocolate caliente con malvaviscos y canelaBebidasPrecio base$55.001 sucursal",
+   "/productos/ee46e8e5-2d4f-4cf2-b00e-6331fe40e258",
+   142
+  ],
+  [
+   "Concha de vainillaPan dulcePrecio base$18.501 sucursal",
+   "/productos/4bc0096a-3658-4346-8728-9a71f376a55b",
+   84
+  ],
+  [
+   "Galleta de avenaPan dulcePrecio base$25.000 sucursales",
+   "/productos/8bba5bf6-dffc-453c-b50a-29df5e793abe",
+   94
+  ],
+  [
+   "Paquete desayunoPaquetes · PaquetePrecio base$89.002 sucursales",
+   "/productos/73c7b8fe-941c-4cc1-9715-7c2f1ce0733c",
+   94
+  ]
+ ],
+ "thumb": {
+  "w": 56,
+  "h": 56,
+  "border-radius": "12px",
+  "object-fit": "cover"
+ },
+ "price": {
+  "w": 55,
+  "h": 24,
+  "font-size": "16px",
+  "font-weight": "700",
+  "font-variant-numeric": "tabular-nums",
+  "color": "rgb(23, 45, 50)"
+ },
+ "priceLabel": {
+  "w": 65,
+  "h": 16,
+  "font-size": "12px",
+  "color": "rgb(69, 96, 103)"
+ },
+ "canvas": "rgb(246, 248, 245)",
+ "activeNav": [
+  "Más"
+ ],
+ "contextLinks": [
+  [
+   "G05 Catálogo, cambiar de negocio",
+   "/negocios?desde=%2Fproductos",
+   false
+  ],
+  [
+   "Principal, cambiar de sucursal",
+   "/sucursales?desde=%2Fproductos",
+   true
+  ]
+ ],
+ "overflowX": 0,
+ "tabOrder": [
+  "A:G05 Catálogo, cambiar de negoc|outline=solid/2px",
+  "A:Principal, cambiar de sucursal|outline=solid/3px",
+  "A:Agregar producto|outline=solid/2px",
+  "INPUT:|outline=solid/3px",
+  "BUTTON:Todos|outline=solid/2px",
+  "BUTTON:Bebidas|outline=solid/2px",
+  "BUTTON:Pan dulce|outline=solid/2px",
+  "BUTTON:Paquetes|outline=solid/2px",
+  "A:Categorías|outline=solid/2px",
+  "A:Inventario|outline=solid/2px",
+  "A:Menú público|outline=solid/2px",
+  "A:Café de ollaBebidasPrecio base|outline=solid/2px"
+ ],
+ "live": "0 productos",
+ "afterClearFocus": "buscar-productos",
+ "animations": 0
+}
