@@ -11,7 +11,10 @@ resumen del programa está en `F09_ESTADO.md`.
 
 Autor: agente principal (con trabajo delegado en sesiones posteriores).
 Rama `redesign/f09-g05-productos`, base `483e866` (G09 integrado en `main`).
-Sin integración a `main` ni push; sin despliegue.
+Integrada a `main` local por avance rápido hasta `cebb67a` (22 diciembre
+2026), sin push ni despliegue. Smoke posintegración a 390/1024/1440 px:
+21/21 rutas/viewports PASS, sin desborde horizontal; evidencia en
+`evidence/G05/integrated/`.
 
 Referencias canónicas (paquete congelado `docs/redesign/hadoff-v2/`):
 
@@ -281,6 +284,7 @@ pagos reales ni proveedores.
 | `npm run lint` global | FAIL conocido en `components/landing/reveal.tsx:29` (preexistente, igual que `main`) |
 | Integración local con rollback | PASS, 7 pruebas en `modules/catalog/catalog.db.test.ts` y `modules/menu/menu.db.test.ts` |
 | Runtime Playwright por versión | PASS en las vistas comprobadas; sin desborde horizontal a 320/390/768/1024/1280/1440 |
+| Smoke posintegración 390/1024/1440 (7 rutas) | PASS 21/21, overflowX 0; `evidence/G05/integrated/` |
 
 Pruebas nuevas del grupo: `category-desk.test.tsx` (8),
 `inventory-list` (6), `product-form.test.tsx` (textarea, sufijo MXN y CTA
@@ -308,7 +312,8 @@ adaptador.
 
 1. **S18 / VIS-022 / G05-032 (BLOCKED)**: la vista previa debe retomar el
    diseño de G06 antes de aprobación; incluye la verificación a 1024 px
-   sin solapes.
+   sin solapes. El prototipo ya está en `main` por la integración por
+   avance rápido, pero no tiene aprobación visual.
 2. **FUNC-G05-01 (BLOCKED)**: cubre S12–S18; la parte de S18 espera G06.
    La QA parcial de ficha, fotos, publicación/pausa y guardados está en
    `evidence/G05/qa-actual/RESULTADOS.md`.
@@ -316,9 +321,8 @@ adaptador.
    distinta del autor y del PO.
 4. **Casos funcionales restantes**: los cubiertos están en la evidencia;
    quedan los de S18 y la revisión independiente.
-5. **Integración a `main`**: pendiente de orden; el precedente del
-   programa es integrar por avance rápido tras la aprobación del PO y
-   publicar en `origin/main`.
+5. **Publicación**: la integración a `main` local está hecha; el push a
+   `origin/main` queda pendiente de orden explícita, como en G02.
 6. **F10** (cierre transversal) sigue pendiente de todo el programa.
 7. **AUD-001** abierto; sin cambios de montos ni adaptadores.
 8. `docs/integraciones/` no forma parte de este cambio.

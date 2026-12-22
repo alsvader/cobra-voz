@@ -13,7 +13,7 @@ por el PO.
 | G02 Cobros | Implementado en `redesign/f09-g02-cobros` (código evaluado `66684f8`) e integrado a `main` local por avance rápido (`f56babe`), sin push; las 7 pantallas con lámina, los estados sin lámina y tablet/desktop fueron revisados y aprobados visualmente por el PO. | 15 criterios `READY_FOR_REVIEW` y `FUNC-G02-03` `BLOCKED`; AUD-001 y validación independiente pendientes. Ver `G02_REPORTE.md`. |
 | G03 Mostrador | Implementado en `redesign/f09-g03-mostrador` (mobile `5132f2d`, tablet `f4eaa14`, desktop `ec328de`) e integrado a `main` local por avance rápido (`5605d63`), publicado en `origin/main`; composición móvil, tablet y desktop aprobada visualmente por el PO. | 8 criterios `READY_FOR_REVIEW`, `HR-04` y `F02` `BLOCKED`; smoke posintegración 390/1024/1440 PASS; validación independiente, QA funcional y F10 pendientes. Ver `G03_REPORTE.md`. |
 | G04 Caja | No iniciado en F09. | Depende de G02/G05. |
-| G05 Productos | `READY_FOR_REVIEW` en `redesign/f09-g05-productos` desde `483e866`: S12–S17 aprobados visualmente por el PO en mobile, tablet y desktop. S18 en espera por indicación del PO hasta retomar el diseño de G06. | Completar QA independiente y casos funcionales; retomar S18 con G06 antes del cierre integral; integración a `main` pendiente de orden. Ver `G05_REPORTE.md`. |
+| G05 Productos | `READY_FOR_REVIEW` en `redesign/f09-g05-productos` desde `483e866`, integrada a `main` local por avance rápido (`cebb67a`), sin push; S12–S17 aprobados visualmente por el PO en mobile, tablet y desktop. S18 en espera por indicación del PO hasta retomar el diseño de G06. | Smoke posintegración 390/1024/1440 (7 rutas) PASS 21/21 sin desborde; completar QA independiente y casos funcionales; retomar S18 con G06; F10 pendiente. Ver `G05_REPORTE.md`. |
 | G06 Menú público | No iniciado en F09. | Depende de G02/G05. |
 | G07 Comandas | No iniciado en F09. | Depende de G06. |
 | G08 Enlace de pago | No iniciado en F09. | Depende de G02 y pruebas cruzadas. |
@@ -27,9 +27,11 @@ por el PO.
   `274f3b6` (S16 Inventario), `b30901f`, `86f376b`, `6ab0e57` (S13
   Categorías), `036ee99` y `4c46d2a` (S14 Alta), `bee9b9d` (S15 Ficha),
   `230dd82` (S17 Menú), `431b998` (S18 prototipo en espera), `c6ce864`
-  (pruebas de errores de almacenamiento) y commits de evidencia/documentos.
-  Sin integración a `main` ni push; sin despliegue. Detalle completo en
-  `G05_REPORTE.md`.
+  (pruebas de errores de almacenamiento) y commits de evidencia/documentos;
+  integrada a `main` local por avance rápido (`cebb67a`, 22 diciembre 2026),
+  sin push ni despliegue. Smoke posintegración a 390/1024/1440 px: 21/21
+  rutas/viewports PASS, sin desborde horizontal; evidencia en
+  `evidence/G05/integrated/`. Detalle completo en `G05_REPORTE.md`.
 - S12 Productos: listado con CTA, búsqueda, chips de categoría con icono,
   tabla desktop, pestañas de gestión desde tablet y «Mostrar más» de 30;
   aprobado en las tres versiones. S16 Inventario (`?vista=inventario`, sin
