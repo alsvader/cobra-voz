@@ -1,0 +1,46 @@
+1280 {
+ "overflowX": 0,
+ "sidebarShown": true,
+ "sideActive": [
+  "Inventario"
+ ],
+ "logosVisible": 1,
+ "contextSwitches": [
+  {
+   "t": "G05 Catálogo, cambiar de negocio",
+   "tag": "A"
+  },
+  {
+   "t": "Principal, cambiar de sucursal",
+   "tag": "A"
+  }
+ ],
+ "activeTab": 44,
+ "tableShown": true,
+ "h1rect": {
+  "w": 531
+ }
+}
+1440 {
+ "overflowX": 0,
+ "sidebarShown": true,
+ "sideActive": [
+  "Inventario"
+ ],
+ "logosVisible": 1,
+ "contextSwitches": [
+  {
+   "t": "G05 Catálogo, cambiar de negocio",
+   "tag": "A"
+  },
+  {
+   "t": "Principal, cambiar de sucursal",
+   "tag": "A"
+  }
+ ],
+ "activeTab": 44,
+ "tableShown": true,
+ "h1rect": {
+  "w": 531
+ }
+}

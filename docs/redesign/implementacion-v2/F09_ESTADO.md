@@ -13,7 +13,7 @@ por el PO.
 | G02 Cobros | Implementado en `redesign/f09-g02-cobros` (código evaluado `66684f8`) e integrado a `main` local por avance rápido (`f56babe`), sin push; las 7 pantallas con lámina, los estados sin lámina y tablet/desktop fueron revisados y aprobados visualmente por el PO. | 15 criterios `READY_FOR_REVIEW` y `FUNC-G02-03` `BLOCKED`; AUD-001 y validación independiente pendientes. Ver `G02_REPORTE.md`. |
 | G03 Mostrador | Implementado en `redesign/f09-g03-mostrador` (mobile `5132f2d`, tablet `f4eaa14`, desktop `ec328de`) e integrado a `main` local por avance rápido (`5605d63`), publicado en `origin/main`; composición móvil, tablet y desktop aprobada visualmente por el PO. | 8 criterios `READY_FOR_REVIEW`, `HR-04` y `F02` `BLOCKED`; smoke posintegración 390/1024/1440 PASS; validación independiente, QA funcional y F10 pendientes. Ver `G03_REPORTE.md`. |
 | G04 Caja | No iniciado en F09. | Depende de G02/G05. |
-| G05 Productos | En curso en `redesign/f09-g05-productos` desde `483e866`: S12 Productos, S13 Categorías y S16 Inventario aprobados visualmente por el PO en mobile, tablet y desktop; S14 Alta de producto implementado en mobile, pendiente de corrección visual contra lámina; S15–S18 sin iniciar. | S14 mobile en corrección; luego S14 tablet/desktop, S15 ficha (incluye fix de anclas `#oferta`/`#existencias`), S17 menú, S18 vista previa y cierre documental. |
+| G05 Productos | En curso en `redesign/f09-g05-productos` desde `483e866`: S12–S17 aprobados visualmente por el PO en mobile, tablet y desktop. S18 en espera por indicación del PO hasta retomar el diseño de G06. | Completar QA independiente, casos funcionales y evidencia; retomar S18 con G06 antes del cierre integral. |
 | G06 Menú público | No iniciado en F09. | Depende de G02/G05. |
 | G07 Comandas | No iniciado en F09. | Depende de G06. |
 | G08 Enlace de pago | No iniciado en F09. | Depende de G02 y pruebas cruzadas. |
@@ -25,8 +25,10 @@ por el PO.
 - Rama `redesign/f09-g05-productos` desde `483e866`; commits por superficie
   y versión: `027cd7f`, `b856aea`, `c20a8fe` (S12 Productos), `a62949f`,
   `274f3b6` (S16 Inventario), `b30901f`, `86f376b`, `6ab0e57` (S13
-  Categorías). S14 Alta mobile implementado sin commit, pendiente de
-  corrección visual. Sin integración a `main` ni push; sin despliegue.
+  Categorías), `036ee99` (primera versión de S14 Alta mobile). Corrección
+  visual de S14 y S15 mobile, tablet y desktop aprobada por el PO; los
+  cambios recientes de S14 y S15 permanecen en el árbol de trabajo.
+  Sin integración a `main` ni push; sin despliegue.
 - S12 Productos: listado con CTA, búsqueda, chips de categoría con icono,
   tabla desktop, pestañas de gestión desde tablet y «Mostrar más» de 30;
   aprobado en las tres versiones. S16 Inventario (`?vista=inventario`, sin
@@ -44,14 +46,72 @@ por el PO.
 - Hallazgos corregidos: descripción del producto ahora es textarea de 3
   filas (`maxlength=280`) y el precio muestra sufijo «MXN» fijo; ambos en
   `ProductForm`, compartido con la ficha (S15). Problema preexistente
-  anotado: las anclas `#oferta-<branchId>`/`#existencias-<branchId>` de la
-  ficha no desplazan al hacer scroll; se corregirá en S15.
-- Ningún criterio se firmó como `PASS`. 9 criterios quedan
-  `READY_FOR_REVIEW` (VIS-019, VIS-020, VIS-023, VIS-024 y G05-024 a
-  G05-028); VIS-025 (alta) y G05-029 quedan abiertos porque el PO reportó
-  que la composición no coincide con la lámina; VIS-018, VIS-021, VIS-022,
-  G05-030 a G05-032 y FUNC-G05-01 siguen `NOT_STARTED` a la espera de
-  S15–S18 y QA funcional. AUD-001 sigue abierto.
+  las anclas `#oferta-<branchId>`/`#existencias-<branchId>` desplazan ahora
+  el área de contenido de la ficha.
+- S14 mobile: formulario agrupado en tarjeta blanca, etiquetas
+  en negrita y botón de 18 px; por indicación del PO, la flecha de regreso
+  queda en la cabecera, como en Categorías. Se conserva la categoría editable
+  y el sufijo fijo MXN de la SPEC. Aprobado visualmente por el PO; capturas
+  actuales a 320 y 390 px en `evidence/G05/review-s14-mobile/aprobada/`.
+  Tablet conserva tarjeta, etiquetas y botón, con ancho centrado legible y
+  navegación de gestión; aprobado visualmente por el PO. Las capturas a 768
+  y 1024 px en `evidence/G05/review-s14-tablet/` son anteriores al control de
+  habilitación del botón. Desktop conserva la tarjeta centrada y navegación
+  completa; capturas a 1280 y 1440 px en `evidence/G05/review-s14-desktop/`,
+  sin desborde horizontal y aprobado visualmente por el PO.
+- S15 mobile: cabecera con contexto y regreso, tarjeta de datos generales,
+  foto y secciones de sucursal e inventario en columna. Por indicación del
+  PO, una tarjeta reúne el selector de sucursales y la oferta elegida; el
+  inventario e historial corresponden a esa selección y se conservan los
+  borradores al alternar. Los guardados y la asignación regresan a la misma
+  sucursal. «Usar el precio base» deshabilita el precio particular. Verificado
+  a 320 y 390 px, incluidas ambas anclas, dos sucursales y el control de
+  precio; capturas actuales en `evidence/G05/review-s15-mobile/correccion/`.
+  Aprobado visualmente por el PO. Tablet conserva las tarjetas y el selector:
+  una columna a 768 px y dos áreas a 1024 px, con cabecera de contexto y
+  navegación de gestión; aprobada visualmente por el PO tras ampliar la
+  altura de la foto; capturas actualizadas en `evidence/G05/qa-actual/ficha/`.
+  Desktop usa dos áreas y coloca foto y controles
+  lado a lado; evidencia a 1280 y 1440 px en
+  `evidence/G05/review-s15-desktop/`, aprobado visualmente por el PO. Siguen
+  pendientes la QA independiente y los casos de error de almacenamiento.
+- Por indicación del PO, «Crear producto» se habilita al completar nombre,
+  categoría y precio válidos; la descripción sigue siendo opcional. La
+  validación del servidor y el guardado de la ficha se conservan.
+- S17 mobile: cabecera de contexto, enlace y QR únicos del negocio,
+  configuración general y una tarjeta con selector de sucursales, estados
+  reales y guardados independientes. El selector conserva los borradores
+  al alternar y el guardado regresa a la sucursal correspondiente. La copia
+  del enlace informa éxito o error. Verificado a 320 y 390 px con dos
+  sucursales, sin desborde; capturas actuales del selector en
+  `evidence/G05/review-s17-mobile/selector/`. Aprobado visualmente por el PO.
+  Tablet mantiene el selector y muestra enlace y configuración lado a lado
+  a 1024 px; aprobado visualmente por el PO, con capturas en
+  `evidence/G05/review-s17-tablet/`. Desktop muestra dos bloques superiores
+  y la tarjeta de sucursales con selector lateral; comprobado a 1280 y 1440
+  px. Por indicación del PO se compactaron los botones, se recuperó el ancho
+  disponible y se igualó la altura de las tarjetas superiores; capturas
+  actuales en `evidence/G05/review-s17-desktop/compacta/`. Aprobado
+  visualmente por el PO. Publicación y pausa se probaron en un comercio
+  temporal eliminado al terminar; no se modificó el fixture visual. La QA
+  independiente y los casos funcionales restantes siguen pendientes.
+- S18 mobile: prototipo con aviso de vista previa sin pedidos, contexto del negocio y
+  sucursal, filtros, productos y total simulado, con regreso a la sucursal
+  elegida en S17. No muestra pago ni enlace al último pedido. Verificado a
+  320 y 390 px sin desborde ni solicitudes de pedido; prueba automatizada del
+  estado sin artículos. Capturas en `evidence/G05/review-s18-mobile/`.
+  En espera por indicación del PO: la vista deberá retomar el diseño de G06.
+  El prototipo permanece en el árbol de trabajo y no tiene aprobación visual.
+- Ficha: protección de cambios sin guardar al seguir enlaces, usar Atrás,
+  recargar o guardar otra sección; las fotos se comprueban por tamaño, firma
+  y decodificación en navegador antes de habilitar el guardado. El servidor
+  comprueba tamaño y firma. Pruebas y límites en
+  `evidence/G05/qa-actual/RESULTADOS.md`.
+- Ningún criterio se firmó como `PASS`. La matriz registra 15
+  `READY_FOR_REVIEW` y tres `BLOCKED` (VIS-022, G05-032 y FUNC-G05-01,
+  que dependen total o parcialmente de S18). La revisión independiente,
+  casos funcionales restantes y evidencia integrada siguen pendientes.
+  AUD-001 sigue abierto.
 - Evidencia antes y después en `evidence/G05/` por superficie y versión
   (`review-s12-*`, `review-s13-*`, `review-s16-*`, `review-s14-mobile/`),
   con paneles comparativos y `runtime-*.jsonl`. Fixture local: tenant
@@ -59,8 +119,11 @@ por el PO.
   productos/10 categorías) y vacío con «G09 Único»; script
   `g05-local-fixtures.ts`. Baseline en worktree `/tmp/cv-g05-baseline`
   (se conserva hasta cerrar G05). Verificaciones por versión: typecheck,
-  eslint, prettier y `npm test` en verde (533 pruebas al último conteo);
-  sin desborde horizontal a 320/390/768/1024/1280/1440.
+  ESLint dirigido, Prettier, build, `check:bundle` y `npm test` en verde
+  (545 pruebas); siete pruebas de integración local con rollback también
+  pasan. El lint global conserva el error preexistente de la landing en
+  `components/landing/reveal.tsx:29`. Sin desborde horizontal a
+  320/390/768/1024/1280/1440 en las vistas comprobadas.
 
 ## G09: alcance aceptado y límites
 
