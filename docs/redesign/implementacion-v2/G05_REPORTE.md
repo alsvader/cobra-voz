@@ -12,7 +12,7 @@ resumen del programa está en `F09_ESTADO.md`.
 Autor: agente principal (con trabajo delegado en sesiones posteriores).
 Rama `redesign/f09-g05-productos`, base `483e866` (G09 integrado en `main`).
 Integrada a `main` local por avance rápido hasta `cebb67a` (22 diciembre
-2026), sin push ni despliegue. Smoke posintegración a 390/1024/1440 px:
+2026) y publicada en `origin/main` (`74b1b59`); sin despliegue. Smoke posintegración a 390/1024/1440 px:
 21/21 rutas/viewports PASS, sin desborde horizontal; evidencia en
 `evidence/G05/integrated/`.
 
@@ -321,8 +321,8 @@ adaptador.
    distinta del autor y del PO.
 4. **Casos funcionales restantes**: los cubiertos están en la evidencia;
    quedan los de S18 y la revisión independiente.
-5. **Publicación**: la integración a `main` local está hecha; el push a
-   `origin/main` queda pendiente de orden explícita, como en G02.
+5. **Publicación**: integración a `main` local y push a `origin/main`
+   (`74b1b59`) realizados el 22 de diciembre de 2026; sin despliegue.
 6. **F10** (cierre transversal) sigue pendiente de todo el programa.
 7. **AUD-001** abierto; sin cambios de montos ni adaptadores.
 8. `docs/integraciones/` no forma parte de este cambio.
