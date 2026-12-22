@@ -76,6 +76,7 @@ async function ListContent({ searchParams }: { searchParams: Search }) {
 
   return (
     <CatalogFrame
+      current="categorias"
       workspaceHeader={
         <AdminContextHeader
           {...context}
@@ -110,7 +111,7 @@ async function ListContent({ searchParams }: { searchParams: Search }) {
 
 function CategoriesError() {
   return (
-    <CatalogFrame>
+    <CatalogFrame current="categorias">
       <div className="flex flex-col gap-4">
         <h1 className="text-2xl font-bold text-foreground xl:text-3xl">
           Categorías

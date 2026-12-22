@@ -77,7 +77,21 @@ describe("categorías del negocio", () => {
     expect(screen.getByLabelText("Nueva categoría")).toHaveValue("Postres");
     expect(
       screen.getByRole("button", { name: "Agregar categoría" }),
-    ).toBeInTheDocument();
+    ).toBeEnabled();
+  });
+
+  it("deshabilita Agregar categoría mientras el nombre esté vacío", () => {
+    renderDesk();
+
+    const field = screen.getByLabelText("Nueva categoría");
+    const button = screen.getByRole("button", { name: "Agregar categoría" });
+    expect(button).toBeDisabled();
+
+    fireEvent.change(field, { target: { value: "   " } });
+    expect(button).toBeDisabled();
+
+    fireEvent.change(field, { target: { value: "Postres" } });
+    expect(button).toBeEnabled();
   });
 
   it("muestra el estado vacío y conserva el alta", () => {

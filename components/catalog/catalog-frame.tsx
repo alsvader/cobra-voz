@@ -63,7 +63,7 @@ export function CatalogFrame({
   workspaceHeader,
   children,
 }: {
-  current?: "productos" | "inventario";
+  current?: "productos" | "categorias" | "inventario" | "menu";
   workspaceHeader?: ReactNode;
   children: ReactNode;
 }) {

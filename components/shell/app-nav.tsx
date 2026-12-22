@@ -28,7 +28,9 @@ export type NavCurrent =
   | "comandas"
   | "caja"
   | "productos"
+  | "categorias"
   | "inventario"
+  | "menu"
   | "mostrador"
   | "negocios"
   | "sucursales"
@@ -105,7 +107,9 @@ function isMoreCurrent(current: NavCurrent): boolean {
   return (
     current === "comandas" ||
     current === "productos" ||
+    current === "categorias" ||
     current === "inventario" ||
+    current === "menu" ||
     current === "negocios" ||
     current === "sucursales" ||
     current === "configuracion"
@@ -431,7 +435,7 @@ export function AppSidebar({
             href: ROUTES.categories,
             icon: Tags,
           }}
-          active={false}
+          active={current === "categorias"}
         />
         <SideLink
           item={{
@@ -449,7 +453,7 @@ export function AppSidebar({
             href: ROUTES.menuDesk,
             icon: UtensilsCrossed,
           }}
-          active={false}
+          active={current === "menu"}
         />
       </SideGroup>
       <SideGroup title="Finanzas">
