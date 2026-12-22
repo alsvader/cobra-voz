@@ -53,13 +53,13 @@ export function CategoryDesk({
   }
 
   return (
-    <div className="flex flex-col gap-4 md:rounded-lg md:border md:border-border md:bg-surface md:p-4 lg:p-5">
+    <div className="flex flex-col gap-4 lg:max-w-3xl">
       {error ? (
         <Notice tone="error" label="Revisa la categoría">
           {error}
         </Notice>
       ) : null}
-      <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 md:rounded-none md:border-0 md:bg-transparent md:p-0">
+      <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
         <form action={createAction} className="flex flex-col gap-3">
           <TextField
             label="Nueva categoría"
@@ -72,7 +72,7 @@ export function CategoryDesk({
           <Button
             type="submit"
             size="lg"
-            className="w-full font-bold text-lg md:w-auto"
+            className="w-full px-6 font-bold text-lg md:w-auto md:self-start"
           >
             <Plus aria-hidden="true" />
             Agregar categoría
@@ -84,7 +84,7 @@ export function CategoryDesk({
           icon={Tags}
           title="Aún no tienes categorías"
           description="Agrégala aquí o al crear un producto."
-          className="rounded-lg border border-border bg-surface md:border-0 md:py-8"
+          className="rounded-lg border border-border bg-surface"
         />
       ) : (
         <>
@@ -95,6 +95,7 @@ export function CategoryDesk({
             value={query}
             onChange={search}
             inputRef={searchRef}
+            className="lg:max-w-md"
           />
           <p className="sr-only" aria-live="polite">
             {filtered ? categoryCount(visible.length) : ""}
@@ -104,7 +105,7 @@ export function CategoryDesk({
               icon={SearchX}
               title="Ninguna categoría coincide"
               description="Prueba con otro nombre. Las categorías no cambiaron."
-              className="rounded-lg border border-border bg-surface md:border-0 md:py-8"
+              className="rounded-lg border border-border bg-surface"
               action={
                 <button
                   type="button"
