@@ -15,7 +15,7 @@
 - Fotos: selección con imagen corrupta, más de 4 MB y PNG decodificable;
   el servidor comprueba tamaño y firma y el navegador decodifica la imagen.
   Una carga y lectura reales pasaron en un comercio temporal. La cobertura
-  de errores de almacenamiento y QA independiente siguen pendientes.
+  de QA independiente siguen pendientes; los errores de almacenamiento quedaron cubiertos por `adapters/storage/product-photos.test.ts` (sin configuración, error HTTP y fallo de red → `photo_unavailable`).
 - Guardados: en comercios temporales aislados se editó una ficha, se
   guardaron precios distintos en dos sucursales, se ajustó stock en una y se
   verificó la otra sin control. También se guardó publicación y pausa y se
@@ -25,7 +25,7 @@
 - A partir de esta evidencia, 15 criterios G05 están `READY_FOR_REVIEW` y
   tres `BLOCKED` por la espera de S18/G06. La ejecución sigue siendo del
   autor; no sustituye el veredicto independiente.
-- `npm test`: 545 pruebas, 68 archivos, PASS. `npm run typecheck`, build,
+- `npm test`: 548 pruebas, 68 archivos, PASS. `npm run typecheck`, build,
   `check:bundle`, ESLint y Prettier dirigidos: PASS. `npm run lint` global
   sigue fallando en `components/landing/reveal.tsx:29` por el error
   preexistente `react-hooks/set-state-in-effect`. Integración local con rollback: 7 pruebas en

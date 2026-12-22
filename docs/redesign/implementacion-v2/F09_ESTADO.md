@@ -13,22 +13,23 @@ por el PO.
 | G02 Cobros | Implementado en `redesign/f09-g02-cobros` (código evaluado `66684f8`) e integrado a `main` local por avance rápido (`f56babe`), sin push; las 7 pantallas con lámina, los estados sin lámina y tablet/desktop fueron revisados y aprobados visualmente por el PO. | 15 criterios `READY_FOR_REVIEW` y `FUNC-G02-03` `BLOCKED`; AUD-001 y validación independiente pendientes. Ver `G02_REPORTE.md`. |
 | G03 Mostrador | Implementado en `redesign/f09-g03-mostrador` (mobile `5132f2d`, tablet `f4eaa14`, desktop `ec328de`) e integrado a `main` local por avance rápido (`5605d63`), publicado en `origin/main`; composición móvil, tablet y desktop aprobada visualmente por el PO. | 8 criterios `READY_FOR_REVIEW`, `HR-04` y `F02` `BLOCKED`; smoke posintegración 390/1024/1440 PASS; validación independiente, QA funcional y F10 pendientes. Ver `G03_REPORTE.md`. |
 | G04 Caja | No iniciado en F09. | Depende de G02/G05. |
-| G05 Productos | En curso en `redesign/f09-g05-productos` desde `483e866`: S12–S17 aprobados visualmente por el PO en mobile, tablet y desktop. S18 en espera por indicación del PO hasta retomar el diseño de G06. | Completar QA independiente, casos funcionales y evidencia; retomar S18 con G06 antes del cierre integral. |
+| G05 Productos | `READY_FOR_REVIEW` en `redesign/f09-g05-productos` desde `483e866`: S12–S17 aprobados visualmente por el PO en mobile, tablet y desktop. S18 en espera por indicación del PO hasta retomar el diseño de G06. | Completar QA independiente y casos funcionales; retomar S18 con G06 antes del cierre integral; integración a `main` pendiente de orden. Ver `G05_REPORTE.md`. |
 | G06 Menú público | No iniciado en F09. | Depende de G02/G05. |
 | G07 Comandas | No iniciado en F09. | Depende de G06. |
 | G08 Enlace de pago | No iniciado en F09. | Depende de G02 y pruebas cruzadas. |
 | G09 Negocios y sucursales | Implementado en `redesign/f09-g09-administracion` (código evaluado `bb7451c`; 15 commits por superficie y versión) e integrado a `main` local por avance rápido (`5847d3a`), publicado en `origin/main`; composición móvil, tablet y desktop de `/negocios`, `/negocios/nuevo`, `/sucursales`, `/sucursales/nuevo` y `/configuracion` revisada y aprobada visualmente por el PO. | 9 criterios propios `READY_FOR_REVIEW`; `HR-07`, `F06` y `F07` `BLOCKED`; smoke posintegración 390/1024/1440 PASS (15/15); AUD-001 abierto; QA funcional independiente y F10 pendientes. Ver `G09_REPORTE.md`. |
 | G10 Offline | No iniciado en F09. | Depende de G02/G09. |
 
-## G05: avance parcial
+## G05: alcance aceptado y límites
 
 - Rama `redesign/f09-g05-productos` desde `483e866`; commits por superficie
   y versión: `027cd7f`, `b856aea`, `c20a8fe` (S12 Productos), `a62949f`,
   `274f3b6` (S16 Inventario), `b30901f`, `86f376b`, `6ab0e57` (S13
-  Categorías), `036ee99` (primera versión de S14 Alta mobile). Corrección
-  visual de S14 y S15 mobile, tablet y desktop aprobada por el PO; los
-  cambios recientes de S14 y S15 permanecen en el árbol de trabajo.
-  Sin integración a `main` ni push; sin despliegue.
+  Categorías), `036ee99` y `4c46d2a` (S14 Alta), `bee9b9d` (S15 Ficha),
+  `230dd82` (S17 Menú), `431b998` (S18 prototipo en espera), `c6ce864`
+  (pruebas de errores de almacenamiento) y commits de evidencia/documentos.
+  Sin integración a `main` ni push; sin despliegue. Detalle completo en
+  `G05_REPORTE.md`.
 - S12 Productos: listado con CTA, búsqueda, chips de categoría con icono,
   tabla desktop, pestañas de gestión desde tablet y «Mostrar más» de 30;
   aprobado en las tres versiones. S16 Inventario (`?vista=inventario`, sin
@@ -120,7 +121,7 @@ por el PO.
   `g05-local-fixtures.ts`. Baseline en worktree `/tmp/cv-g05-baseline`
   (se conserva hasta cerrar G05). Verificaciones por versión: typecheck,
   ESLint dirigido, Prettier, build, `check:bundle` y `npm test` en verde
-  (545 pruebas); siete pruebas de integración local con rollback también
+  (548 pruebas); siete pruebas de integración local con rollback también
   pasan. El lint global conserva el error preexistente de la landing en
   `components/landing/reveal.tsx:29`. Sin desborde horizontal a
   320/390/768/1024/1280/1440 en las vistas comprobadas.
