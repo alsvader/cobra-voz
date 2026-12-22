@@ -4,9 +4,11 @@ import { notFound } from "next/navigation";
 import { getDb } from "@/adapters/db/client";
 import { CatalogShell } from "@/components/catalog/catalog-shell";
 import { PublicMenu } from "@/components/menu/public-menu";
+import { AdminContextHeader } from "@/components/merchant/admin-context-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ROUTES } from "@/lib/routes";
 import { requireMerchantContext } from "@/modules/identity/guards";
+import { findActiveBranchForUser } from "@/modules/branches/service";
 import { catalogLabels } from "@/modules/menu/labels";
 import { getMenuDesk, previewBranchOffers } from "@/modules/menu/service";
 
@@ -22,45 +24,56 @@ export default function MenuPreviewPage({
   searchParams: Search;
 }) {
   return (
-    <CatalogShell
-      title="Vista previa"
-      backHref={ROUTES.menuDesk}
-      backLabel="Volver a publicar"
+    <Suspense
+      fallback={
+        <div className="flex flex-col gap-3 py-4">
+          <Skeleton className="h-16 rounded-lg" />
+          <Skeleton className="h-24 rounded-lg" />
+        </div>
+      }
     >
-      <Suspense
-        fallback={
-          <div className="flex flex-col gap-3 py-4">
-            <Skeleton className="h-16 rounded-lg" />
-            <Skeleton className="h-24 rounded-lg" />
-          </div>
-        }
-      >
-        <Preview searchParams={searchParams} />
-      </Suspense>
-    </CatalogShell>
+      <Preview searchParams={searchParams} />
+    </Suspense>
   );
 }
 
 async function Preview({ searchParams }: { searchParams: Search }) {
-  const { merchantId } = await requireMerchantContext();
+  const { merchantId, userId } = await requireMerchantContext();
   const query = await searchParams;
   const branchId = query.sucursal ?? "";
-  const [desk, preview] = await Promise.all([
+  const [desk, preview, active] = await Promise.all([
     getMenuDesk(getDb(), merchantId),
     previewBranchOffers(getDb(), merchantId, branchId),
+    findActiveBranchForUser(getDb(), userId, merchantId),
   ]);
   if (!desk || !preview) notFound();
   const labels = catalogLabels(desk.catalogKind);
 
   return (
-    <PublicMenu
-      publicCode={desk.publicCode}
-      merchantName={desk.merchantName}
-      title={labels.noun}
-      branches={[preview.branch]}
-      branch={preview.branch}
-      offers={preview.offers}
-      preview
-    />
+    <CatalogShell
+      current="menu"
+      title="Vista previa"
+      backHref={`${ROUTES.menuDesk}?sucursal=${encodeURIComponent(branchId)}`}
+      backLabel="Volver al menú público"
+      mobileHeader={
+        <AdminContextHeader
+          merchantName={desk.merchantName}
+          branchName={active.name}
+          desde={`${ROUTES.menuDesk}/vista?sucursal=${encodeURIComponent(branchId)}`}
+          backHref={`${ROUTES.menuDesk}?sucursal=${encodeURIComponent(branchId)}`}
+          backLabel="Volver al menú público"
+        />
+      }
+    >
+      <PublicMenu
+        publicCode={desk.publicCode}
+        merchantName={desk.merchantName}
+        title={labels.noun}
+        branches={[preview.branch]}
+        branch={preview.branch}
+        offers={preview.offers}
+        preview
+      />
+    </CatalogShell>
   );
 }

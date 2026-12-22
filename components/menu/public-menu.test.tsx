@@ -50,6 +50,59 @@ describe("menú público", () => {
     push.mockReset();
   });
 
+  it("la vista previa filtra y calcula el total sin ofrecer pago ni último pedido", async () => {
+    const user = userEvent.setup();
+    const publicCode = "b".repeat(32);
+    window.localStorage.setItem(
+      `cobravoz.pedido.${publicCode}`,
+      "c".repeat(32),
+    );
+    render(
+      <PublicMenu
+        publicCode={publicCode}
+        merchantName="Taquería"
+        title="Menú"
+        branches={[centro]}
+        branch={centro}
+        offers={offers}
+        preview
+      />,
+    );
+    expect(
+      screen.queryByRole("button", { name: "Pagar con CoDi" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Ver mi último pedido" }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Tacos" }));
+    expect(
+      screen.queryByRole("button", { name: "Agregar Agua" }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
+    expect(screen.getByText("$20.00")).toBeInTheDocument();
+    window.localStorage.removeItem(`cobravoz.pedido.${publicCode}`);
+  });
+
+  it("la vista previa explica cuando la sucursal no tiene artículos visibles", () => {
+    render(
+      <PublicMenu
+        publicCode="abc"
+        merchantName="Taquería"
+        title="Menú"
+        branches={[centro]}
+        branch={centro}
+        offers={[]}
+        preview
+      />,
+    );
+    expect(
+      screen.getByText("Esta sucursal todavía no tiene artículos visibles."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Pagar con CoDi" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("muestra precio y existencias, y no deja pedir lo agotado", async () => {
     const user = userEvent.setup();
     render(

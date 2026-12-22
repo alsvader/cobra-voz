@@ -167,143 +167,195 @@ export function PublicMenu({
         className={cn(
           "flex flex-col gap-5",
           reviewing && "hidden lg:flex",
-          units > 0 && "pb-16 lg:pb-0",
+          units > 0 && !preview && "pb-16 lg:pb-0",
+          units > 0 && preview && "md:pb-16 lg:pb-0",
         )}
       >
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold text-foreground">{merchantName}</h1>
-        <p className="text-base text-ink-500">{`${title} · ${branch.name}`}</p>
-        {branch.address ? (
-          <p className="text-sm text-muted-foreground">{branch.address}</p>
+        {preview ? (
+          <div className="flex flex-col gap-2 md:hidden">
+            <p className="rounded-md bg-primary-soft px-4 py-3 text-base font-bold text-primary">
+              Vista previa
+            </p>
+            <p className="rounded-md bg-secondary px-4 py-3 text-center text-sm font-semibold text-foreground">
+              Vista previa · No genera pedidos
+            </p>
+          </div>
         ) : null}
-      </header>
+        <header className="flex flex-col gap-1">
+          <h1 className="text-2xl font-bold text-foreground">{merchantName}</h1>
+          <p className="text-base text-ink-500">{`${title} · ${branch.name}`}</p>
+          {branch.address ? (
+            <p className="text-sm text-muted-foreground">{branch.address}</p>
+          ) : null}
+        </header>
 
-      {preview ? (
-        <Notice tone="info" label="Vista previa · No genera pedidos">
-          Muestra los artículos visibles de esta sucursal. No crea pedidos ni
-          publica el enlace.
-        </Notice>
-      ) : null}
+        {preview ? (
+          <div className="hidden md:block">
+            <Notice tone="info" label="Vista previa · No genera pedidos">
+              Muestra los artículos visibles de esta sucursal. No crea pedidos
+              ni publica el enlace.
+            </Notice>
+          </div>
+        ) : null}
 
-      {branch.ordersPaused ? (
-        <Notice tone="warning" label="Pedidos en pausa">
-          El menú sigue visible. Por el momento esta sucursal no acepta pedidos
-          nuevos.
-        </Notice>
-      ) : null}
+        {branch.ordersPaused ? (
+          <Notice tone="warning" label="Pedidos en pausa">
+            El menú sigue visible. Por el momento esta sucursal no acepta
+            pedidos nuevos.
+          </Notice>
+        ) : null}
 
-      {others.length > 0 ? (
-        <div className="flex flex-col gap-2">
-          <p className="text-sm font-semibold">Otra sucursal</p>
-          {others.map((item) => (
-            <Button
-              key={item.id}
-              type="button"
-              variant="outline"
-              size="md"
-              className="justify-start"
-              onClick={() => askBranch(item.id)}
-            >
-              <span className="flex flex-col items-start">
-                <span>{item.name}</span>
-                {item.address ? (
-                  <span className="text-sm font-normal text-muted-foreground">
-                    {item.address}
-                  </span>
-                ) : null}
-              </span>
-            </Button>
-          ))}
-        </div>
-      ) : null}
-
-      {categories.length > 1 ? (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Categoría">
-          <FilterChip
-            label="Todos"
-            selected={category == null}
-            onClick={() => setCategory(null)}
-          />
-          {categories.map((name) => (
-            <FilterChip
-              key={name}
-              label={name}
-              selected={category === name}
-              onClick={() => setCategory(name)}
-            />
-          ))}
-        </div>
-      ) : null}
-
-      {offers.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          Esta sucursal todavía no tiene artículos visibles.
-        </p>
-      ) : visibleOffers.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          Ningún artículo coincide con esta categoría.
-        </p>
-      ) : (
-        <ul className="flex flex-col gap-3 lg:grid lg:grid-cols-2">
-          {visibleOffers.map((offer) => {
-            const quantity = quantities[offer.productId] ?? 0;
-            const stock = offer.soldOut
-              ? "Agotado"
-              : offer.availableUnits == null
-                ? null
-                : `Quedan ${offer.availableUnits}`;
-            return (
-              <li
-                key={offer.productId}
-                className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-3"
+        {others.length > 0 ? (
+          <div className="flex flex-col gap-2">
+            <p className="text-sm font-semibold">Otra sucursal</p>
+            {others.map((item) => (
+              <Button
+                key={item.id}
+                type="button"
+                variant="outline"
+                size="md"
+                className="justify-start"
+                onClick={() => askBranch(item.id)}
               >
-                <OfferThumb
-                  offer={offer}
-                  publicCode={publicCode}
-                  preview={preview}
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold">{offer.name}</span>
-                  {offer.description ? (
-                    <span className="block text-sm text-muted-foreground">
-                      {offer.description}
+                <span className="flex flex-col items-start">
+                  <span>{item.name}</span>
+                  {item.address ? (
+                    <span className="text-sm font-normal text-muted-foreground">
+                      {item.address}
                     </span>
                   ) : null}
-                  <span className="text-sm text-muted-foreground">
-                    {formatMxn(offer.priceCents)}
-                    {stock ? ` · ${stock}` : ""}
-                  </span>
                 </span>
-                <span className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    aria-label={`Quitar ${offer.name}`}
-                    disabled={quantity === 0}
-                    onClick={() => setQuantity(offer.productId, quantity - 1)}
-                  >
-                    −
-                  </Button>
-                  <span className="w-6 text-center tabular-nums">
-                    {quantity}
+              </Button>
+            ))}
+          </div>
+        ) : null}
+
+        {categories.length > 1 ? (
+          <div
+            className="flex flex-wrap gap-2"
+            role="group"
+            aria-label="Categoría"
+          >
+            <FilterChip
+              label="Todos"
+              selected={category == null}
+              preview={preview}
+              onClick={() => setCategory(null)}
+            />
+            {categories.map((name) => (
+              <FilterChip
+                key={name}
+                label={name}
+                selected={category === name}
+                preview={preview}
+                onClick={() => setCategory(name)}
+              />
+            ))}
+          </div>
+        ) : null}
+
+        {offers.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Esta sucursal todavía no tiene artículos visibles.
+          </p>
+        ) : visibleOffers.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Ningún artículo coincide con esta categoría.
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-3 lg:grid lg:grid-cols-2">
+            {visibleOffers.map((offer) => {
+              const quantity = quantities[offer.productId] ?? 0;
+              const stock = offer.soldOut
+                ? "Agotado"
+                : offer.availableUnits == null
+                  ? null
+                  : `Quedan ${offer.availableUnits}`;
+              return (
+                <li
+                  key={offer.productId}
+                  className={cn(
+                    "flex items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-3",
+                    preview &&
+                      "grid grid-cols-[4rem_minmax(0,1fr)] items-start md:flex",
+                  )}
+                >
+                  <OfferThumb
+                    offer={offer}
+                    publicCode={publicCode}
+                    preview={preview}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span
+                      className={cn(
+                        "block font-semibold",
+                        preview && "text-base font-bold md:font-semibold",
+                      )}
+                    >
+                      {offer.name}
+                    </span>
+                    {offer.description ? (
+                      <span className="block text-sm text-muted-foreground">
+                        {offer.description}
+                      </span>
+                    ) : null}
+                    <span
+                      className={cn(
+                        "text-sm text-muted-foreground",
+                        preview &&
+                          "block text-base font-bold text-foreground md:inline md:text-sm md:font-normal md:text-muted-foreground",
+                      )}
+                    >
+                      {formatMxn(offer.priceCents)}
+                      {stock ? ` · ${stock}` : ""}
+                    </span>
                   </span>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    aria-label={`Agregar ${offer.name}`}
-                    disabled={offer.soldOut || quantity >= 99}
-                    onClick={() => setQuantity(offer.productId, quantity + 1)}
+                  <span
+                    className={cn(
+                      "flex items-center gap-2",
+                      preview && "col-start-2 justify-end md:justify-start",
+                    )}
                   >
-                    +
-                  </Button>
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      aria-label={`Quitar ${offer.name}`}
+                      disabled={quantity === 0}
+                      onClick={() => setQuantity(offer.productId, quantity - 1)}
+                    >
+                      −
+                    </Button>
+                    <span className="w-6 text-center tabular-nums">
+                      {quantity}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      aria-label={`Agregar ${offer.name}`}
+                      disabled={offer.soldOut || quantity >= 99}
+                      onClick={() => setQuantity(offer.productId, quantity + 1)}
+                    >
+                      +
+                    </Button>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {preview ? (
+          <div className="flex flex-col gap-4 md:hidden">
+            <p className="flex justify-between rounded-lg border border-border bg-surface px-4 py-3 text-lg font-bold tabular-nums">
+              <span>Total</span>
+              <span>{formatMxn(totalCents)}</span>
+            </p>
+            <p className="text-center text-sm text-ink-500">
+              Powered by CobraVoz
+            </p>
+          </div>
+        ) : null}
       </div>
 
       <aside
@@ -312,134 +364,145 @@ export function PublicMenu({
           reviewing ? "flex" : "hidden lg:flex",
         )}
       >
-      <button
-        type="button"
-        onClick={() => setReviewing(false)}
-        className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold lg:hidden"
-      >
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        Volver al menú
-      </button>
-      <section id="pedido" className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Tu pedido</h2>
-        <p className="text-sm text-ink-500 lg:hidden">
-          {`${merchantName} · ${branch.name}`}
-        </p>
-        {lines.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Todavía no agregas nada.</p>
-        ) : (
-          <ul className="flex flex-col gap-3">
-            {lines.map((line) => (
-              <li key={line.productId} className="flex items-center gap-3">
-                <OfferThumb
-                  offer={line}
-                  publicCode={publicCode}
-                  preview={preview}
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold">{line.name}</span>
-                  <span className="block text-sm text-ink-500 tabular-nums">
-                    {`Precio unitario ${formatMxn(line.priceCents)}`}
-                  </span>
-                  <span className="mt-2 flex items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon"
-                      aria-label={`Quitar ${line.name} del pedido`}
-                      onClick={() =>
-                        setQuantity(line.productId, line.quantity - 1)
-                      }
-                    >
-                      −
-                    </Button>
-                    <span className="w-6 text-center tabular-nums">
-                      {line.quantity}
-                    </span>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon"
-                      aria-label={`Agregar ${line.name} al pedido`}
-                      disabled={line.soldOut || line.quantity >= 99}
-                      onClick={() =>
-                        setQuantity(line.productId, line.quantity + 1)
-                      }
-                    >
-                      +
-                    </Button>
-                  </span>
-                </span>
-                <span className="shrink-0 text-sm font-semibold tabular-nums">
-                  {`Subtotal ${formatMxn(line.priceCents * line.quantity)}`}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {units > 0 ? (
-          <p className="text-sm font-semibold text-ink-500">{`${units} unidades`}</p>
-        ) : null}
-        <p className="text-lg font-semibold tabular-nums">
-          {`Total ${formatMxn(totalCents)}`}
-        </p>
-        {trialCents != null ? (
-          <p className="text-sm text-ink-500">
-            {`Importe de prueba ${formatMxn(trialCents)}. No es el total del pedido.`}
+        <button
+          type="button"
+          onClick={() => setReviewing(false)}
+          className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold lg:hidden"
+        >
+          <ArrowLeft aria-hidden="true" className="size-4" />
+          Volver al menú
+        </button>
+        <section id="pedido" className="flex flex-col gap-3">
+          <h2 className="text-lg font-semibold">Tu pedido</h2>
+          <p className="text-sm text-ink-500 lg:hidden">
+            {`${merchantName} · ${branch.name}`}
           </p>
-        ) : null}
-      </section>
-
-      {lastOrder ? (
-        <a
-          href={orderPath(lastOrder)}
-          className="text-sm font-semibold text-teal-700 underline-offset-4 hover:underline"
-        >
-          Ver mi último pedido
-        </a>
-      ) : null}
-
-      {!preview && !branch.ordersPaused ? (
-        <form
-          className="flex flex-col gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void pay();
-          }}
-        >
-          <TextField
-            label="WhatsApp"
-            name="whatsapp"
-            inputMode="tel"
-            autoComplete="tel"
-            value={whatsapp}
-            error={phoneError ?? undefined}
-            hint="Lo usaremos para avisarte sobre este pedido."
-            onChange={(event) => {
-              setWhatsapp(event.target.value);
-              setPhoneError(null);
-              setIdempotencyKey(null);
-            }}
-          />
-          {message ? (
-            <Notice tone="warning" label="Revisa el pedido">
-              {message}
-            </Notice>
+          {lines.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Todavía no agregas nada.
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {lines.map((line) => (
+                <li key={line.productId} className="flex items-center gap-3">
+                  <OfferThumb
+                    offer={line}
+                    publicCode={publicCode}
+                    preview={preview}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">{line.name}</span>
+                    <span className="block text-sm text-ink-500 tabular-nums">
+                      {`Precio unitario ${formatMxn(line.priceCents)}`}
+                    </span>
+                    <span className="mt-2 flex items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        aria-label={`Quitar ${line.name} del pedido`}
+                        onClick={() =>
+                          setQuantity(line.productId, line.quantity - 1)
+                        }
+                      >
+                        −
+                      </Button>
+                      <span className="w-6 text-center tabular-nums">
+                        {line.quantity}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        aria-label={`Agregar ${line.name} al pedido`}
+                        disabled={line.soldOut || line.quantity >= 99}
+                        onClick={() =>
+                          setQuantity(line.productId, line.quantity + 1)
+                        }
+                      >
+                        +
+                      </Button>
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-sm font-semibold tabular-nums">
+                    {`Subtotal ${formatMxn(line.priceCents * line.quantity)}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {units > 0 ? (
+            <p className="text-sm font-semibold text-ink-500">{`${units} unidades`}</p>
           ) : null}
-          <Button type="submit" size="lg" disabled={busy || lines.length === 0}>
-            {busy ? "Abriendo el pago…" : "Pagar con CoDi"}
-          </Button>
-        </form>
-      ) : null}
+          <p className="text-lg font-semibold tabular-nums">
+            {`Total ${formatMxn(totalCents)}`}
+          </p>
+          {trialCents != null ? (
+            <p className="text-sm text-ink-500">
+              {`Importe de prueba ${formatMxn(trialCents)}. No es el total del pedido.`}
+            </p>
+          ) : null}
+        </section>
 
-      <p className="pt-4 text-center text-sm text-ink-500">Powered by CobraVoz</p>
+        {!preview && lastOrder ? (
+          <a
+            href={orderPath(lastOrder)}
+            className="text-sm font-semibold text-teal-700 underline-offset-4 hover:underline"
+          >
+            Ver mi último pedido
+          </a>
+        ) : null}
+
+        {!preview && !branch.ordersPaused ? (
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void pay();
+            }}
+          >
+            <TextField
+              label="WhatsApp"
+              name="whatsapp"
+              inputMode="tel"
+              autoComplete="tel"
+              value={whatsapp}
+              error={phoneError ?? undefined}
+              hint="Lo usaremos para avisarte sobre este pedido."
+              onChange={(event) => {
+                setWhatsapp(event.target.value);
+                setPhoneError(null);
+                setIdempotencyKey(null);
+              }}
+            />
+            {message ? (
+              <Notice tone="warning" label="Revisa el pedido">
+                {message}
+              </Notice>
+            ) : null}
+            <Button
+              type="submit"
+              size="lg"
+              disabled={busy || lines.length === 0}
+            >
+              {busy ? "Abriendo el pago…" : "Pagar con CoDi"}
+            </Button>
+          </form>
+        ) : null}
+
+        <p className="pt-4 text-center text-sm text-ink-500">
+          Powered by CobraVoz
+        </p>
       </aside>
       {units > 0 && !reviewing ? (
         <button
           type="button"
           aria-label={`Ver pedido, ${units} unidades, ${formatMxn(totalCents)}`}
           onClick={() => setReviewing(true)}
-          className="fixed inset-x-0 bottom-0 z-20 mx-auto flex min-h-12 max-w-shell items-center justify-between bg-financial px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 text-sm font-semibold text-on-financial lg:hidden"
+          className={cn(
+            "fixed inset-x-0 bottom-0 z-20 mx-auto flex min-h-12 max-w-shell items-center justify-between bg-financial px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 text-sm font-semibold text-on-financial lg:hidden",
+            preview && "hidden md:flex",
+          )}
         >
           <span>Ver pedido</span>
           <span className="tabular-nums">{`${units} unidades · ${formatMxn(totalCents)}`}</span>
@@ -496,21 +559,26 @@ function FilterChip({
   label,
   selected,
   onClick,
+  preview = false,
 }: {
   label: string;
   selected: boolean;
   onClick: () => void;
+  preview?: boolean;
 }) {
   return (
     <button
       type="button"
       aria-pressed={selected}
       onClick={onClick}
-      className={
+      className={cn(
         selected
           ? "min-h-11 rounded-full bg-primary-soft px-4 text-sm font-semibold text-primary"
-          : "min-h-11 rounded-full border border-border bg-surface px-4 text-sm font-semibold"
-      }
+          : "min-h-11 rounded-full border border-border bg-surface px-4 text-sm font-semibold",
+        preview &&
+          selected &&
+          "bg-primary text-primary-foreground md:bg-primary-soft md:text-primary",
+      )}
     >
       {label}
     </button>
