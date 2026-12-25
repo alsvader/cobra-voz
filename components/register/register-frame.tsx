@@ -1,6 +1,12 @@
 "use client";
 
-import { createContext, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { ArrowLeft } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { ContextSwitches } from "@/components/home/context-switches";
@@ -23,14 +29,44 @@ export function RegisterFrame({
   children: ReactNode;
 }) {
   const [saleView, setSaleView] = useState(false);
+  const shellRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const shell = shellRef.current;
+    const main = shell?.querySelector("main");
+    if (!shell || !main) return;
+    function updateHeight() {
+      if (!shell || !main) return;
+      const topPadding = parseFloat(getComputedStyle(main).paddingTop) || 0;
+      shell.style.setProperty(
+        "--register-panel-height",
+        `${Math.max(0, main.clientHeight - topPadding)}px`,
+      );
+    }
+    updateHeight();
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(updateHeight);
+    observer?.observe(main);
+    window.addEventListener("resize", updateHeight);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", updateHeight);
+    };
+  }, []);
   return (
     <RegisterViewContext.Provider value={{ saleView, setSaleView }}>
       <AppShell
+        ref={shellRef}
+        className="lg:[&_main]:py-0"
         frame="workspace"
         sideNav={
           <>
-            <AppSidebar current="caja" />
-            <AppRail current="caja" />
+            <AppSidebar current="caja" className="g01-desktop-sidebar" />
+            <AppRail
+              current="caja"
+              className="g01-tablet-rail lg:my-6 lg:w-24"
+            />
           </>
         }
         bottomNav={<AppBar current="caja" collapse />}
@@ -71,8 +107,8 @@ export function RegisterFrame({
         <h1
           className={
             saleView
-              ? "mb-4 hidden text-2xl font-bold lg:block"
-              : "mb-4 text-2xl font-bold"
+              ? "mb-4 hidden text-2xl font-bold"
+              : "mb-4 text-2xl font-bold lg:hidden"
           }
         >
           Caja

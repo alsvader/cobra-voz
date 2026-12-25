@@ -330,17 +330,23 @@ export function RegisterCart({
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-6">
+    <div className="flex min-h-0 flex-1 flex-col lg:grid lg:min-h-max lg:grid-cols-[minmax(0,1fr)_minmax(320px,360px)] lg:items-start lg:gap-6">
       <section
         aria-label="Catálogo de productos"
         className={
           saleView
-            ? "hidden lg:flex lg:flex-col lg:gap-4"
-            : "flex flex-1 flex-col gap-4"
+            ? "hidden lg:flex lg:min-w-0 lg:flex-col lg:gap-4 lg:pt-6"
+            : "flex min-w-0 flex-1 flex-col gap-4 lg:pt-6"
         }
       >
-        <h2 ref={catalogHeading} tabIndex={-1} className="sr-only">
-          Catálogo de productos
+        <h2
+          id="caja-catalog-heading"
+          ref={catalogHeading}
+          tabIndex={-1}
+          className="sr-only lg:not-sr-only lg:text-2xl lg:font-bold"
+        >
+          <span className="lg:hidden">Catálogo de productos</span>
+          <span className="hidden lg:inline">Caja</span>
         </h2>
         <p className="sr-only">Sucursal {branchName}</p>
         <CatalogSearch
@@ -364,7 +370,7 @@ export function RegisterCart({
         ) : null}
         {visible.length ? (
           <div ref={containerRef} className="flex flex-col gap-4">
-            <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
+            <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface lg:grid lg:grid-cols-2 lg:gap-3 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent lg:divide-y-0">
               {shown.map((offer, index) => {
                 const quantity = quantities[offer.productId] ?? 0;
                 const blocked =
@@ -375,13 +381,14 @@ export function RegisterCart({
                 return (
                   <li
                     key={offer.productId}
-                    className="flex min-h-20 min-w-0 items-center gap-3 px-3 py-3"
+                    className="flex min-h-20 min-w-0 items-center gap-3 px-3 py-3 lg:flex-wrap lg:gap-2 lg:overflow-hidden lg:rounded-lg lg:border lg:border-border lg:bg-surface lg:p-0"
                   >
                     <ProductThumb
                       productId={offer.productId}
                       hasPhoto={photoIds.includes(offer.productId)}
+                      className="lg:aspect-square lg:h-auto lg:w-full lg:rounded-none"
                     />
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-1 lg:mb-3 lg:ml-3">
                       <p className="break-words font-semibold">{offer.name}</p>
                       <p className="text-sm font-semibold text-primary tabular-nums">
                         {formatMxn(offer.effectivePriceCents)}
@@ -395,6 +402,7 @@ export function RegisterCart({
                       variant="primary"
                       size="icon"
                       data-row={index}
+                      className="lg:mr-3 lg:mb-3"
                       aria-label={`Agregar ${offer.name}`}
                       disabled={blocked || locked}
                       onClick={() => setQuantity(offer.productId, quantity + 1)}
@@ -454,8 +462,8 @@ export function RegisterCart({
         aria-label="Venta actual"
         className={
           saleView
-            ? "flex flex-1 flex-col gap-4"
-            : "hidden lg:flex lg:flex-col lg:gap-4"
+            ? "flex flex-1 flex-col gap-4 lg:sticky lg:top-0 lg:h-[var(--register-panel-height,calc(100dvh-5.5rem))] lg:rounded-lg lg:border lg:border-border lg:bg-surface lg:p-4"
+            : "hidden lg:sticky lg:top-0 lg:flex lg:h-[var(--register-panel-height,calc(100dvh-5.5rem))] lg:min-h-0 lg:flex-col lg:gap-4 lg:rounded-lg lg:border lg:border-border lg:bg-surface lg:p-4"
         }
       >
         <h2
@@ -470,7 +478,7 @@ export function RegisterCart({
             Todavía no agregas productos. Vuelve al catálogo para comenzar.
           </p>
         ) : (
-          <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
+          <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface lg:min-h-0 lg:overflow-y-auto">
             {lines.map((line) => (
               <li key={line.productId} className="flex items-center gap-3 p-3">
                 <ProductThumb

@@ -9,15 +9,18 @@ export function ProductThumb({
   productId,
   hasPhoto,
   compact = false,
+  className,
 }: {
   productId: string;
   hasPhoto: boolean;
   compact?: boolean;
+  className?: string;
 }) {
   const [failed, setFailed] = useState(false);
   const size = cn(
     "size-12 shrink-0 rounded-md",
     !compact && "min-[360px]:size-14",
+    className,
   );
   if (!hasPhoto || failed) {
     return (

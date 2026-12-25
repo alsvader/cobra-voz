@@ -1,0 +1,16 @@
+{"width":768,"height":1024,"name":"catalogo","overflow":0,"mainOverflow":0,"focus":"G04 Caja, cambiar de negocioPrincipal, cambiar de sucursalIn","smallTargets":[],"errs":[]}
+{"width":768,"height":1024,"name":"venta-poblada","overflow":0,"mainOverflow":0,"focus":"Venta actual","smallTargets":[],"errs":[]}
+{"width":768,"height":1024,"name":"confirmacion","overflow":0,"mainOverflow":0,"focus":"Seguir con la venta","smallTargets":[],"errs":[]}
+{"width":768,"height":1024,"name":"carrito-vacio","overflow":0,"mainOverflow":0,"focus":"G04 Caja, cambiar de negocioPrincipal, cambiar de sucursalIn","smallTargets":[],"errs":[]}
+{"width":768,"height":1024,"name":"sin-coincidencias","overflow":0,"mainOverflow":0,"focus":"","smallTargets":[],"errs":[]}
+{"width":768,"height":1024,"name":"sucursal-vacia","overflow":0,"mainOverflow":0,"focus":"G04 Caja vacío d7e2c166, cambiar de negocioPrincipal, cambia","smallTargets":[],"errs":[]}
+{"width":1024,"height":768,"name":"catalogo","overflow":0,"mainOverflow":0,"focus":"G04 Caja, cambiar de negocioPrincipal, cambiar de sucursalIn","smallTargets":[],"errs":[]}
+{"width":1024,"height":768,"name":"venta-poblada","overflow":0,"mainOverflow":0,"focus":"","smallTargets":[],"errs":[]}
+{"width":1024,"height":768,"name":"confirmacion","overflow":0,"mainOverflow":0,"focus":"Seguir con la venta","smallTargets":[],"errs":[]}
+{"width":1024,"height":768,"name":"carrito-vacio","overflow":0,"mainOverflow":0,"focus":"G04 Caja, cambiar de negocioPrincipal, cambiar de sucursalIn","smallTargets":[],"errs":[]}
+{"width":1024,"height":768,"name":"sin-coincidencias","overflow":0,"mainOverflow":0,"focus":"","smallTargets":[],"errs":[]}
+{"width":1024,"height":768,"name":"sucursal-vacia","overflow":0,"mainOverflow":0,"focus":"G04 Caja vacío d7e2c166, cambiar de negocioPrincipal, cambia","smallTargets":[],"errs":[]}
+{"name":"altura-panel","width":1024,"height":768,"before":{"x":640,"y":88,"width":360,"height":680},"after":{"x":640,"y":88,"width":360,"height":680},"cancelar":{"x":657,"y":687,"width":326,"height":56},"resultado":"borde inferior completo y posición fija"}
+{"name":"altura-panel","width":1024,"height":900,"before":{"x":640,"y":88,"width":360,"height":812},"after":{"x":640,"y":88,"width":360,"height":812},"cancelar":{"x":657,"y":819,"width":326,"height":56},"resultado":"borde inferior completo y posición fija"}
+{"width":768,"name":"piloto","source":"copia temporal VERCEL_ENV=production; sin emitir","overflow":0,"cobrarVisible":true}
+{"width":1024,"name":"piloto","source":"copia temporal VERCEL_ENV=production; sin emitir","overflow":0,"cobrarVisible":true}
