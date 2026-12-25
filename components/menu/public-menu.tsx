@@ -2,9 +2,17 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, MapPin, ShoppingCart } from "lucide-react";
+import { ArrowLeft, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ProductThumb } from "@/components/catalog/catalog-parts";
+import {
+  CatalogSearch,
+  ProductThumb,
+} from "@/components/catalog/catalog-parts";
+import {
+  CategoryChips,
+  categoriesOf,
+} from "@/components/catalog/category-chips";
+import { ShowMoreFooter, useShowMore } from "@/components/catalog/show-more";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Notice } from "@/components/ui/notice";
 import { TextField } from "@/components/ui/text-field";
@@ -39,6 +47,7 @@ export function PublicMenu({
   const router = useRouter();
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [category, setCategory] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
   const [reviewing, setReviewing] = useState(false);
   const [pendingBranchId, setPendingBranchId] = useState<string | null>(null);
   const [whatsapp, setWhatsapp] = useState("");
@@ -89,11 +98,17 @@ export function PublicMenu({
     0,
   );
   const units = lines.reduce((sum, line) => sum + line.quantity, 0);
-  const categories = [...new Set(offers.map((offer) => offer.category))].sort();
-  const visibleOffers =
-    category == null
-      ? offers
-      : offers.filter((offer) => offer.category === category);
+  const categories = categoriesOf(offers);
+  const searchText = query.trim().toLocaleLowerCase("es-MX");
+  const visibleOffers = offers.filter(
+    (offer) =>
+      (category == null || offer.category === category) &&
+      (!searchText ||
+        `${offer.name} ${offer.category}`
+          .toLocaleLowerCase("es-MX")
+          .includes(searchText)),
+  );
+  const { shown, containerRef, reset, showMore } = useShowMore(visibleOffers);
   const others = branches.filter((item) => item.id !== branch.id);
   const trialCents =
     pilotFixedCent && totalCents > 0
@@ -217,20 +232,19 @@ export function PublicMenu({
             "pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0",
           units > 0 &&
             preview &&
-            "md:pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0",
+            "pb-[calc(9rem+env(safe-area-inset-bottom))] md:pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0",
         )}
       >
         {preview ? (
-          <p className="rounded-lg bg-primary-soft px-4 py-3 text-sm font-bold text-primary">
+          <p className="rounded-lg bg-primary-soft px-4 py-3 text-sm font-bold text-primary lg:hidden">
             Vista previa · No genera pedidos
           </p>
         ) : null}
         <header className="flex flex-col gap-2">
-          <div className="flex items-baseline justify-between gap-2 px-2">
+          <div className="px-2">
             <h1 className="text-[34px] leading-10 font-bold tracking-tight text-foreground">
               {merchantName}
             </h1>
-            <p className="text-sm font-semibold text-ink-500">{title}</p>
           </div>
           {others.length > 0 ? (
             <label className="relative flex min-h-12 items-center gap-2 rounded-[10px] border border-border bg-surface px-3">
@@ -285,28 +299,26 @@ export function PublicMenu({
           </Notice>
         ) : null}
 
+        <h2 className="sr-only">{title}</h2>
+        <CatalogSearch
+          id="menu-search"
+          label="Buscar producto"
+          value={query}
+          onChange={(value) => {
+            setQuery(value);
+            reset();
+          }}
+        />
         {categories.length > 1 ? (
-          <div
-            className="flex gap-2 overflow-x-auto pb-1"
-            role="group"
-            aria-label="Categoría"
-          >
-            <FilterChip
-              label="Todos"
-              selected={category == null}
-              preview={preview}
-              onClick={() => setCategory(null)}
-            />
-            {categories.map((name) => (
-              <FilterChip
-                key={name}
-                label={name}
-                selected={category === name}
-                preview={preview}
-                onClick={() => setCategory(name)}
-              />
-            ))}
-          </div>
+          <CategoryChips
+            categories={categories}
+            selected={category}
+            onSelect={(value) => {
+              setCategory(value);
+              reset();
+            }}
+            className="mx-0 scroll-px-0 px-0 min-[360px]:mx-0 min-[360px]:scroll-px-0 min-[360px]:px-0"
+          />
         ) : null}
 
         {offers.length === 0 ? (
@@ -314,91 +326,105 @@ export function PublicMenu({
             Esta sucursal todavía no tiene artículos visibles.
           </p>
         ) : visibleOffers.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Ningún artículo coincide con esta categoría.
-          </p>
+          <div className="rounded-lg border border-border bg-surface p-5">
+            <p>No hay productos que coincidan. El pedido no se modificó.</p>
+            <Button
+              type="button"
+              variant="outline"
+              size="md"
+              className="mt-3"
+              onClick={() => {
+                setQuery("");
+                setCategory(null);
+                reset();
+              }}
+            >
+              Limpiar búsqueda y filtros
+            </Button>
+          </div>
         ) : (
-          <ul className="flex flex-col gap-3 lg:grid lg:grid-cols-2">
-            {visibleOffers.map((offer) => {
-              const quantity = quantities[offer.productId] ?? 0;
-              const stock = offer.soldOut
-                ? "Agotado"
-                : offer.availableUnits == null
-                  ? null
-                  : `Quedan ${offer.availableUnits}`;
-              return (
-                <li
-                  key={offer.productId}
-                  className="flex min-h-24 min-w-0 items-center gap-2 rounded-[12px] border border-border bg-surface p-2 min-[360px]:gap-3 min-[360px]:p-[10px]"
-                >
-                  <OfferThumb
-                    offer={offer}
-                    publicCode={publicCode}
-                    preview={preview}
-                  />
-                  <div className="min-w-0 flex-1 self-stretch py-1">
-                    <p className="break-words text-base leading-5 font-bold">
-                      {offer.name}
-                    </p>
-                    {offer.description ? (
-                      <p className="mt-1 text-sm leading-[18px] text-ink-500">
-                        {offer.description}
-                      </p>
-                    ) : null}
-                    {stock ? (
-                      <p className="mt-1 text-xs text-ink-500">{stock}</p>
-                    ) : null}
-                  </div>
-                  <div className="flex w-[104px] shrink-0 flex-col items-end justify-between self-stretch py-1">
-                    <p className="text-right text-base font-bold tabular-nums">
-                      {formatMxn(offer.priceCents)}
-                    </p>
-                    <QuantityControl
-                      name={offer.name}
-                      quantity={quantity}
-                      disabled={
-                        offer.soldOut ||
-                        quantity >= Math.min(99, offer.availableUnits ?? 99)
-                      }
-                      onDecrease={() =>
-                        setQuantity(offer.productId, quantity - 1)
-                      }
-                      onIncrease={() =>
-                        setQuantity(offer.productId, quantity + 1)
-                      }
+          <div ref={containerRef} className="flex flex-col gap-4">
+            <ul className="flex flex-col gap-3 lg:grid lg:grid-cols-2">
+              {shown.map((offer, index) => {
+                const quantity = quantities[offer.productId] ?? 0;
+                const stock = offer.soldOut
+                  ? "Agotado"
+                  : offer.availableUnits == null
+                    ? null
+                    : `Quedan ${offer.availableUnits}`;
+                return (
+                  <li
+                    key={offer.productId}
+                    data-row={index}
+                    tabIndex={-1}
+                    className="flex min-h-24 min-w-0 items-center gap-2 rounded-[12px] border border-border bg-surface p-2 min-[360px]:gap-3 min-[360px]:p-[10px]"
+                  >
+                    <OfferThumb
+                      offer={offer}
+                      publicCode={publicCode}
+                      preview={preview}
                     />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+                    <div className="min-w-0 flex-1 self-stretch py-1">
+                      <p className="break-words text-lg leading-6 font-bold">
+                        {offer.name}
+                      </p>
+                      {offer.description ? (
+                        <p className="mt-1 text-sm leading-[18px] text-ink-500">
+                          {offer.description}
+                        </p>
+                      ) : null}
+                      {stock ? (
+                        <p className="mt-1 text-xs text-ink-500">{stock}</p>
+                      ) : null}
+                    </div>
+                    <div className="flex w-[104px] shrink-0 flex-col items-end justify-between self-stretch py-1">
+                      <p className="text-right text-lg font-bold text-primary tabular-nums">
+                        {formatMxn(offer.priceCents)}
+                      </p>
+                      <QuantityControl
+                        name={offer.name}
+                        quantity={quantity}
+                        disabled={
+                          offer.soldOut ||
+                          quantity >= Math.min(99, offer.availableUnits ?? 99)
+                        }
+                        onDecrease={() =>
+                          setQuantity(offer.productId, quantity - 1)
+                        }
+                        onIncrease={() =>
+                          setQuantity(offer.productId, quantity + 1)
+                        }
+                      />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="[&_button]:scroll-mb-24">
+              <ShowMoreFooter
+                shown={shown.length}
+                total={visibleOffers.length}
+                noun={(count) =>
+                  count === 1 ? "1 producto" : `${count} productos`
+                }
+                onShowMore={showMore}
+              />
+            </div>
+          </div>
         )}
-        {!preview ? (
-          <div className="flex flex-col items-center gap-3 pb-4 lg:hidden">
-            {lastOrder ? (
-              <a
-                href={orderPath(lastOrder)}
-                className="font-semibold text-primary underline"
-              >
-                Ver mi último pedido
-              </a>
-            ) : null}
-            <p className="text-sm text-ink-500">
-              Powered by <strong className="text-foreground">CobraVoz</strong>
-            </p>
-          </div>
-        ) : null}
-        {preview ? (
-          <div className="flex flex-col gap-4 md:hidden">
-            <p className="flex justify-between rounded-lg border border-border bg-surface px-4 py-3 text-lg font-bold tabular-nums">
-              <span>Total</span>
-              <span>{formatMxn(totalCents)}</span>
-            </p>
-            <p className="text-center text-sm text-ink-500">
-              Powered by CobraVoz
-            </p>
-          </div>
-        ) : null}
+        <div className="flex flex-col items-center gap-3 pb-4 lg:hidden">
+          {!preview && lastOrder ? (
+            <a
+              href={orderPath(lastOrder)}
+              className="font-semibold text-primary underline"
+            >
+              Ver mi último pedido
+            </a>
+          ) : null}
+          <p className="text-sm text-ink-500">
+            Powered by <strong className="text-foreground">CobraVoz</strong>
+          </p>
+        </div>
       </div>
 
       <aside
@@ -407,6 +433,11 @@ export function PublicMenu({
           reviewing ? "flex" : "hidden lg:flex",
         )}
       >
+        {preview ? (
+          <p className="rounded-lg bg-primary-soft px-4 py-3 text-sm font-bold text-primary lg:hidden">
+            Vista previa · No genera pedidos
+          </p>
+        ) : null}
         <button
           type="button"
           onClick={() => setReviewing(false)}
@@ -540,26 +571,26 @@ export function PublicMenu({
           Powered by <strong className="text-foreground">CobraVoz</strong>
         </p>
       </aside>
-      {units > 0 && !reviewing ? (
+      {!reviewing ? (
         <button
           type="button"
-          aria-label={`Ver pedido, ${units} unidades, ${formatMxn(totalCents)}`}
+          aria-label={`Ver pedido, ${units} ${units === 1 ? "unidad" : "unidades"}, ${formatMxn(totalCents)}`}
           onClick={() => setReviewing(true)}
           className={cn(
-            "fixed inset-x-4 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mx-auto flex min-h-14 max-w-shell items-center justify-between rounded-[12px] bg-primary px-4 py-2 text-base font-bold text-primary-foreground lg:hidden",
-            preview && "hidden md:flex",
+            "fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mx-auto flex min-h-16 max-w-shell items-center justify-between gap-3 rounded-lg bg-financial px-4 py-2 text-left text-on-financial lg:hidden",
+            preview &&
+              "bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-[max(0.75rem,env(safe-area-inset-bottom))]",
           )}
         >
-          <span className="flex items-center gap-2">
-            <ShoppingCart aria-hidden="true" className="size-5" />
-            Ver pedido
-          </span>
-          <span className="border-l border-white/60 pl-5 text-right tabular-nums">
-            <span className="block text-xs">
+          <span>
+            <span className="block text-sm">
               {units} {units === 1 ? "unidad" : "unidades"}
             </span>
-            <span className="block text-lg">{formatMxn(totalCents)}</span>
+            <span className="block text-lg font-bold tabular-nums">
+              {formatMxn(totalCents)}
+            </span>
           </span>
+          <span className="font-bold">Ver pedido →</span>
         </button>
       ) : null}
 
@@ -651,39 +682,5 @@ function QuantityControl({
         </span>
       </button>
     </span>
-  );
-}
-
-function FilterChip({
-  label,
-  selected,
-  onClick,
-  preview = false,
-}: {
-  label: string;
-  selected: boolean;
-  onClick: () => void;
-  preview?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      onClick={onClick}
-      onFocus={(event) =>
-        event.currentTarget.scrollIntoView?.({
-          block: "nearest",
-          inline: "nearest",
-        })
-      }
-      className={cn(
-        selected
-          ? "min-h-11 shrink-0 rounded-[10px] bg-primary px-3 text-sm font-bold whitespace-nowrap text-primary-foreground"
-          : "min-h-11 shrink-0 rounded-[10px] border border-border bg-surface px-3 text-sm font-semibold whitespace-nowrap",
-        preview && selected && "bg-primary text-primary-foreground",
-      )}
-    >
-      {label}
-    </button>
   );
 }

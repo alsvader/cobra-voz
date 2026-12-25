@@ -101,9 +101,18 @@ describe("menú público", () => {
       screen.queryByRole("button", { name: "Agregar Agua" }),
     ).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
-    expect(screen.getAllByText("Total")[0].parentElement).toHaveTextContent(
-      "$20.00",
-    );
+    expect(
+      screen.getByRole("button", { name: /Ver pedido, 1 unidad/ }),
+    ).toHaveTextContent("$20.00");
+    await user.click(screen.getByRole("button", { name: /Ver pedido/ }));
+    expect(
+      within(screen.getByRole("complementary")).getByText(
+        "Vista previa · No genera pedidos",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Pagar con CoDi" }),
+    ).not.toBeInTheDocument();
     window.localStorage.removeItem(`cobravoz.pedido.${publicCode}`);
   });
 
@@ -272,8 +281,14 @@ describe("menú público", () => {
       />,
     );
     expect(
-      screen.queryByRole("button", { name: /Ver pedido/ }),
-    ).not.toBeInTheDocument();
+      screen.getByRole("button", { name: /Ver pedido, 0 unidades/ }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Ver pedido/ }));
+    expect(screen.getByText("Todavía no agregas nada.")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Pagar con CoDi" }),
+    ).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Volver al menú" }));
     await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
     await user.click(screen.getByRole("button", { name: /Ver pedido/ }));
     expect(
@@ -285,8 +300,52 @@ describe("menú público", () => {
     expect(screen.getByText("Todavía no agregas nada.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Volver al menú" }));
     expect(
-      screen.queryByRole("button", { name: /Ver pedido/ }),
+      screen.getByRole("button", { name: /Ver pedido, 0 unidades/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("busca en todo el catálogo y carga tandas de 30", () => {
+    const many: PublicOffer[] = Array.from({ length: 65 }, (_, index) => ({
+      ...offers[0],
+      productId: String(index),
+      name: `Producto ${String(index + 1).padStart(2, "0")}`,
+    }));
+    render(
+      <PublicMenu
+        publicCode="abc"
+        merchantName="Tienda"
+        title="Catálogo"
+        branches={[centro]}
+        branch={centro}
+        offers={many}
+      />,
+    );
+    expect(
+      screen.getByText("Mostrando 30 de 65 productos"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Agregar Producto 31" }),
     ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Mostrar más" }));
+    expect(
+      screen.getByRole("button", { name: "Agregar Producto 31" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Producto 31").closest("li")).toHaveFocus();
+    fireEvent.change(
+      screen.getByRole("searchbox", { name: "Buscar producto" }),
+      { target: { value: "Producto 65" } },
+    );
+    expect(
+      screen.getByRole("button", { name: "Agregar Producto 65" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Mostrando/)).not.toBeInTheDocument();
+    fireEvent.change(
+      screen.getByRole("searchbox", { name: "Buscar producto" }),
+      { target: { value: "" } },
+    );
+    expect(
+      screen.getByText("Mostrando 30 de 65 productos"),
+    ).toBeInTheDocument();
   });
 
   it("con el carrito vacío cambia de sucursal sin preguntar", async () => {

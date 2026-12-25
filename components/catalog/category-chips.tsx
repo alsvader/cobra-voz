@@ -96,7 +96,7 @@ function Chip({
       aria-pressed={selected}
       onClick={onClick}
       onFocus={(event) =>
-        event.currentTarget.scrollIntoView({
+        event.currentTarget.scrollIntoView?.({
           block: "nearest",
           inline: "nearest",
         })
