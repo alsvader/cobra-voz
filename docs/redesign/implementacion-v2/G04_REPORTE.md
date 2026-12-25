@@ -14,10 +14,13 @@ alcance por DEC-G04-01). Ambos pendientes quedan anotados en «Bloqueos y
 pendientes» y en el work item de Plane COBRAVOZ-40 para retomarlos.
 
 Autor: agente principal + Devin. Rama `redesign/f09-g04-caja`, base
-`2145653` (G05 integrado). Código evaluado: `fadbbf1`. Commits: `62fef50`
-(mobile), `b103e9a` (tablet), `fadbbf1` (desktop + evidencia + documentos).
-Sin integración a `main` todavía; sin cambios de backend, pagos,
-adaptadores ni endpoints.
+`2145653` (G05 integrado). Código evaluado: `fadbbf1`; cierre documental
+`9e68ce9`. Commits: `62fef50` (mobile), `b103e9a` (tablet), `fadbbf1`
+(desktop + evidencia + documentos), `9e68ce9` (reporte, matriz, estado).
+Integrada a `main` local por avance rápido hasta `9e68ce9` (25 diciembre
+2026), sin push ni despliegue; sin cambios de backend, pagos, adaptadores
+ni endpoints. Smoke posintegración a 390/1024/1440 px: PASS (overflow 0,
+sin errores), evidencia en `evidence/G04/9e68ce9/integrated/`.
 
 Referencias canónicas (paquete congelado `docs/redesign/hadoff-v2/`):
 - `06_Grupos/G04_CAJA/CAJA_MOBILE.png`
@@ -129,6 +132,8 @@ Evidencia en `docs/redesign/implementacion-v2/evidence/G04/`:
   `runtime-baseline.jsonl`, `runtime-after.jsonl` y `runtime-final.jsonl`
   (captura final tras los ajustes de ancho/altura a 1280/1440), más
   `final-1280-venta-poblada.png` y `final-1440-venta-poblada.png`.
+- `9e68ce9/integrated/`: smoke posintegración en `main` a 390/1024/1440
+  (3 PNG `*-caja-populated-integrated.png` y `runtime-integrated.jsonl`).
 
 Capturas con Chromium (Playwright), DPR 1, locale es-MX; viewports
 320×800, 390×844, 768×1024, 1024×768, 1280×800 y 1440×900.
@@ -153,6 +158,7 @@ estado sin productos. Los datos sintéticos permanecen en la base local.
 | `npm run lint` global | FAIL conocido en `components/landing/reveal.tsx:29` (preexistente, igual que `main`) |
 | Runtime Playwright desktop final | PASS: overflow horizontal 0 en documento y `main` a 1280×800 y 1440×900, sin errores de página; alturas de tarjeta iguales dentro de cada fila del grid |
 | Runtime Playwright mobile/tablet | PASS según `runtime-after.jsonl` de cada versión (capturado en su commit) |
+| Smoke posintegración en `main` (`9e68ce9`) | PASS 3/3: 390×844, 1024×768 y 1440×900, catálogo y venta poblada sin desborde ni errores; `evidence/G04/9e68ce9/integrated/` |
 
 Sin pruebas E2E con limpieza de tenants, sin pagos reales y sin proveedor.
 
@@ -165,7 +171,8 @@ independiente y el cierre queda parcial por los pendientes de abajo.
 `HR-04` sigue `BLOCKED` (la parte G04 del QR directo está implementada en
 local; falta el rediseño de la vista QR y la validación con proveedor).
 `F03`, `HR-05` y `F06` quedan como están por depender de grupos no
-iniciados o de la validación integrada.
+iniciados o de la validación integrada. La columna `evidencia_integrada`
+referencia el smoke posintegración en `evidence/G04/9e68ce9/integrated/`.
 
 ## Bloqueos y pendientes
 
@@ -186,9 +193,10 @@ iniciados o de la validación integrada.
 6. **AUD-001** sigue abierto como deuda transversal; no se cambió ningún
    monto ni adaptador.
 7. **QA funcional detallada y F10** pendientes.
-8. Integración a `main` y publicación no realizadas; la rama
-   `redesign/f09-g04-caja` conserva los tres commits (`62fef50`,
-   `b103e9a`, `fadbbf1`). La continuación está en el work item COBRAVOZ-40
-   (Backlog): vista del QR de pago y pago en efectivo.
+8. Integración a `main` local realizada por avance rápido hasta `9e68ce9`
+   (25 diciembre 2026), sin push ni despliegue; la rama
+   `redesign/f09-g04-caja` conserva los cuatro commits (`62fef50`,
+   `b103e9a`, `fadbbf1`, `9e68ce9`). La continuación está en el work item
+   COBRAVOZ-40 (Backlog): vista del QR de pago y pago en efectivo.
 9. El QR bancario real y los pagos reales no se probaron; el simulador
    local de Pey marca pagado al consultar.

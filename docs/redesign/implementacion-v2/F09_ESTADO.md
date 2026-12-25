@@ -12,7 +12,7 @@ por el PO.
 | G01 Inicio y base compartida | Implementado en `redesign/f09-g01-pilot` e integrado a `main`; composición móvil, tablet y desktop aprobada visualmente por el PO. | Smoke posintegración a 390/1024/1440 PASS; QA funcional detallada y F10 aún pendientes. |
 | G02 Cobros | Implementado en `redesign/f09-g02-cobros` (código evaluado `66684f8`) e integrado a `main` local por avance rápido (`f56babe`), sin push; las 7 pantallas con lámina, los estados sin lámina y tablet/desktop fueron revisados y aprobados visualmente por el PO. | 15 criterios `READY_FOR_REVIEW` y `FUNC-G02-03` `BLOCKED`; AUD-001 y validación independiente pendientes. Ver `G02_REPORTE.md`. |
 | G03 Mostrador | Implementado en `redesign/f09-g03-mostrador` (mobile `5132f2d`, tablet `f4eaa14`, desktop `ec328de`) e integrado a `main` local por avance rápido (`5605d63`), publicado en `origin/main`; composición móvil, tablet y desktop aprobada visualmente por el PO. | 8 criterios `READY_FOR_REVIEW`, `HR-04` y `F02` `BLOCKED`; smoke posintegración 390/1024/1440 PASS; validación independiente, QA funcional y F10 pendientes. Ver `G03_REPORTE.md`. |
-| G04 Caja | `READY_FOR_REVIEW` en `redesign/f09-g04-caja` (mobile `62fef50`, tablet `b103e9a`, desktop `fadbbf1`); las tres versiones aprobadas visualmente por el PO. **Cierre parcial**: pendiente rediseño de la vista del QR de pago y opción de pago en efectivo. | 11 criterios `READY_FOR_REVIEW`; `HR-04` `BLOCKED`; sin integración a `main`; QA independiente, QA funcional y F10 pendientes. Ver `G04_REPORTE.md`. |
+| G04 Caja | `READY_FOR_REVIEW` en `main` (integrado por avance rápido hasta `9e68ce9` desde `redesign/f09-g04-caja`; mobile `62fef50`, tablet `b103e9a`, desktop `fadbbf1`); las tres versiones aprobadas visualmente por el PO. **Cierre parcial**: pendiente rediseño de la vista del QR de pago y opción de pago en efectivo. | 11 criterios `READY_FOR_REVIEW`; `HR-04` `BLOCKED`; smoke posintegración 390/1024/1440 PASS; QA independiente, QA funcional y F10 pendientes. Ver `G04_REPORTE.md`. |
 | G05 Productos | `READY_FOR_REVIEW` en `redesign/f09-g05-productos` desde `483e866`, integrada a `main` local por avance rápido (`cebb67a`) y publicada en `origin/main` (`74b1b59`), sin despliegue; S12–S17 aprobados visualmente por el PO en mobile, tablet y desktop. S18 en espera por indicación del PO hasta retomar el diseño de G06. | Smoke posintegración 390/1024/1440 (7 rutas) PASS 21/21 sin desborde; completar QA independiente y casos funcionales; retomar S18 con G06; F10 pendiente. Ver `G05_REPORTE.md`. |
 | G06 Menú público | No iniciado en F09. | Depende de G02/G05. |
 | G07 Comandas | No iniciado en F09. | Depende de G06. |
@@ -33,7 +33,7 @@ por el PO.
   explícita a las etiquetas «Total de la venta» / «Total comercial» de la SPEC.
 - Mobile 320/390, tablet 768/1024 y desktop 1280/1440 aprobados visualmente
   por el PO el 25 de diciembre de 2026 (commits `62fef50`, `b103e9a`,
-  `fadbbf1`). Desktop: sidebar G01, cabecera de contexto, catálogo en cuatro
+  `fadbbf1` y `9e68ce9` de cierre documental). Desktop: sidebar G01, cabecera de contexto, catálogo en cuatro
   columnas y panel de venta persistente de 400–440 px por indicación del PO;
   tarjetas del grid con altura igual por fila.
 - **Cierre parcial por indicación del PO**: el grupo no se cierra del todo.
@@ -44,8 +44,12 @@ por el PO.
 - Los 11 criterios propios de G04 (VIS-014 a VIS-017, G04-018 a G04-023 y
   FUNC-G04-01) quedan `READY_FOR_REVIEW`; ninguno se marca `PASS`.
   `HR-04` sigue `BLOCKED`; `F03`, `HR-05` y `F06` pendientes de grupos no
-  iniciados. QA independiente, QA funcional, F10 y la integración a `main`
-  siguen pendientes. AUD-001 abierto.
+  iniciados. QA independiente, QA funcional y F10 siguen pendientes.
+  AUD-001 abierto.
+- Integrado a `main` local por avance rápido hasta `9e68ce9` (25 de
+  diciembre de 2026), sin push ni despliegue. Smoke posintegración a
+  390/1024/1440 px PASS (overflow 0, sin errores) con evidencia en
+  `evidence/G04/9e68ce9/integrated/`.
 
 ## G05: alcance aceptado y límites
 
