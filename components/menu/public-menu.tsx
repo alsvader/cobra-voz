@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, MapPin, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Notice } from "@/components/ui/notice";
@@ -44,8 +44,27 @@ export function PublicMenu({
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
   const [idempotencyKey, setIdempotencyKey] = useState<string | null>(null);
   const storageKey = `cobravoz.pedido.${publicCode}`;
+  const attemptKey = `${storageKey}.intento`;
+  const attempt = useSyncExternalStore(
+    (onChange) => {
+      window.addEventListener("storage", onChange);
+      window.addEventListener("cobravoz-attempt", onChange);
+      return () => {
+        window.removeEventListener("storage", onChange);
+        window.removeEventListener("cobravoz-attempt", onChange);
+      };
+    },
+    () => window.localStorage.getItem(attemptKey),
+    () => null,
+  );
+  function saveAttempt(value: string | null) {
+    if (value === null) window.localStorage.removeItem(attemptKey);
+    else window.localStorage.setItem(attemptKey, value);
+    window.dispatchEvent(new Event("cobravoz-attempt"));
+  }
   const lastOrder = useSyncExternalStore(
     (onChange) => {
       window.addEventListener("storage", onChange);
@@ -86,10 +105,12 @@ export function PublicMenu({
   }, [reviewing]);
 
   function setQuantity(productId: string, quantity: number) {
+    const offer = offers.find((item) => item.productId === productId);
+    const limit = Math.min(99, offer?.availableUnits ?? 99);
     setIdempotencyKey(null);
     setQuantities((current) => ({
       ...current,
-      [productId]: Math.max(0, Math.min(99, quantity)),
+      [productId]: Math.max(0, Math.min(limit, quantity)),
     }));
   }
 
@@ -101,37 +122,56 @@ export function PublicMenu({
   }
 
   async function pay() {
+    if (submitting.current) return;
     const phone = normalizeMxPhone(whatsapp);
-    if (!phone) {
+    if (!attempt && !phone) {
       setPhoneError("Escribe un WhatsApp de 10 dígitos.");
       return;
     }
     const key = idempotencyKey ?? newIdempotencyKey();
     setIdempotencyKey(key);
+    const payload =
+      attempt ??
+      JSON.stringify({
+        branchId: branch.id,
+        idempotencyKey: key,
+        whatsapp: phone,
+        lines: lines.map((line) => ({
+          productId: line.productId,
+          quantity: line.quantity,
+          unitPriceCents: line.priceCents,
+        })),
+      });
+    submitting.current = true;
     setBusy(true);
     setMessage(null);
     try {
+      if (!attempt) saveAttempt(payload);
       const response = await fetch(`/api/m/${publicCode}/pedido`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          branchId: branch.id,
-          idempotencyKey: key,
-          whatsapp: phone,
-          lines: lines.map((line) => ({
-            productId: line.productId,
-            quantity: line.quantity,
-            unitPriceCents: line.priceCents,
-          })),
-        }),
+        body: payload,
       });
       const body = (await response.json()) as {
         accessToken?: string;
         paymentUrl?: string | null;
-        error?: { message?: string };
+        error?: { code?: string; message?: string };
         stale?: { name: string }[];
       };
       if (!response.ok || !body.accessToken) {
+        if (
+          [
+            "stale",
+            "invalid_phone",
+            "empty",
+            "invalid",
+            "paused",
+            "unavailable",
+            "not_found",
+            "provider_not_configured",
+          ].includes(body.error?.code ?? "")
+        )
+          saveAttempt(null);
         const stale = body.stale?.map((line) => line.name).join(", ");
         setMessage(
           stale
@@ -141,14 +181,18 @@ export function PublicMenu({
         return;
       }
       window.localStorage.setItem(storageKey, body.accessToken);
+      saveAttempt(null);
       if (body.paymentUrl) {
         window.location.assign(body.paymentUrl);
         return;
       }
       router.push(orderPath(body.accessToken));
     } catch {
-      setMessage("No pudimos abrir el pago. Inténtalo de nuevo.");
+      setMessage(
+        "No sabemos si se creó el pedido. Recupera el intento para evitar duplicarlo.",
+      );
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }
@@ -162,7 +206,7 @@ export function PublicMenu({
   }
 
   return (
-    <div className="flex flex-col gap-5 py-4 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+    <div className="flex flex-col gap-5 py-2 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
       <div
         className={cn(
           "flex flex-col gap-5",
@@ -172,32 +216,63 @@ export function PublicMenu({
         )}
       >
         {preview ? (
-          <div className="flex flex-col gap-2 md:hidden">
-            <p className="rounded-md bg-primary-soft px-4 py-3 text-base font-bold text-primary">
-              Vista previa
-            </p>
-            <p className="rounded-md bg-secondary px-4 py-3 text-center text-sm font-semibold text-foreground">
-              Vista previa · No genera pedidos
-            </p>
-          </div>
+          <p className="rounded-lg bg-primary-soft px-4 py-3 text-sm font-bold text-primary">
+            Vista previa · No genera pedidos
+          </p>
         ) : null}
-        <header className="flex flex-col gap-1">
-          <h1 className="text-2xl font-bold text-foreground">{merchantName}</h1>
-          <p className="text-base text-ink-500">{`${title} · ${branch.name}`}</p>
+        <header className="flex flex-col gap-2">
+          <div className="flex items-baseline justify-between gap-2 px-2">
+            <h1 className="text-[34px] leading-10 font-bold tracking-tight text-foreground">
+              {merchantName}
+            </h1>
+            <p className="text-sm font-semibold text-ink-500">{title}</p>
+          </div>
+          {others.length > 0 ? (
+            <label className="relative flex min-h-12 items-center gap-2 rounded-[10px] border border-border bg-surface px-3">
+              <MapPin
+                aria-hidden="true"
+                className="size-5 shrink-0 text-primary"
+              />
+              <span className="sr-only">Sucursal</span>
+              <select
+                className="min-h-11 w-full bg-transparent font-bold"
+                value={branch.id}
+                onChange={(event) => askBranch(event.target.value)}
+              >
+                {branches.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <p className="flex items-center gap-2 font-semibold">
+              <MapPin aria-hidden="true" className="size-5 text-primary" />
+              {branch.name}
+            </p>
+          )}
           {branch.address ? (
             <p className="text-sm text-muted-foreground">{branch.address}</p>
           ) : null}
         </header>
 
-        {preview ? (
-          <div className="hidden md:block">
-            <Notice tone="info" label="Vista previa · No genera pedidos">
-              Muestra los artículos visibles de esta sucursal. No crea pedidos
-              ni publica el enlace.
-            </Notice>
-          </div>
+        {attempt && !preview ? (
+          <Notice tone="warning" label="Pedido pendiente de recuperar">
+            No sabemos si se creó el pedido anterior.{" "}
+            <button
+              type="button"
+              className="font-bold underline"
+              onClick={() => {
+                setReviewing(true);
+                void pay();
+              }}
+              disabled={busy}
+            >
+              Recuperar intento
+            </button>
+          </Notice>
         ) : null}
-
         {branch.ordersPaused ? (
           <Notice tone="warning" label="Pedidos en pausa">
             El menú sigue visible. Por el momento esta sucursal no acepta
@@ -205,34 +280,9 @@ export function PublicMenu({
           </Notice>
         ) : null}
 
-        {others.length > 0 ? (
-          <div className="flex flex-col gap-2">
-            <p className="text-sm font-semibold">Otra sucursal</p>
-            {others.map((item) => (
-              <Button
-                key={item.id}
-                type="button"
-                variant="outline"
-                size="md"
-                className="justify-start"
-                onClick={() => askBranch(item.id)}
-              >
-                <span className="flex flex-col items-start">
-                  <span>{item.name}</span>
-                  {item.address ? (
-                    <span className="text-sm font-normal text-muted-foreground">
-                      {item.address}
-                    </span>
-                  ) : null}
-                </span>
-              </Button>
-            ))}
-          </div>
-        ) : null}
-
         {categories.length > 1 ? (
           <div
-            className="flex flex-wrap gap-2"
+            className="flex gap-2 overflow-x-auto pb-1"
             role="group"
             aria-label="Categoría"
           >
@@ -274,77 +324,65 @@ export function PublicMenu({
               return (
                 <li
                   key={offer.productId}
-                  className={cn(
-                    "flex items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-3",
-                    preview &&
-                      "grid grid-cols-[4rem_minmax(0,1fr)] items-start md:flex",
-                  )}
+                  className="flex min-h-[108px] min-w-0 items-center gap-2 rounded-[12px] border border-border bg-surface p-2 min-[360px]:min-h-[112px] min-[360px]:gap-3 min-[360px]:p-[10px]"
                 >
                   <OfferThumb
                     offer={offer}
                     publicCode={publicCode}
                     preview={preview}
                   />
-                  <span className="min-w-0 flex-1">
-                    <span
-                      className={cn(
-                        "block font-semibold",
-                        preview && "text-base font-bold md:font-semibold",
-                      )}
-                    >
+                  <div className="min-w-0 flex-1 self-stretch py-1">
+                    <p className="break-words text-base leading-5 font-bold">
                       {offer.name}
-                    </span>
+                    </p>
                     {offer.description ? (
-                      <span className="block text-sm text-muted-foreground">
+                      <p className="mt-1 text-sm leading-[18px] text-ink-500">
                         {offer.description}
-                      </span>
+                      </p>
                     ) : null}
-                    <span
-                      className={cn(
-                        "text-sm text-muted-foreground",
-                        preview &&
-                          "block text-base font-bold text-foreground md:inline md:text-sm md:font-normal md:text-muted-foreground",
-                      )}
-                    >
+                    {stock ? (
+                      <p className="mt-1 text-xs text-ink-500">{stock}</p>
+                    ) : null}
+                  </div>
+                  <div className="flex w-[104px] shrink-0 flex-col items-end justify-between self-stretch py-1">
+                    <p className="text-right text-base font-bold tabular-nums">
                       {formatMxn(offer.priceCents)}
-                      {stock ? ` · ${stock}` : ""}
-                    </span>
-                  </span>
-                  <span
-                    className={cn(
-                      "flex items-center gap-2",
-                      preview && "col-start-2 justify-end md:justify-start",
-                    )}
-                  >
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon"
-                      aria-label={`Quitar ${offer.name}`}
-                      disabled={quantity === 0}
-                      onClick={() => setQuantity(offer.productId, quantity - 1)}
-                    >
-                      −
-                    </Button>
-                    <span className="w-6 text-center tabular-nums">
-                      {quantity}
-                    </span>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon"
-                      aria-label={`Agregar ${offer.name}`}
-                      disabled={offer.soldOut || quantity >= 99}
-                      onClick={() => setQuantity(offer.productId, quantity + 1)}
-                    >
-                      +
-                    </Button>
-                  </span>
+                    </p>
+                    <QuantityControl
+                      name={offer.name}
+                      quantity={quantity}
+                      disabled={
+                        offer.soldOut ||
+                        quantity >= Math.min(99, offer.availableUnits ?? 99)
+                      }
+                      onDecrease={() =>
+                        setQuantity(offer.productId, quantity - 1)
+                      }
+                      onIncrease={() =>
+                        setQuantity(offer.productId, quantity + 1)
+                      }
+                    />
+                  </div>
                 </li>
               );
             })}
           </ul>
         )}
+        {!preview ? (
+          <div className="flex flex-col items-center gap-3 pb-4 lg:hidden">
+            {lastOrder ? (
+              <a
+                href={orderPath(lastOrder)}
+                className="font-semibold text-primary underline"
+              >
+                Ver mi último pedido
+              </a>
+            ) : null}
+            <p className="text-sm text-ink-500">
+              Powered by <strong className="text-foreground">CobraVoz</strong>
+            </p>
+          </div>
+        ) : null}
         {preview ? (
           <div className="flex flex-col gap-4 md:hidden">
             <p className="flex justify-between rounded-lg border border-border bg-surface px-4 py-3 text-lg font-bold tabular-nums">
@@ -372,76 +410,72 @@ export function PublicMenu({
           <ArrowLeft aria-hidden="true" className="size-4" />
           Volver al menú
         </button>
-        <section id="pedido" className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold">Tu pedido</h2>
+        <section id="pedido" className="flex flex-col gap-4">
+          <h2 className="text-[34px] leading-10 font-bold">Tu pedido</h2>
           <p className="text-sm text-ink-500 lg:hidden">
             {`${merchantName} · ${branch.name}`}
+            {branch.address ? (
+              <span className="block">{branch.address}</span>
+            ) : null}
           </p>
           {lines.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               Todavía no agregas nada.
             </p>
           ) : (
-            <ul className="flex flex-col gap-3">
+            <ul className="divide-y divide-border overflow-hidden rounded-[12px] border border-border bg-surface px-[10px]">
               {lines.map((line) => (
-                <li key={line.productId} className="flex items-center gap-3">
+                <li
+                  key={line.productId}
+                  className="flex min-w-0 items-center gap-2 py-3"
+                >
                   <OfferThumb
                     offer={line}
                     publicCode={publicCode}
                     preview={preview}
+                    compact
                   />
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">{line.name}</span>
-                    <span className="block text-sm text-ink-500 tabular-nums">
-                      {`Precio unitario ${formatMxn(line.priceCents)}`}
-                    </span>
-                    <span className="mt-2 flex items-center gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon"
-                        aria-label={`Quitar ${line.name} del pedido`}
-                        onClick={() =>
-                          setQuantity(line.productId, line.quantity - 1)
-                        }
-                      >
-                        −
-                      </Button>
-                      <span className="w-6 text-center tabular-nums">
-                        {line.quantity}
+                  <div className="min-w-0 flex-1 self-stretch py-1">
+                    <p className="break-words text-base leading-5 font-bold">
+                      {line.name}
+                    </p>
+                    <p className="mt-1 text-xs text-ink-500">
+                      Precio unitario
+                      <br />
+                      <span className="text-sm tabular-nums">
+                        {formatMxn(line.priceCents)}
                       </span>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon"
-                        aria-label={`Agregar ${line.name} al pedido`}
-                        disabled={line.soldOut || line.quantity >= 99}
-                        onClick={() =>
-                          setQuantity(line.productId, line.quantity + 1)
-                        }
-                      >
-                        +
-                      </Button>
-                    </span>
-                  </span>
-                  <span className="shrink-0 text-sm font-semibold tabular-nums">
-                    {`Subtotal ${formatMxn(line.priceCents * line.quantity)}`}
-                  </span>
+                    </p>
+                  </div>
+                  <div className="flex w-[104px] shrink-0 flex-col items-end justify-between self-stretch py-1">
+                    <p className="text-right text-sm font-bold tabular-nums">
+                      <span className="sr-only">Subtotal </span>
+                      {formatMxn(line.priceCents * line.quantity)}
+                    </p>
+                    <QuantityControl
+                      name={line.name}
+                      cart
+                      quantity={line.quantity}
+                      disabled={
+                        line.soldOut ||
+                        line.quantity >= Math.min(99, line.availableUnits ?? 99)
+                      }
+                      onDecrease={() =>
+                        setQuantity(line.productId, line.quantity - 1)
+                      }
+                      onIncrease={() =>
+                        setQuantity(line.productId, line.quantity + 1)
+                      }
+                    />
+                  </div>
                 </li>
               ))}
             </ul>
           )}
-          {units > 0 ? (
-            <p className="text-sm font-semibold text-ink-500">{`${units} unidades`}</p>
-          ) : null}
-          <p className="text-lg font-semibold tabular-nums">
-            {`Total ${formatMxn(totalCents)}`}
+          <p className="flex items-center justify-between rounded-[10px] border border-border bg-surface-subtle px-4 py-3 text-lg font-bold tabular-nums">
+            <span>Total</span>
+            <span>{formatMxn(totalCents)} MXN</span>
           </p>
-          {trialCents != null ? (
-            <p className="text-sm text-ink-500">
-              {`Importe de prueba ${formatMxn(trialCents)}. No es el total del pedido.`}
-            </p>
-          ) : null}
         </section>
 
         {!preview && lastOrder ? (
@@ -464,6 +498,7 @@ export function PublicMenu({
             <TextField
               label="WhatsApp"
               name="whatsapp"
+              placeholder="10 dígitos"
               inputMode="tel"
               autoComplete="tel"
               value={whatsapp}
@@ -475,6 +510,9 @@ export function PublicMenu({
                 setIdempotencyKey(null);
               }}
             />
+            {trialCents != null ? (
+              <p className="rounded-[10px] bg-[#FEF3C7] px-4 py-3 text-sm font-bold text-[#854D0E]">{`Importe de prueba: ${formatMxn(trialCents)} MXN`}</p>
+            ) : null}
             {message ? (
               <Notice tone="warning" label="Revisa el pedido">
                 {message}
@@ -483,15 +521,19 @@ export function PublicMenu({
             <Button
               type="submit"
               size="lg"
-              disabled={busy || lines.length === 0}
+              disabled={busy || (!attempt && lines.length === 0)}
             >
-              {busy ? "Abriendo el pago…" : "Pagar con CoDi"}
+              {busy
+                ? "Abriendo el pago…"
+                : attempt
+                  ? "Recuperar intento"
+                  : "Pagar con CoDi"}
             </Button>
           </form>
         ) : null}
 
         <p className="pt-4 text-center text-sm text-ink-500">
-          Powered by CobraVoz
+          Powered by <strong className="text-foreground">CobraVoz</strong>
         </p>
       </aside>
       {units > 0 && !reviewing ? (
@@ -500,12 +542,20 @@ export function PublicMenu({
           aria-label={`Ver pedido, ${units} unidades, ${formatMxn(totalCents)}`}
           onClick={() => setReviewing(true)}
           className={cn(
-            "fixed inset-x-0 bottom-0 z-20 mx-auto flex min-h-12 max-w-shell items-center justify-between bg-financial px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 text-sm font-semibold text-on-financial lg:hidden",
+            "fixed inset-x-4 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mx-auto flex min-h-14 max-w-shell items-center justify-between rounded-[12px] bg-primary px-4 py-2 text-base font-bold text-primary-foreground lg:hidden",
             preview && "hidden md:flex",
           )}
         >
-          <span>Ver pedido</span>
-          <span className="tabular-nums">{`${units} unidades · ${formatMxn(totalCents)}`}</span>
+          <span className="flex items-center gap-2">
+            <ShoppingCart aria-hidden="true" className="size-5" />
+            Ver pedido
+          </span>
+          <span className="border-l border-white/60 pl-5 text-right tabular-nums">
+            <span className="block text-xs">
+              {units} {units === 1 ? "unidad" : "unidades"}
+            </span>
+            <span className="block text-lg">{formatMxn(totalCents)}</span>
+          </span>
         </button>
       ) : null}
 
@@ -528,16 +578,23 @@ function OfferThumb({
   offer,
   publicCode,
   preview,
+  compact = false,
 }: {
   offer: PublicOffer;
   publicCode: string;
   preview: boolean;
+  compact?: boolean;
 }) {
   if (!offer.hasPhoto) {
     return (
       <span
         aria-hidden="true"
-        className="size-16 shrink-0 rounded-md bg-surface-subtle"
+        className={cn(
+          "shrink-0 rounded-[10px] bg-surface-subtle",
+          compact
+            ? "size-12 min-[360px]:size-[76px]"
+            : "size-16 min-[360px]:size-[94px]",
+        )}
       />
     );
   }
@@ -550,8 +607,67 @@ function OfferThumb({
           ? `/api/productos/${offer.productId}/foto`
           : `/api/m/${publicCode}/foto/${offer.productId}`
       }
-      className="size-16 shrink-0 rounded-md object-cover"
+      className={cn(
+        "shrink-0 rounded-[10px] object-cover",
+        compact
+          ? "size-12 min-[360px]:size-[76px]"
+          : "size-16 min-[360px]:size-[94px]",
+      )}
     />
+  );
+}
+
+/** Misma estructura de controles que la venta de Caja; el borde visual es
+ * compacto y cada botón conserva un área táctil de 44 px. */
+function QuantityControl({
+  name,
+  quantity,
+  disabled,
+  onDecrease,
+  onIncrease,
+  cart = false,
+}: {
+  name: string;
+  quantity: number;
+  disabled: boolean;
+  onDecrease: () => void;
+  onIncrease: () => void;
+  cart?: boolean;
+}) {
+  return (
+    <span className="flex items-center text-primary">
+      <button
+        type="button"
+        aria-label={`Quitar ${name}${cart ? " del pedido" : ""}`}
+        disabled={quantity === 0}
+        onClick={onDecrease}
+        className="flex size-11 items-center justify-center disabled:opacity-40"
+      >
+        <span
+          aria-hidden="true"
+          className="flex size-8 items-center justify-center rounded-[7px] border border-border-interactive text-xl font-bold"
+        >
+          −
+        </span>
+      </button>
+      <span className="w-4 text-center font-bold text-foreground tabular-nums">
+        {quantity}
+      </span>
+      <button
+        type="button"
+        aria-label={`Agregar ${name}${cart ? " al pedido" : ""}`}
+        disabled={disabled}
+        onClick={onIncrease}
+        className="flex size-11 items-center justify-center disabled:opacity-40"
+      >
+        <span
+          aria-hidden="true"
+          className="flex size-8 items-center justify-center rounded-[7px] border border-border-interactive text-xl font-bold"
+        >
+          +
+        </span>
+      </button>
+    </span>
   );
 }
 
@@ -573,11 +689,9 @@ function FilterChip({
       onClick={onClick}
       className={cn(
         selected
-          ? "min-h-11 rounded-full bg-primary-soft px-4 text-sm font-semibold text-primary"
-          : "min-h-11 rounded-full border border-border bg-surface px-4 text-sm font-semibold",
-        preview &&
-          selected &&
-          "bg-primary text-primary-foreground md:bg-primary-soft md:text-primary",
+          ? "min-h-11 shrink-0 rounded-[10px] bg-primary px-3 text-sm font-bold text-primary-foreground"
+          : "min-h-11 shrink-0 rounded-[10px] border border-border bg-surface px-3 text-sm font-semibold",
+        preview && selected && "bg-primary text-primary-foreground",
       )}
     >
       {label}

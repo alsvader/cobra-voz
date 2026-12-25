@@ -79,7 +79,9 @@ describe("menú público", () => {
       screen.queryByRole("button", { name: "Agregar Agua" }),
     ).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
-    expect(screen.getByText("$20.00")).toBeInTheDocument();
+    expect(screen.getAllByText("Total")[0].parentElement).toHaveTextContent(
+      "$20.00",
+    );
     window.localStorage.removeItem(`cobravoz.pedido.${publicCode}`);
   });
 
@@ -118,11 +120,17 @@ describe("menú público", () => {
     expect(
       screen.getByRole("heading", { name: "Taquería" }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/\$20\.00 · Quedan 4/)).toBeInTheDocument();
-    expect(screen.getByText(/\$15\.00 · Agotado/)).toBeInTheDocument();
+    expect(screen.getByText("Quedan 4")).toBeInTheDocument();
+    expect(screen.getByText("Agotado")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Agregar Agua" })).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
-    expect(screen.getByText("Total $20.00")).toBeInTheDocument();
+    expect(screen.getByText("$20.00 MXN")).toBeInTheDocument();
+    const add = screen.getByRole("button", { name: "Agregar Taco" });
+    await user.click(add);
+    await user.click(add);
+    await user.click(add);
+    expect(add).toBeDisabled();
+    expect(screen.getByText("$80.00 MXN")).toBeInTheDocument();
   });
 
   it("cambiar de sucursal con carrito pide confirmación y lo vacía", async () => {
@@ -138,15 +146,15 @@ describe("menú público", () => {
       />,
     );
     await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
-    await user.click(screen.getByRole("button", { name: /Plaza/ }));
+    await user.selectOptions(screen.getByLabelText("Sucursal"), plaza.id);
     const dialog = screen.getByRole("alertdialog");
     await user.click(
       within(dialog).getByRole("button", { name: "Seguir aquí" }),
     );
     expect(push).not.toHaveBeenCalled();
-    expect(screen.getByText("Total $20.00")).toBeInTheDocument();
+    expect(screen.getByText("$20.00 MXN")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /Plaza/ }));
+    await user.selectOptions(screen.getByLabelText("Sucursal"), plaza.id);
     await user.click(
       within(screen.getByRole("alertdialog")).getByRole("button", {
         name: "Vaciar y cambiar",
@@ -176,6 +184,57 @@ describe("menú público", () => {
     await user.click(screen.getByRole("button", { name: "Pagar con CoDi" }));
     expect(screen.getByText(/10 dígitos/)).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("recupera con los mismos datos un intento cuyo resultado se desconoce", async () => {
+    const user = userEvent.setup();
+    const code = "d".repeat(32);
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("red interrumpida"))
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ accessToken: "e".repeat(32), paymentUrl: null }),
+      });
+    vi.stubGlobal("fetch", fetchMock);
+    const view = render(
+      <PublicMenu
+        publicCode={code}
+        merchantName="Taquería"
+        title="Menú"
+        branches={[centro]}
+        branch={centro}
+        offers={offers}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
+    await user.type(screen.getByLabelText("WhatsApp"), "5512345678");
+    await user.click(screen.getByRole("button", { name: "Pagar con CoDi" }));
+    expect(
+      await screen.findByText(/No sabemos si se creó el pedido anterior/),
+    ).toBeInTheDocument();
+    view.unmount();
+    render(
+      <PublicMenu
+        publicCode={code}
+        merchantName="Taquería"
+        title="Menú"
+        branches={[centro]}
+        branch={centro}
+        offers={offers}
+      />,
+    );
+    await user.click(
+      screen.getAllByRole("button", { name: "Recuperar intento" })[0],
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[1][1].body).toBe(
+      fetchMock.mock.calls[0][1].body,
+    );
+    expect(
+      window.localStorage.getItem(`cobravoz.pedido.${code}.intento`),
+    ).toBeNull();
+    window.localStorage.removeItem(`cobravoz.pedido.${code}`);
   });
 
   it("abre la revisión del pedido y permite volver al menú", async () => {
@@ -220,7 +279,7 @@ describe("menú público", () => {
         offers={offers}
       />,
     );
-    await user.click(screen.getByRole("button", { name: /Plaza/ }));
+    await user.selectOptions(screen.getByLabelText("Sucursal"), plaza.id);
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(push).toHaveBeenCalledWith("/m/abc?sucursal=" + plaza.id);
   });
