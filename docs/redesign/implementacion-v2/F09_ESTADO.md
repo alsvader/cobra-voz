@@ -12,13 +12,26 @@ por el PO.
 | G01 Inicio y base compartida | Implementado en `redesign/f09-g01-pilot` e integrado a `main`; composición móvil, tablet y desktop aprobada visualmente por el PO. | Smoke posintegración a 390/1024/1440 PASS; QA funcional detallada y F10 aún pendientes. |
 | G02 Cobros | Implementado en `redesign/f09-g02-cobros` (código evaluado `66684f8`) e integrado a `main` local por avance rápido (`f56babe`), sin push; las 7 pantallas con lámina, los estados sin lámina y tablet/desktop fueron revisados y aprobados visualmente por el PO. | 15 criterios `READY_FOR_REVIEW` y `FUNC-G02-03` `BLOCKED`; AUD-001 y validación independiente pendientes. Ver `G02_REPORTE.md`. |
 | G03 Mostrador | Implementado en `redesign/f09-g03-mostrador` (mobile `5132f2d`, tablet `f4eaa14`, desktop `ec328de`) e integrado a `main` local por avance rápido (`5605d63`), publicado en `origin/main`; composición móvil, tablet y desktop aprobada visualmente por el PO. | 8 criterios `READY_FOR_REVIEW`, `HR-04` y `F02` `BLOCKED`; smoke posintegración 390/1024/1440 PASS; validación independiente, QA funcional y F10 pendientes. Ver `G03_REPORTE.md`. |
-| G04 Caja | No iniciado en F09. | Depende de G02/G05. |
+| G04 Caja | `IN_PROGRESS` en `redesign/f09-g04-caja`: mobile aprobado visualmente por el PO. | Tablet, desktop y QA independiente pendientes. |
 | G05 Productos | `READY_FOR_REVIEW` en `redesign/f09-g05-productos` desde `483e866`, integrada a `main` local por avance rápido (`cebb67a`) y publicada en `origin/main` (`74b1b59`), sin despliegue; S12–S17 aprobados visualmente por el PO en mobile, tablet y desktop. S18 en espera por indicación del PO hasta retomar el diseño de G06. | Smoke posintegración 390/1024/1440 (7 rutas) PASS 21/21 sin desborde; completar QA independiente y casos funcionales; retomar S18 con G06; F10 pendiente. Ver `G05_REPORTE.md`. |
 | G06 Menú público | No iniciado en F09. | Depende de G02/G05. |
 | G07 Comandas | No iniciado en F09. | Depende de G06. |
 | G08 Enlace de pago | No iniciado en F09. | Depende de G02 y pruebas cruzadas. |
 | G09 Negocios y sucursales | Implementado en `redesign/f09-g09-administracion` (código evaluado `bb7451c`; 15 commits por superficie y versión) e integrado a `main` local por avance rápido (`5847d3a`), publicado en `origin/main`; composición móvil, tablet y desktop de `/negocios`, `/negocios/nuevo`, `/sucursales`, `/sucursales/nuevo` y `/configuracion` revisada y aprobada visualmente por el PO. | 9 criterios propios `READY_FOR_REVIEW`; `HR-07`, `F06` y `F07` `BLOCKED`; smoke posintegración 390/1024/1440 PASS (15/15); AUD-001 abierto; QA funcional independiente y F10 pendientes. Ver `G09_REPORTE.md`. |
 | G10 Offline | No iniciado en F09. | Depende de G02/G09. |
+
+## G04: checkpoint mobile aprobado
+
+- S11 `/caja`: catálogo y venta móvil implementados; evidencia before/after a
+  320 y 390 CSS px en `evidence/G04/review-s11-mobile/`. El fixture es local y
+  las credenciales permanecen fuera del repositorio.
+- QR simulado local emitido directamente; aviso de piloto capturado en copia
+  temporal con `VERCEL_ENV=production`, sin emitir pago real. Desborde medido
+  cero y foco inicial seguro en la confirmación de cancelación.
+- Ajuste solicitado por el PO: etiqueta financiera «Total» en mobile, excepción
+  explícita a las etiquetas «Total de la venta» / «Total comercial» de la SPEC.
+- Mobile aprobado visualmente por el PO; pendientes tablet y desktop,
+  validación independiente y recorridos integrados. Ningún criterio se marca PASS.
 
 ## G05: alcance aceptado y límites
 

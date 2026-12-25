@@ -3,16 +3,17 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getDb } from "@/adapters/db/client";
 import { isMockPeyAllowed } from "@/adapters/pey";
+import { RegisterFrame } from "@/components/register/register-frame";
 import { RegisterCart } from "@/components/register/register-cart";
-import { AppBar, AppRail, AppSidebar } from "@/components/shell/app-nav";
 import { AppShell } from "@/components/ui/app-shell";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Package } from "lucide-react";
 import { findActiveBranchForUser } from "@/modules/branches/service";
-import { listBranchCatalog } from "@/modules/catalog/service";
+import { listBranchCatalog, listProducts } from "@/modules/catalog/service";
 import { requireMerchantContext } from "@/modules/identity/guards";
 import { buttonVariants } from "@/components/ui/button";
+import { getMerchantProfile } from "@/modules/merchant/service";
 import { ROUTES } from "@/lib/routes";
 
 export const metadata: Metadata = {
@@ -32,20 +33,20 @@ async function CartContent() {
   const { merchantId, userId } = await requireMerchantContext();
   const db = getDb();
   const branch = await findActiveBranchForUser(db, userId, merchantId);
-  const offers = await listBranchCatalog(db, merchantId, branch.id);
+  const [offers, products, profile] = await Promise.all([
+    listBranchCatalog(db, merchantId, branch.id),
+    listProducts(db, merchantId),
+    getMerchantProfile(db, merchantId),
+  ]);
+  const photoIds = products
+    .filter((product) => product.photoObjectKey)
+    .map((product) => product.id);
 
   return (
-    <AppShell
-      frame="workspace"
-      sideNav={
-        <>
-          <AppSidebar current="caja" />
-          <AppRail current="caja" />
-        </>
-      }
-      bottomNav={<AppBar current="caja" collapse />}
+    <RegisterFrame
+      merchantName={profile?.name ?? "Tu comercio"}
+      branchName={branch.name}
     >
-      <h1 className="mb-4 text-2xl font-bold">Caja</h1>
       {offers.length === 0 ? (
         <EmptyState
           icon={Package}
@@ -65,6 +66,7 @@ async function CartContent() {
           branchId={branch.id}
           branchName={branch.name}
           offers={offers}
+          photoIds={photoIds}
           pilotFixedCent={
             !isMockPeyAllowed({
               NEXT_PUBLIC_APP_ENV: process.env.NEXT_PUBLIC_APP_ENV,
@@ -73,7 +75,7 @@ async function CartContent() {
           }
         />
       )}
-    </AppShell>
+    </RegisterFrame>
   );
 }
 

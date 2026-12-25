@@ -1,11 +1,19 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Info, Plus } from "lucide-react";
+import { RegisterViewContext } from "@/components/register/register-frame";
+import { CashRegisterIcon } from "@/components/shell/cash-register-icon";
+import {
+  CatalogSearch,
+  ProductThumb,
+} from "@/components/catalog/catalog-parts";
+import { CategoryChips } from "@/components/catalog/category-chips";
+import { ShowMoreFooter, useShowMore } from "@/components/catalog/show-more";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Notice } from "@/components/ui/notice";
-import { TextField } from "@/components/ui/text-field";
 import { requestedProviderCents } from "@/components/charge/provider-amount";
 import { formatMxn } from "@/modules/charges/amount";
 import { newIdempotencyKey } from "@/modules/charges/client";
@@ -13,45 +21,74 @@ import type { BranchCatalogItem } from "@/modules/catalog/service";
 import { chargePath } from "@/lib/routes";
 
 type Line = BranchCatalogItem & { quantity: number };
+type StaleLine = {
+  productId: string;
+  name: string;
+  reason: "missing" | "sold_out" | "price" | "stock";
+  effectivePriceCents: number | null;
+  availableUnits: number | null;
+};
 
 export function RegisterCart({
   branchId,
   branchName,
   offers,
+  photoIds = [],
   pilotFixedCent = false,
 }: {
   branchId: string;
   branchName: string;
   offers: BranchCatalogItem[];
+  photoIds?: string[];
   pilotFixedCent?: boolean;
 }) {
   const router = useRouter();
+  const [catalog, setCatalog] = useState(offers);
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string | null>(null);
+  const [localSaleView, setLocalSaleView] = useState(false);
+  const frame = useContext(RegisterViewContext);
+  const saleView = frame?.saleView ?? localSaleView;
+  const setSaleView = frame?.setSaleView ?? setLocalSaleView;
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [pendingExit, setPendingExit] = useState<
+    | { kind: "link"; href: string }
+    | { kind: "back" }
+    | { kind: "reload" }
+    | null
+  >(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [uncertain, setUncertain] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState<string | null>(null);
   const [cartStartedAt, setCartStartedAt] = useState<string | null>(null);
   const [priceCorrections, setPriceCorrections] = useState(0);
+  const inFlight = useRef(false);
+  const navigatingToCharge = useRef(false);
+  const saleHeading = useRef<HTMLHeadingElement>(null);
+  const catalogHeading = useRef<HTMLHeadingElement>(null);
 
   const categories = useMemo(
-    () => [...new Set(offers.map((offer) => offer.category))].sort(),
-    [offers],
+    () =>
+      [...new Set(catalog.map((offer) => offer.category).filter(Boolean))].sort(
+        (a, b) => a.localeCompare(b, "es-MX"),
+      ),
+    [catalog],
   );
   const visible = useMemo(() => {
     const text = query.trim().toLocaleLowerCase("es-MX");
-    return offers.filter((offer) => {
-      if (category && offer.category !== category) return false;
-      if (!text) return true;
-      return `${offer.name} ${offer.category}`
-        .toLocaleLowerCase("es-MX")
-        .includes(text);
-    });
-  }, [offers, query, category]);
-
-  const lines: Line[] = offers
+    return catalog.filter(
+      (offer) =>
+        (!category || offer.category === category) &&
+        (!text ||
+          `${offer.name} ${offer.category}`
+            .toLocaleLowerCase("es-MX")
+            .includes(text)),
+    );
+  }, [catalog, query, category]);
+  const { shown, containerRef, reset, showMore } = useShowMore(visible);
+  const lines: Line[] = catalog
     .map((offer) => ({ ...offer, quantity: quantities[offer.productId] ?? 0 }))
     .filter((line) => line.quantity > 0);
   const totalCents = lines.reduce(
@@ -63,25 +100,32 @@ export function RegisterCart({
     pilotFixedCent && totalCents > 0
       ? requestedProviderCents(totalCents, { pilotFixedCent: true })
       : null;
+  const locked = busy || uncertain;
+  const hasItems = units > 0;
+  const lockedRef = useRef(locked);
+  useEffect(() => {
+    lockedRef.current = locked;
+  }, [locked]);
 
   function setQuantity(productId: string, quantity: number) {
+    if (locked) return;
+    const offer = catalog.find((item) => item.productId === productId);
+    if (!offer) return;
+    const max =
+      offer.availability === "sold_out"
+        ? 0
+        : Math.min(99, offer.availableUnits ?? 99);
+    const nextQuantity = Math.max(0, Math.min(max, quantity));
+    const next = { ...quantities, [productId]: nextQuantity };
+    if (units === 0 && nextQuantity > 0)
+      setCartStartedAt(new Date().toISOString());
+    if (!Object.values(next).some((value) => value > 0)) {
+      setCartStartedAt(null);
+      setPriceCorrections(0);
+    }
     setIdempotencyKey(null);
-    setQuantities((current) => {
-      const next = {
-        ...current,
-        [productId]: Math.max(0, Math.min(99, quantity)),
-      };
-      const hadItems = Object.values(current).some((value) => value > 0);
-      const hasItems = Object.values(next).some((value) => value > 0);
-      if (!hadItems && hasItems) setCartStartedAt(new Date().toISOString());
-      if (!hasItems) {
-        setCartStartedAt(null);
-        setPriceCorrections(0);
-      }
-      return next;
-    });
+    setQuantities(next);
   }
-
   function clearCart() {
     setQuantities({});
     setCancelOpen(false);
@@ -90,28 +134,115 @@ export function RegisterCart({
     setCartStartedAt(null);
     setPriceCorrections(0);
   }
+  function showSale() {
+    setSaleView(true);
+    requestAnimationFrame(() => saleHeading.current?.focus());
+  }
 
   useEffect(() => {
-    function emptyCart() {
-      setQuantities({});
-      setCancelOpen(false);
-      setMessage(null);
-      setIdempotencyKey(null);
-      setCartStartedAt(null);
-      setPriceCorrections(0);
+    function beforeUnload(event: BeforeUnloadEvent) {
+      if (units > 0 && !navigatingToCharge.current) {
+        event.preventDefault();
+        event.returnValue = "";
+      }
     }
+    function onClick(event: MouseEvent) {
+      if (
+        units === 0 ||
+        navigatingToCharge.current ||
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const link = target.closest<HTMLAnchorElement>("a[href]");
+      if (!link || link.target === "_blank" || link.hasAttribute("download"))
+        return;
+      const next = new URL(link.href, window.location.href);
+      if (
+        next.origin === window.location.origin &&
+        next.pathname === window.location.pathname &&
+        next.search === window.location.search
+      )
+        return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (lockedRef.current) {
+        setMessage("Resuelve el cobro pendiente antes de salir de la venta.");
+        return;
+      }
+      setPendingExit({ kind: "link", href: next.href });
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (units === 0 || navigatingToCharge.current) return;
+      if (
+        event.key === "F5" ||
+        ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "r")
+      ) {
+        event.preventDefault();
+        if (lockedRef.current)
+          setMessage("Resuelve el cobro pendiente antes de salir de la venta.");
+        else setPendingExit({ kind: "reload" });
+      }
+    }
+    window.addEventListener("beforeunload", beforeUnload);
+    document.addEventListener("click", onClick, true);
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      window.removeEventListener("beforeunload", beforeUnload);
+      document.removeEventListener("click", onClick, true);
+      document.removeEventListener("keydown", onKeyDown, true);
+    };
+  }, [units, locked]);
+
+  useEffect(() => {
     function onPageShow(event: PageTransitionEvent) {
-      if (event.persisted) emptyCart();
+      if (event.persisted) {
+        setQuantities({});
+        setSaleView(false);
+      }
     }
     window.addEventListener("pageshow", onPageShow);
-    window.addEventListener("popstate", emptyCart);
-    return () => {
-      window.removeEventListener("pageshow", onPageShow);
-      window.removeEventListener("popstate", emptyCart);
-    };
-  }, []);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, [setSaleView]);
+
+  useEffect(() => {
+    if (!hasItems || navigatingToCharge.current) return;
+    // La entrada temporal permite cancelar Atrás sin desmontar el carrito.
+    window.history.pushState(
+      { ...window.history.state, g04CartGuard: true },
+      "",
+      window.location.href,
+    );
+    let restoring = false;
+    function onPopState(event: PopStateEvent) {
+      if (navigatingToCharge.current) return;
+      if (restoring) {
+        restoring = false;
+        event.stopImmediatePropagation();
+        return;
+      }
+      event.stopImmediatePropagation();
+      restoring = true;
+      window.history.forward();
+      if (lockedRef.current)
+        setMessage("Resuelve el cobro pendiente antes de salir de la venta.");
+      else setPendingExit({ kind: "back" });
+    }
+    window.addEventListener("popstate", onPopState, true);
+    return () => window.removeEventListener("popstate", onPopState, true);
+    // Solo crear una entrada al iniciar la venta, no por cada cambio de cantidad.
+  }, [hasItems]);
 
   async function charge() {
+    if (inFlight.current || navigatingToCharge.current || lines.length === 0)
+      return;
+    inFlight.current = true;
     const key = idempotencyKey ?? newIdempotencyKey();
     setIdempotencyKey(key);
     setBusy(true);
@@ -135,160 +266,340 @@ export function RegisterCart({
       const body = (await response.json()) as {
         charge?: { id: string };
         error?: { message?: string };
-        stale?: { name: string }[];
+        stale?: StaleLine[];
       };
       if (!response.ok || !body.charge) {
-        if (body.stale && body.stale.length > 0) {
+        if (body.stale?.length) {
+          const stale = body.stale;
           setPriceCorrections((count) => count + 1);
+          setCatalog((current) =>
+            current.map((offer) => {
+              const changed = stale.find(
+                (item) => item.productId === offer.productId,
+              );
+              if (!changed) return offer;
+              return {
+                ...offer,
+                effectivePriceCents:
+                  changed.effectivePriceCents ?? offer.effectivePriceCents,
+                availableUnits: changed.availableUnits,
+                availability:
+                  changed.reason === "sold_out" || changed.reason === "missing"
+                    ? "sold_out"
+                    : offer.availability,
+              };
+            }),
+          );
+          setQuantities((current) => {
+            const next = { ...current };
+            for (const item of stale) {
+              if (item.reason === "missing" || item.reason === "sold_out")
+                next[item.productId] = 0;
+              else if (item.availableUnits != null)
+                next[item.productId] = Math.min(
+                  next[item.productId] ?? 0,
+                  Math.max(0, item.availableUnits),
+                );
+            }
+            return next;
+          });
+          setIdempotencyKey(null);
+          setUncertain(false);
+          setMessage(
+            `Revisa ${stale.map((line) => line.name).join(", ")}. Se actualizó la venta por cambios de precio o disponibilidad.`,
+          );
+        } else {
+          setUncertain(response.status >= 500 || uncertain);
+          setMessage(
+            body.error?.message ?? "No pudimos cobrar. Inténtalo de nuevo.",
+          );
         }
-        const stale = body.stale?.map((line) => line.name).join(", ");
-        setMessage(
-          stale
-            ? `Revisa ${stale}. El total cambió.`
-            : (body.error?.message ?? "No pudimos cobrar."),
-        );
         return;
       }
+      navigatingToCharge.current = true;
       router.push(chargePath(body.charge.id));
     } catch {
-      setMessage("No pudimos cobrar. Inténtalo de nuevo.");
+      setUncertain(true);
+      setMessage(
+        "No pudimos confirmar el resultado. Reintenta para recuperar el mismo cobro.",
+      );
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
-      <div className="flex flex-col gap-4">
-      <p className="text-sm text-muted-foreground">Sucursal {branchName}</p>
-      <TextField
-        label="Buscar producto"
-        name="query"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-      />
-      {categories.length > 1 ? (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Categoría">
-          <FilterChip
-            label="Todos"
-            selected={category === null}
-            onClick={() => setCategory(null)}
+    <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-6">
+      <section
+        aria-label="Catálogo de productos"
+        className={
+          saleView
+            ? "hidden lg:flex lg:flex-col lg:gap-4"
+            : "flex flex-1 flex-col gap-4"
+        }
+      >
+        <h2 ref={catalogHeading} tabIndex={-1} className="sr-only">
+          Catálogo de productos
+        </h2>
+        <p className="sr-only">Sucursal {branchName}</p>
+        <CatalogSearch
+          id="caja-search"
+          label="Buscar producto"
+          value={query}
+          onChange={(value) => {
+            setQuery(value);
+            reset();
+          }}
+        />
+        {categories.length > 1 ? (
+          <CategoryChips
+            categories={categories}
+            selected={category}
+            onSelect={(value) => {
+              setCategory(value);
+              reset();
+            }}
           />
-          {categories.map((name) => (
-            <FilterChip
-              key={name}
-              label={name}
-              selected={category === name}
-              onClick={() => setCategory(name)}
+        ) : null}
+        {visible.length ? (
+          <div ref={containerRef} className="flex flex-col gap-4">
+            <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
+              {shown.map((offer, index) => {
+                const quantity = quantities[offer.productId] ?? 0;
+                const blocked =
+                  offer.availability === "sold_out" ||
+                  (offer.availableUnits != null &&
+                    offer.availableUnits <= quantity) ||
+                  quantity >= 99;
+                return (
+                  <li
+                    key={offer.productId}
+                    className="flex min-h-20 min-w-0 items-center gap-3 px-3 py-3"
+                  >
+                    <ProductThumb
+                      productId={offer.productId}
+                      hasPhoto={photoIds.includes(offer.productId)}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="break-words font-semibold">{offer.name}</p>
+                      <p className="text-sm font-semibold text-primary tabular-nums">
+                        {formatMxn(offer.effectivePriceCents)}
+                      </p>
+                      {offer.availability === "sold_out" ||
+                      offer.availableUnits === 0 ? (
+                        <p className="text-sm text-ink-500">Agotado</p>
+                      ) : null}
+                    </div>
+                    <Button
+                      variant="primary"
+                      size="icon"
+                      data-row={index}
+                      aria-label={`Agregar ${offer.name}`}
+                      disabled={blocked || locked}
+                      onClick={() => setQuantity(offer.productId, quantity + 1)}
+                    >
+                      <Plus aria-hidden="true" />
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+            <ShowMoreFooter
+              shown={shown.length}
+              total={visible.length}
+              noun={(count) =>
+                count === 1 ? "1 producto" : `${count} productos`
+              }
+              onShowMore={showMore}
             />
-          ))}
-        </div>
-      ) : null}
-      <ul className="flex flex-col gap-3">
-        {visible.map((offer) => {
-          const blocked =
-            offer.availability === "sold_out" ||
-            (offer.availableUnits != null && offer.availableUnits <= 0);
-          const quantity = quantities[offer.productId] ?? 0;
-          return (
-            <li
-              key={offer.productId}
-              className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-3"
+          </div>
+        ) : (
+          <div className="rounded-lg border border-border bg-surface p-5">
+            <p>No hay productos que coincidan. La venta no se modificó.</p>
+            <Button
+              variant="outline"
+              size="md"
+              className="mt-3"
+              onClick={() => {
+                setQuery("");
+                setCategory(null);
+                reset();
+              }}
             >
-              <span>
-                <span className="block font-semibold">{offer.name}</span>
-                <span className="text-sm text-muted-foreground">
-                  {formatMxn(offer.effectivePriceCents)}
-                  {blocked ? " · Agotado" : ""}
-                </span>
+              Limpiar búsqueda y filtros
+            </Button>
+          </div>
+        )}
+        <div className="sticky bottom-0 z-10 mt-auto -mx-4 px-4 pt-3 pb-1 min-[360px]:-mx-5 min-[360px]:px-5 lg:hidden">
+          <button
+            type="button"
+            onClick={showSale}
+            className="flex min-h-16 w-full items-center justify-between gap-3 rounded-lg bg-financial px-4 py-2 text-left text-on-financial"
+          >
+            <span>
+              <span className="block text-sm">
+                {units} {units === 1 ? "unidad" : "unidades"}
               </span>
-              <span className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  aria-label={`Quitar ${offer.name}`}
-                  disabled={quantity === 0}
-                  onClick={() => setQuantity(offer.productId, quantity - 1)}
-                >
-                  −
-                </Button>
-                <span className="w-6 text-center tabular-nums">{quantity}</span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  aria-label={`Agregar ${offer.name}`}
-                  disabled={blocked || quantity >= 99}
-                  onClick={() => setQuantity(offer.productId, quantity + 1)}
-                >
-                  +
-                </Button>
+              <span className="block text-lg font-bold tabular-nums">
+                {formatMxn(totalCents)}
               </span>
-            </li>
-          );
-        })}
-      </ul>
-      {visible.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          Ningún producto coincide. La venta no se modificó.
-        </p>
-      ) : null}
-      </div>
-
-      <aside id="venta" className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold">Venta actual</h2>
-      {lines.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Todavía no agregas productos.</p>
-      ) : (
-        <ul className="flex flex-col gap-3">
-          {lines.map((line) => (
-            <li key={line.productId} className="flex flex-col gap-1">
-              <span className="font-semibold">
-                {line.quantity} × {line.name}
-              </span>
-              <span className="text-sm text-ink-500 tabular-nums">
-                {`Precio unitario ${formatMxn(line.effectivePriceCents)} · Subtotal ${formatMxn(line.effectivePriceCents * line.quantity)}`}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="flex items-center justify-between">
-        <span className="font-semibold">Total comercial</span>
-        <span className="text-xl font-bold tabular-nums">
-          {formatMxn(totalCents)}
-        </span>
-      </div>
-      {units > 0 ? (
-        <p className="text-sm text-ink-500">{`${units} unidades`}</p>
-      ) : null}
-      {trialCents != null ? (
-        <p className="text-sm text-ink-500">
-          {`Importe de prueba ${formatMxn(trialCents)}. No es el total de la venta.`}
-        </p>
-      ) : null}
-      {message ? (
-        <Notice tone="warning" label="Revisa la venta">
-          {message}
-        </Notice>
-      ) : null}
-      <Button
-        type="button"
-        disabled={lines.length === 0 || busy}
-        onClick={charge}
+            </span>
+            <span className="font-bold">Ver venta →</span>
+          </button>
+        </div>
+      </section>
+      <aside
+        id="venta"
+        aria-label="Venta actual"
+        className={
+          saleView
+            ? "flex flex-1 flex-col gap-4"
+            : "hidden lg:flex lg:flex-col lg:gap-4"
+        }
       >
-        Cobrar
-      </Button>
-      <Button
-        type="button"
-        variant="outline"
-        className="border-status-error text-status-error"
-        disabled={lines.length === 0 || busy}
-        onClick={() => setCancelOpen(true)}
-      >
-        Cancelar venta
-      </Button>
+        <h2
+          ref={saleHeading}
+          tabIndex={-1}
+          className="text-[22px] font-extrabold"
+        >
+          Venta actual
+        </h2>
+        {lines.length === 0 ? (
+          <p className="rounded-lg border border-border bg-surface p-4 text-sm text-muted-foreground">
+            Todavía no agregas productos. Vuelve al catálogo para comenzar.
+          </p>
+        ) : (
+          <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
+            {lines.map((line) => (
+              <li key={line.productId} className="flex items-center gap-3 p-3">
+                <ProductThumb
+                  productId={line.productId}
+                  hasPhoto={photoIds.includes(line.productId)}
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="break-words font-bold">{line.name}</p>
+                  <div className="mt-2 flex flex-wrap items-end justify-between gap-2">
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        className="text-2xl font-extrabold text-primary"
+                        aria-label={`Quitar ${line.name}`}
+                        disabled={locked}
+                        onClick={() =>
+                          setQuantity(line.productId, line.quantity - 1)
+                        }
+                      >
+                        −
+                      </Button>
+                      <span className="min-w-6 text-center font-bold tabular-nums">
+                        {line.quantity}
+                      </span>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        className="text-2xl font-extrabold text-primary"
+                        aria-label={`Agregar ${line.name} en venta`}
+                        disabled={
+                          locked ||
+                          line.quantity >= 99 ||
+                          (line.availableUnits != null &&
+                            line.quantity >= line.availableUnits)
+                        }
+                        onClick={() =>
+                          setQuantity(line.productId, line.quantity + 1)
+                        }
+                      >
+                        +
+                      </Button>
+                    </div>
+                    <div className="ml-auto text-right tabular-nums">
+                      <p className="text-base font-semibold text-ink-500">
+                        {formatMxn(line.effectivePriceCents)} c/u
+                      </p>
+                      <p className="text-lg font-extrabold">
+                        {formatMxn(line.effectivePriceCents * line.quantity)}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="mt-auto flex flex-col gap-3 pb-2">
+          <div className="flex items-center justify-between gap-3 rounded-lg bg-financial p-4 text-on-financial">
+            <div>
+              <p className="text-xl font-extrabold">Total</p>
+              <p className="mt-1 text-base font-bold">
+                {units} {units === 1 ? "unidad" : "unidades"}
+              </p>
+            </div>
+            <span className="text-2xl font-extrabold tabular-nums">
+              {formatMxn(totalCents)}{" "}
+              <span className="text-sm font-normal">MXN</span>
+            </span>
+          </div>
+          {trialCents != null ? (
+            <div className="flex items-center justify-center gap-2 rounded-lg border border-border bg-surface p-3 text-sm">
+              <Info
+                aria-hidden="true"
+                className="size-5 shrink-0 text-primary"
+              />
+              <p>
+                Importe de prueba: <strong>{formatMxn(trialCents)} MXN</strong>
+              </p>
+            </div>
+          ) : null}
+          {message ? (
+            <Notice tone="warning" label="Revisa la venta">
+              {message}
+            </Notice>
+          ) : null}
+          <Button
+            className="text-lg font-extrabold"
+            disabled={lines.length === 0 || busy}
+            onClick={charge}
+          >
+            <CashRegisterIcon aria-hidden="true" />
+            {busy
+              ? "Generando cobro…"
+              : uncertain
+                ? "Reintentar cobro"
+                : "Cobrar"}
+          </Button>
+          <Button
+            variant="outline"
+            className="border-status-error text-lg font-extrabold text-status-error"
+            disabled={lines.length === 0 || locked}
+            onClick={() => setCancelOpen(true)}
+          >
+            Cancelar venta
+          </Button>
+        </div>
+      </aside>
+      <ConfirmDialog
+        open={pendingExit !== null}
+        title="¿Salir de la venta?"
+        description="Se quitarán los productos de esta venta. No se cobra ni se apartan existencias."
+        confirmLabel="Salir y descartar"
+        cancelLabel="Seguir con la venta"
+        onCancel={() => setPendingExit(null)}
+        onConfirm={() => {
+          if (!pendingExit || lockedRef.current) return;
+          navigatingToCharge.current = true;
+          if (pendingExit.kind === "back") window.history.go(-2);
+          else if (pendingExit.kind === "reload") window.location.reload();
+          else {
+            const next = new URL(pendingExit.href);
+            if (next.origin === window.location.origin)
+              router.push(`${next.pathname}${next.search}${next.hash}`);
+            else window.location.assign(next.href);
+          }
+          setPendingExit(null);
+        }}
+      />
       <ConfirmDialog
         open={cancelOpen}
         title="¿Cancelar la venta?"
@@ -299,41 +610,6 @@ export function RegisterCart({
         onConfirm={clearCart}
         onCancel={() => setCancelOpen(false)}
       />
-      {lines.length > 0 ? (
-        <a
-          href="#venta"
-          className="sticky bottom-0 z-10 flex min-h-12 items-center justify-between rounded-lg bg-financial px-4 text-sm font-semibold text-on-financial lg:hidden"
-        >
-          <span>Ver venta</span>
-          <span className="tabular-nums">{`${units} · ${formatMxn(totalCents)}`}</span>
-        </a>
-      ) : null}
-      </aside>
     </div>
-  );
-}
-
-function FilterChip({
-  label,
-  selected,
-  onClick,
-}: {
-  label: string;
-  selected: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      onClick={onClick}
-      className={
-        selected
-          ? "min-h-11 rounded-full bg-primary-soft px-4 text-sm font-semibold text-primary"
-          : "min-h-11 rounded-full border border-border bg-surface px-4 text-sm font-semibold"
-      }
-    >
-      {label}
-    </button>
   );
 }
