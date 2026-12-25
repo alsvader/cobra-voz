@@ -102,7 +102,7 @@ describe("menú público", () => {
     ).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
     expect(
-      screen.getByRole("button", { name: /Ver pedido, 1 unidad/ }),
+      screen.getByRole("button", { name: /Ver pedido, 1 producto/ }),
     ).toHaveTextContent("$20.00");
     await user.click(screen.getByRole("button", { name: /Ver pedido/ }));
     expect(
@@ -281,7 +281,7 @@ describe("menú público", () => {
       />,
     );
     expect(
-      screen.getByRole("button", { name: /Ver pedido, 0 unidades/ }),
+      screen.getByRole("button", { name: /Ver pedido, 0 productos/ }),
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Ver pedido/ }));
     expect(screen.getByText("Todavía no agregas nada.")).toBeInTheDocument();
@@ -300,7 +300,7 @@ describe("menú público", () => {
     expect(screen.getByText("Todavía no agregas nada.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Volver al menú" }));
     expect(
-      screen.getByRole("button", { name: /Ver pedido, 0 unidades/ }),
+      screen.getByRole("button", { name: /Ver pedido, 0 productos/ }),
     ).toBeInTheDocument();
   });
 

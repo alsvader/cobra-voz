@@ -227,12 +227,9 @@ export function PublicMenu({
         className={cn(
           "flex flex-col gap-5",
           reviewing && "hidden lg:flex",
-          units > 0 &&
-            !preview &&
-            "pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0",
-          units > 0 &&
-            preview &&
-            "pb-[calc(9rem+env(safe-area-inset-bottom))] md:pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0",
+          !preview && "pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-0",
+          preview &&
+            "pb-[calc(11rem+env(safe-area-inset-bottom))] md:pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-0",
         )}
       >
         {preview ? (
@@ -574,7 +571,7 @@ export function PublicMenu({
       {!reviewing ? (
         <button
           type="button"
-          aria-label={`Ver pedido, ${units} ${units === 1 ? "unidad" : "unidades"}, ${formatMxn(totalCents)}`}
+          aria-label={`Ver pedido, ${units} ${units === 1 ? "producto" : "productos"}, ${formatMxn(totalCents)}`}
           onClick={() => setReviewing(true)}
           className={cn(
             "fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mx-auto flex min-h-16 max-w-shell items-center justify-between gap-3 rounded-lg bg-financial px-4 py-2 text-left text-on-financial lg:hidden",
@@ -584,7 +581,7 @@ export function PublicMenu({
         >
           <span>
             <span className="block text-sm">
-              {units} {units === 1 ? "unidad" : "unidades"}
+              {units} {units === 1 ? "producto" : "productos"}
             </span>
             <span className="block text-lg font-bold tabular-nums">
               {formatMxn(totalCents)}
