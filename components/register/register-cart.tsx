@@ -330,7 +330,7 @@ export function RegisterCart({
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col lg:grid lg:min-h-max lg:grid-cols-[minmax(0,1fr)_minmax(320px,360px)] lg:items-start lg:gap-6">
+    <div className="flex min-h-0 flex-1 flex-col lg:grid lg:min-h-max lg:grid-cols-[minmax(0,1fr)_minmax(360px,420px)] lg:items-start lg:gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(400px,440px)] xl:gap-4 min-[1400px]:grid-cols-[minmax(0,1fr)_440px]">
       <section
         aria-label="Catálogo de productos"
         className={
@@ -343,7 +343,7 @@ export function RegisterCart({
           id="caja-catalog-heading"
           ref={catalogHeading}
           tabIndex={-1}
-          className="sr-only lg:not-sr-only lg:text-2xl lg:font-bold"
+          className="sr-only lg:not-sr-only lg:text-2xl lg:font-bold xl:hidden"
         >
           <span className="lg:hidden">Catálogo de productos</span>
           <span className="hidden lg:inline">Caja</span>
@@ -370,7 +370,7 @@ export function RegisterCart({
         ) : null}
         {visible.length ? (
           <div ref={containerRef} className="flex flex-col gap-4">
-            <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface lg:grid lg:grid-cols-2 lg:gap-3 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent lg:divide-y-0">
+            <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface lg:grid lg:grid-cols-2 lg:gap-3 xl:grid-cols-4 xl:gap-4 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent lg:divide-y-0">
               {shown.map((offer, index) => {
                 const quantity = quantities[offer.productId] ?? 0;
                 const blocked =
@@ -381,34 +381,40 @@ export function RegisterCart({
                 return (
                   <li
                     key={offer.productId}
-                    className="flex min-h-20 min-w-0 items-center gap-3 px-3 py-3 lg:flex-wrap lg:gap-2 lg:overflow-hidden lg:rounded-lg lg:border lg:border-border lg:bg-surface lg:p-0"
+                    className="flex min-h-20 min-w-0 items-center gap-3 px-3 py-3 lg:flex-wrap xl:content-start xl:items-start lg:gap-2 lg:overflow-hidden lg:rounded-lg lg:border lg:border-border lg:bg-surface lg:p-0 xl:w-full"
                   >
                     <ProductThumb
                       productId={offer.productId}
                       hasPhoto={photoIds.includes(offer.productId)}
-                      className="lg:aspect-square lg:h-auto lg:w-full lg:rounded-none"
+                      className="lg:aspect-square lg:h-auto lg:w-full lg:rounded-none xl:mx-0 xl:mt-0 xl:w-full xl:rounded-none"
                     />
-                    <div className="min-w-0 flex-1 lg:mb-3 lg:ml-3">
-                      <p className="break-words font-semibold">{offer.name}</p>
-                      <p className="text-sm font-semibold text-primary tabular-nums">
-                        {formatMxn(offer.effectivePriceCents)}
-                      </p>
-                      {offer.availability === "sold_out" ||
-                      offer.availableUnits === 0 ? (
-                        <p className="text-sm text-ink-500">Agotado</p>
-                      ) : null}
+                    <div className="flex min-w-0 flex-1 items-center gap-3 lg:mx-3 lg:mb-3 xl:mx-0 xl:mb-0 xl:w-full xl:flex-none xl:gap-2 xl:p-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words font-semibold">
+                          {offer.name}
+                        </p>
+                        <p className="text-sm font-semibold text-primary tabular-nums xl:break-all xl:text-base xl:font-extrabold">
+                          {formatMxn(offer.effectivePriceCents)}
+                        </p>
+                        {offer.availability === "sold_out" ||
+                        offer.availableUnits === 0 ? (
+                          <p className="text-sm text-ink-500">Agotado</p>
+                        ) : null}
+                      </div>
+                      <Button
+                        variant="primary"
+                        size="icon"
+                        data-row={index}
+                        className="shrink-0"
+                        aria-label={`Agregar ${offer.name}`}
+                        disabled={blocked || locked}
+                        onClick={() =>
+                          setQuantity(offer.productId, quantity + 1)
+                        }
+                      >
+                        <Plus aria-hidden="true" />
+                      </Button>
                     </div>
-                    <Button
-                      variant="primary"
-                      size="icon"
-                      data-row={index}
-                      className="lg:mr-3 lg:mb-3"
-                      aria-label={`Agregar ${offer.name}`}
-                      disabled={blocked || locked}
-                      onClick={() => setQuantity(offer.productId, quantity + 1)}
-                    >
-                      <Plus aria-hidden="true" />
-                    </Button>
                   </li>
                 );
               })}

@@ -46,6 +46,7 @@ async function CartContent() {
     <RegisterFrame
       merchantName={profile?.name ?? "Tu comercio"}
       branchName={branch.name}
+      empty={offers.length === 0}
     >
       {offers.length === 0 ? (
         <EmptyState

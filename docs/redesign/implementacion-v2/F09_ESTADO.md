@@ -12,7 +12,7 @@ por el PO.
 | G01 Inicio y base compartida | Implementado en `redesign/f09-g01-pilot` e integrado a `main`; composición móvil, tablet y desktop aprobada visualmente por el PO. | Smoke posintegración a 390/1024/1440 PASS; QA funcional detallada y F10 aún pendientes. |
 | G02 Cobros | Implementado en `redesign/f09-g02-cobros` (código evaluado `66684f8`) e integrado a `main` local por avance rápido (`f56babe`), sin push; las 7 pantallas con lámina, los estados sin lámina y tablet/desktop fueron revisados y aprobados visualmente por el PO. | 15 criterios `READY_FOR_REVIEW` y `FUNC-G02-03` `BLOCKED`; AUD-001 y validación independiente pendientes. Ver `G02_REPORTE.md`. |
 | G03 Mostrador | Implementado en `redesign/f09-g03-mostrador` (mobile `5132f2d`, tablet `f4eaa14`, desktop `ec328de`) e integrado a `main` local por avance rápido (`5605d63`), publicado en `origin/main`; composición móvil, tablet y desktop aprobada visualmente por el PO. | 8 criterios `READY_FOR_REVIEW`, `HR-04` y `F02` `BLOCKED`; smoke posintegración 390/1024/1440 PASS; validación independiente, QA funcional y F10 pendientes. Ver `G03_REPORTE.md`. |
-| G04 Caja | `IN_PROGRESS` en `redesign/f09-g04-caja`: mobile aprobado visualmente por el PO (`62fef50`); tablet aprobado visualmente por el PO. | Desktop y QA independiente pendientes. |
+| G04 Caja | `IN_PROGRESS` en `redesign/f09-g04-caja`: mobile aprobado visualmente por el PO (`62fef50`); tablet aprobado visualmente por el PO (`b103e9a`); desktop implementado sin commit. | Revisión visual desktop del PO y QA independiente pendientes. |
 | G05 Productos | `READY_FOR_REVIEW` en `redesign/f09-g05-productos` desde `483e866`, integrada a `main` local por avance rápido (`cebb67a`) y publicada en `origin/main` (`74b1b59`), sin despliegue; S12–S17 aprobados visualmente por el PO en mobile, tablet y desktop. S18 en espera por indicación del PO hasta retomar el diseño de G06. | Smoke posintegración 390/1024/1440 (7 rutas) PASS 21/21 sin desborde; completar QA independiente y casos funcionales; retomar S18 con G06; F10 pendiente. Ver `G05_REPORTE.md`. |
 | G06 Menú público | No iniciado en F09. | Depende de G02/G05. |
 | G07 Comandas | No iniciado en F09. | Depende de G06. |
@@ -33,7 +33,10 @@ por el PO.
 - Tablet implementado a 768/1024: rail G01, patrón mobile en portrait y
   catálogo en dos columnas con venta persistente en landscape. Evidencia en
   `evidence/G04/review-s11-tablet/`; aprobado visualmente por el PO.
-- Mobile aprobado visualmente por el PO; pendientes desktop,
+- Desktop implementado a 1280/1440: sidebar G01, cabecera de contexto,
+  catálogo en cuatro columnas por indicación del PO y panel persistente; evidencia en
+  `evidence/G04/review-s11-desktop/`, pendiente de revisión visual del PO.
+- Mobile y tablet aprobados visualmente por el PO; pendientes desktop,
   validación independiente y recorridos integrados. Ningún criterio se marca PASS.
 
 ## G05: alcance aceptado y límites

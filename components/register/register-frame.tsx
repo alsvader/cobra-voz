@@ -23,10 +23,12 @@ export function RegisterFrame({
   merchantName,
   branchName,
   children,
+  empty = false,
 }: {
   merchantName: string;
   branchName: string;
   children: ReactNode;
+  empty?: boolean;
 }) {
   const [saleView, setSaleView] = useState(false);
   const shellRef = useRef<HTMLDivElement>(null);
@@ -58,8 +60,22 @@ export function RegisterFrame({
     <RegisterViewContext.Provider value={{ saleView, setSaleView }}>
       <AppShell
         ref={shellRef}
-        className="lg:[&_main]:py-0"
+        className="lg:[&_main]:py-0 xl:[&_main]:px-5"
         frame="workspace"
+        header={
+          <header className="hidden min-h-20 items-center justify-between gap-3 px-5 xl:flex">
+            <h1 className="text-2xl font-bold text-foreground xl:text-3xl">
+              Caja
+            </h1>
+            <ContextSwitches
+              merchantName={merchantName}
+              branchName={branchName}
+              desde={ROUTES.caja}
+              compact
+              className="max-w-[35rem]"
+            />
+          </header>
+        }
         sideNav={
           <>
             <AppSidebar current="caja" className="g01-desktop-sidebar" />
@@ -108,7 +124,9 @@ export function RegisterFrame({
           className={
             saleView
               ? "mb-4 hidden text-2xl font-bold"
-              : "mb-4 text-2xl font-bold lg:hidden"
+              : empty
+                ? "mb-4 text-2xl font-bold lg:pt-6 xl:hidden"
+                : "mb-4 text-2xl font-bold lg:hidden"
           }
         >
           Caja

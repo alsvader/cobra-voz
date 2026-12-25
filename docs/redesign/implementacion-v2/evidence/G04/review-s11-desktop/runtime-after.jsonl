@@ -1,0 +1,22 @@
+{"width":1280,"height":800,"name":"catalogo","overflow":0,"mainOverflow":0,"focus":"G04 Caja, cambiar de negocioPrincipal, cambiar de sucursalIn","smallTargets":[],"errs":[]}
+{"width":1280,"height":800,"name":"venta-poblada","overflow":0,"mainOverflow":0,"focus":"","smallTargets":[],"errs":[]}
+{"width":1280,"height":800,"name":"confirmacion","overflow":0,"mainOverflow":0,"focus":"Seguir con la venta","smallTargets":[],"errs":[]}
+{"width":1280,"height":800,"name":"carrito-vacio","overflow":0,"mainOverflow":0,"focus":"G04 Caja, cambiar de negocioPrincipal, cambiar de sucursalIn","smallTargets":[],"errs":[]}
+{"width":1280,"height":800,"name":"sin-coincidencias","overflow":0,"mainOverflow":0,"focus":"","smallTargets":[],"errs":[]}
+{"width":1280,"height":800,"name":"sucursal-vacia","overflow":0,"mainOverflow":0,"focus":"G04 Caja vacío d7e2c166, cambiar de negocioPrincipal, cambia","smallTargets":[],"errs":[]}
+{"width":1440,"height":900,"name":"catalogo","overflow":0,"mainOverflow":0,"focus":"G04 Caja, cambiar de negocioPrincipal, cambiar de sucursalIn","smallTargets":[],"errs":[]}
+{"width":1440,"height":900,"name":"venta-poblada","overflow":0,"mainOverflow":0,"focus":"","smallTargets":[],"errs":[]}
+{"width":1440,"height":900,"name":"confirmacion","overflow":0,"mainOverflow":0,"focus":"Seguir con la venta","smallTargets":[],"errs":[]}
+{"width":1440,"height":900,"name":"carrito-vacio","overflow":0,"mainOverflow":0,"focus":"G04 Caja, cambiar de negocioPrincipal, cambiar de sucursalIn","smallTargets":[],"errs":[]}
+{"width":1440,"height":900,"name":"sin-coincidencias","overflow":0,"mainOverflow":0,"focus":"","smallTargets":[],"errs":[]}
+{"width":1440,"height":900,"name":"sucursal-vacia","overflow":0,"mainOverflow":0,"focus":"G04 Caja vacío d7e2c166, cambiar de negocioPrincipal, cambia","smallTargets":[],"errs":[]}
+{"name":"ancho-tarjeta-imagen","width":1280,"cards":30,"maxMargin":1,"result":"imagen y tarjeta al mismo ancho; botón fuera; texto sin recorte"}
+{"name":"ancho-tarjeta-imagen","width":1440,"cards":30,"maxMargin":1,"result":"imagen y tarjeta al mismo ancho; botón fuera; texto sin recorte"}
+{"name":"alineacion-texto-boton","width":1280,"cards":30,"paddingMin":9,"maxCenterDifference":0,"price":"16px / 800","result":"alineados; sin recortes ni superposición"}
+{"name":"alineacion-texto-boton","width":1440,"cards":30,"paddingMin":9,"maxCenterDifference":0,"price":"16px / 800","result":"alineados; sin recortes ni superposición"}
+{"name":"altura-panel","width":1280,"height":800,"before":{"x":940,"y":80,"width":320,"height":720},"after":{"x":940,"y":80,"width":320,"height":720},"cancelar":{"x":957,"y":719,"width":286,"height":56},"resultado":"borde inferior completo y posición fija"}
+{"name":"altura-panel","width":1440,"height":900,"before":{"x":1100,"y":80,"width":320,"height":820},"after":{"x":1100,"y":80,"width":320,"height":820},"cancelar":{"x":1117,"y":819,"width":286,"height":56},"resultado":"borde inferior completo y posición fija"}
+{"width":1440,"name":"qr-simulado","route":"/cobro/[id]","resultado":"QR simulado abierto directamente"}
+{"name":"precio-cambiado","status":409,"result":"checkout rechazado; venta reconciliada a precio actual; sin emisión"}
+{"name":"disponibilidad-cambiada","status":409,"result":"checkout rechazado; producto retirado; sin emisión"}
+{"name":"stock-cambiado","status":409,"result":"stock reducido; checkout rechazado; cantidad reconciliada; sin emisión"}
