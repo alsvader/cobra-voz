@@ -17,9 +17,9 @@ Autor: agente principal + Devin. Rama `redesign/f09-g04-caja`, base
 `2145653` (G05 integrado). Código evaluado: `fadbbf1`; cierre documental
 `9e68ce9`. Commits: `62fef50` (mobile), `b103e9a` (tablet), `fadbbf1`
 (desktop + evidencia + documentos), `9e68ce9` (reporte, matriz, estado).
-Integrada a `main` local por avance rápido hasta `9e68ce9` (25 diciembre
-2026), sin push ni despliegue; sin cambios de backend, pagos, adaptadores
-ni endpoints. Smoke posintegración a 390/1024/1440 px: PASS (overflow 0,
+Integrada a `main` local por avance rápido hasta `9e68ce9` y publicada en
+`origin/main` (25 diciembre 2026), sin despliegue; sin cambios de backend,
+pagos, adaptadores ni endpoints. Smoke posintegración a 390/1024/1440 px: PASS (overflow 0,
 sin errores), evidencia en `evidence/G04/9e68ce9/integrated/`.
 
 Referencias canónicas (paquete congelado `docs/redesign/hadoff-v2/`):
@@ -194,7 +194,7 @@ referencia el smoke posintegración en `evidence/G04/9e68ce9/integrated/`.
    monto ni adaptador.
 7. **QA funcional detallada y F10** pendientes.
 8. Integración a `main` local realizada por avance rápido hasta `9e68ce9`
-   (25 diciembre 2026), sin push ni despliegue; la rama
+   (25 diciembre 2026) y publicada en `origin/main`, sin despliegue; la rama
    `redesign/f09-g04-caja` conserva los cuatro commits (`62fef50`,
    `b103e9a`, `fadbbf1`, `9e68ce9`). La continuación está en el work item
    COBRAVOZ-40 (Backlog): vista del QR de pago y pago en efectivo.
