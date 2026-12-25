@@ -10,7 +10,7 @@ por el PO.
 | Grupo | Avance de implementación v2 | Checkpoint / siguiente paso |
 | --- | --- | --- |
 | G01 Inicio y base compartida | Implementado en `redesign/f09-g01-pilot` e integrado a `main`; composición móvil, tablet y desktop aprobada visualmente por el PO. | Smoke posintegración a 390/1024/1440 PASS; QA funcional detallada y F10 aún pendientes. |
-| G02 Cobros | Implementado en `redesign/f09-g02-cobros` (código evaluado `66684f8`) e integrado a `main` local por avance rápido (`f56babe`), sin push; las 7 pantallas con lámina, los estados sin lámina y tablet/desktop fueron revisados y aprobados visualmente por el PO. | 15 criterios `READY_FOR_REVIEW` y `FUNC-G02-03` `BLOCKED`; AUD-001 y validación independiente pendientes. Ver `G02_REPORTE.md`. |
+| G02 Cobros | Implementado en `redesign/f09-g02-cobros` (código evaluado `66684f8`) e integrado a `main` local por avance rápido (`f56babe`) y publicado en `origin/main` con los grupos posteriores; las 7 pantallas con lámina, los estados sin lámina y tablet/desktop fueron revisados y aprobados visualmente por el PO. | 15 criterios `READY_FOR_REVIEW` y `FUNC-G02-03` `BLOCKED`; AUD-001 y validación independiente pendientes. Ver `G02_REPORTE.md`. |
 | G03 Mostrador | Implementado en `redesign/f09-g03-mostrador` (mobile `5132f2d`, tablet `f4eaa14`, desktop `ec328de`) e integrado a `main` local por avance rápido (`5605d63`), publicado en `origin/main`; composición móvil, tablet y desktop aprobada visualmente por el PO. | 8 criterios `READY_FOR_REVIEW`, `HR-04` y `F02` `BLOCKED`; smoke posintegración 390/1024/1440 PASS; validación independiente, QA funcional y F10 pendientes. Ver `G03_REPORTE.md`. |
 | G04 Caja | `READY_FOR_REVIEW` en `main` (integrado por avance rápido hasta `9e68ce9` desde `redesign/f09-g04-caja` y publicado en `origin/main`; mobile `62fef50`, tablet `b103e9a`, desktop `fadbbf1`); las tres versiones aprobadas visualmente por el PO. **Cierre parcial**: pendiente rediseño de la vista del QR de pago y opción de pago en efectivo. | 11 criterios `READY_FOR_REVIEW`; `HR-04` `BLOCKED`; smoke posintegración 390/1024/1440 PASS; QA independiente, QA funcional y F10 pendientes. Ver `G04_REPORTE.md`. |
 | G05 Productos | `READY_FOR_REVIEW` en `redesign/f09-g05-productos` desde `483e866`, integrada a `main` local por avance rápido (`cebb67a`) y publicada en `origin/main` (`74b1b59`), sin despliegue; S12–S17 aprobados visualmente por el PO en mobile, tablet y desktop. S18 en espera por indicación del PO hasta retomar el diseño de G06. | Smoke posintegración 390/1024/1440 (7 rutas) PASS 21/21 sin desborde; completar QA independiente y casos funcionales; retomar S18 con G06; F10 pendiente. Ver `G05_REPORTE.md`. |
@@ -245,8 +245,8 @@ por el PO.
 ## G02: alcance aceptado y límites
 
 - Rama `redesign/f09-g02-cobros` desde `f9288f0`, integrada a `main` local
-  (avance rápido a `f56babe`) tras la aprobación del PO; sin push ni
-  despliegue. Smoke posintegración a 390/1024/1440 PASS. Contiene confirmación, espera, resultado, verificación
+  (avance rápido a `f56babe`) tras la aprobación del PO y publicada en
+  `origin/main` con los grupos posteriores; sin despliegue. Smoke posintegración a 390/1024/1440 PASS. Contiene confirmación, espera, resultado, verificación
   interrumpida, código expirado y los retornos públicos, más cobro cerrado,
   QR incierto, incidencia, generando, diálogo de cierre, avisos de error y
   aviso sin conexión.
