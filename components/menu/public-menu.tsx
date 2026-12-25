@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, MapPin, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ProductThumb } from "@/components/catalog/catalog-parts";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Notice } from "@/components/ui/notice";
 import { TextField } from "@/components/ui/text-field";
@@ -211,8 +212,12 @@ export function PublicMenu({
         className={cn(
           "flex flex-col gap-5",
           reviewing && "hidden lg:flex",
-          units > 0 && !preview && "pb-16 lg:pb-0",
-          units > 0 && preview && "md:pb-16 lg:pb-0",
+          units > 0 &&
+            !preview &&
+            "pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0",
+          units > 0 &&
+            preview &&
+            "md:pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0",
         )}
       >
         {preview ? (
@@ -324,7 +329,7 @@ export function PublicMenu({
               return (
                 <li
                   key={offer.productId}
-                  className="flex min-h-[108px] min-w-0 items-center gap-2 rounded-[12px] border border-border bg-surface p-2 min-[360px]:min-h-[112px] min-[360px]:gap-3 min-[360px]:p-[10px]"
+                  className="flex min-h-24 min-w-0 items-center gap-2 rounded-[12px] border border-border bg-surface p-2 min-[360px]:gap-3 min-[360px]:p-[10px]"
                 >
                   <OfferThumb
                     offer={offer}
@@ -433,7 +438,6 @@ export function PublicMenu({
                     offer={line}
                     publicCode={publicCode}
                     preview={preview}
-                    compact
                   />
                   <div className="min-w-0 flex-1 self-stretch py-1">
                     <p className="break-words text-base leading-5 font-bold">
@@ -578,41 +582,20 @@ function OfferThumb({
   offer,
   publicCode,
   preview,
-  compact = false,
 }: {
   offer: PublicOffer;
   publicCode: string;
   preview: boolean;
-  compact?: boolean;
 }) {
-  if (!offer.hasPhoto) {
-    return (
-      <span
-        aria-hidden="true"
-        className={cn(
-          "shrink-0 rounded-[10px] bg-surface-subtle",
-          compact
-            ? "size-12 min-[360px]:size-[76px]"
-            : "size-16 min-[360px]:size-[94px]",
-        )}
-      />
-    );
-  }
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      alt=""
+    <ProductThumb
+      productId={offer.productId}
+      hasPhoto={offer.hasPhoto}
       src={
         preview
           ? `/api/productos/${offer.productId}/foto`
           : `/api/m/${publicCode}/foto/${offer.productId}`
       }
-      className={cn(
-        "shrink-0 rounded-[10px] object-cover",
-        compact
-          ? "size-12 min-[360px]:size-[76px]"
-          : "size-16 min-[360px]:size-[94px]",
-      )}
     />
   );
 }
@@ -687,10 +670,16 @@ function FilterChip({
       type="button"
       aria-pressed={selected}
       onClick={onClick}
+      onFocus={(event) =>
+        event.currentTarget.scrollIntoView?.({
+          block: "nearest",
+          inline: "nearest",
+        })
+      }
       className={cn(
         selected
-          ? "min-h-11 shrink-0 rounded-[10px] bg-primary px-3 text-sm font-bold text-primary-foreground"
-          : "min-h-11 shrink-0 rounded-[10px] border border-border bg-surface px-3 text-sm font-semibold",
+          ? "min-h-11 shrink-0 rounded-[10px] bg-primary px-3 text-sm font-bold whitespace-nowrap text-primary-foreground"
+          : "min-h-11 shrink-0 rounded-[10px] border border-border bg-surface px-3 text-sm font-semibold whitespace-nowrap",
         preview && selected && "bg-primary text-primary-foreground",
       )}
     >

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PublicMenu } from "./public-menu";
@@ -48,6 +48,28 @@ const offers: PublicOffer[] = [
 describe("menú público", () => {
   beforeEach(() => {
     push.mockReset();
+  });
+
+  it("usa la ruta pública de la foto y muestra el marcador si falla", () => {
+    const code = "a".repeat(32);
+    const { container } = render(
+      <PublicMenu
+        publicCode={code}
+        merchantName="Taquería"
+        title="Menú"
+        branches={[centro]}
+        branch={centro}
+        offers={[{ ...offers[0], hasPhoto: true }]}
+      />,
+    );
+    const photo = container.querySelector("img");
+    expect(photo).toHaveAttribute(
+      "src",
+      `/api/m/${code}/foto/${offers[0].productId}`,
+    );
+    fireEvent.error(photo!);
+    expect(container.querySelector("img")).not.toBeInTheDocument();
+    expect(container.querySelector(".lucide-image-off")).toBeInTheDocument();
   });
 
   it("la vista previa filtra y calcula el total sin ofrecer pago ni último pedido", async () => {

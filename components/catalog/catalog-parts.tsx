@@ -10,11 +10,14 @@ export function ProductThumb({
   hasPhoto,
   compact = false,
   className,
+  src,
 }: {
   productId: string;
   hasPhoto: boolean;
   compact?: boolean;
   className?: string;
+  /** URL autorizada de la foto cuando la vista no es de administración. */
+  src?: string;
 }) {
   const [failed, setFailed] = useState(false);
   const size = cn(
@@ -39,7 +42,7 @@ export function ProductThumb({
     // eslint-disable-next-line @next/next/no-img-element
     <img
       alt=""
-      src={`/api/productos/${productId}/foto`}
+      src={src ?? `/api/productos/${productId}/foto`}
       loading="lazy"
       decoding="async"
       onError={() => setFailed(true)}
