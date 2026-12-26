@@ -155,13 +155,17 @@ describe("menú público", () => {
     expect(screen.getByText("Agotado")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Agregar Agua" })).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
-    expect(screen.getByText("$20.00 MXN")).toBeInTheDocument();
+    expect(
+      screen.getByText("Total").parentElement?.parentElement,
+    ).toHaveTextContent("$20.00 MXN");
     const add = screen.getByRole("button", { name: "Agregar Taco" });
     await user.click(add);
     await user.click(add);
     await user.click(add);
     expect(add).toBeDisabled();
-    expect(screen.getByText("$80.00 MXN")).toBeInTheDocument();
+    expect(
+      screen.getByText("Total").parentElement?.parentElement,
+    ).toHaveTextContent("$80.00 MXN");
   });
 
   it("cambiar de sucursal con carrito pide confirmación y lo vacía", async () => {
@@ -183,7 +187,9 @@ describe("menú público", () => {
       within(dialog).getByRole("button", { name: "Seguir aquí" }),
     );
     expect(push).not.toHaveBeenCalled();
-    expect(screen.getByText("$20.00 MXN")).toBeInTheDocument();
+    expect(
+      screen.getByText("Total").parentElement?.parentElement,
+    ).toHaveTextContent("$20.00 MXN");
 
     await user.selectOptions(screen.getByLabelText("Sucursal"), plaza.id);
     await user.click(
@@ -288,6 +294,11 @@ describe("menú público", () => {
     expect(
       screen.getByRole("button", { name: "Pagar con CoDi" }),
     ).toBeDisabled();
+    expect(
+      screen
+        .getByRole("button", { name: "Pagar con CoDi" })
+        .querySelector(".lucide-qr-code"),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Volver al menú" }));
     await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
     await user.click(screen.getByRole("button", { name: /Ver pedido/ }));

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, MapPin } from "lucide-react";
+import { ArrowLeft, MapPin, QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   CatalogSearch,
@@ -438,17 +438,19 @@ export function PublicMenu({
         <button
           type="button"
           onClick={() => setReviewing(false)}
-          className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold lg:hidden"
+          className="inline-flex min-h-11 items-center justify-start gap-2 text-lg font-bold text-primary lg:hidden"
         >
-          <ArrowLeft aria-hidden="true" className="size-4" />
+          <ArrowLeft aria-hidden="true" className="size-5" />
           Volver al menú
         </button>
         <section id="pedido" className="flex flex-col gap-4">
           <h2 className="text-[34px] leading-10 font-bold">Tu pedido</h2>
-          <p className="text-sm text-ink-500 lg:hidden">
-            {`${merchantName} · ${branch.name}`}
+          <p className="text-lg leading-6 font-bold text-foreground lg:hidden">
+            {`${merchantName} · ${/^sucursal\b/i.test(branch.name) ? branch.name : `Sucursal ${branch.name}`}`}
             {branch.address ? (
-              <span className="block">{branch.address}</span>
+              <span className="block text-base font-semibold text-ink-500">
+                {branch.address}
+              </span>
             ) : null}
           </p>
           {lines.length === 0 ? (
@@ -504,10 +506,18 @@ export function PublicMenu({
               ))}
             </ul>
           )}
-          <p className="flex items-center justify-between rounded-[10px] border border-border bg-surface-subtle px-4 py-3 text-lg font-bold tabular-nums">
-            <span>Total</span>
-            <span>{formatMxn(totalCents)} MXN</span>
-          </p>
+          <div className="flex items-center justify-between gap-3 rounded-lg bg-financial p-4 text-on-financial">
+            <div>
+              <p className="text-xl font-extrabold">Total</p>
+              <p className="mt-1 text-base font-bold">
+                {units} {units === 1 ? "producto" : "productos"}
+              </p>
+            </div>
+            <span className="text-2xl font-extrabold tabular-nums">
+              {formatMxn(totalCents)}{" "}
+              <span className="text-sm font-normal">MXN</span>
+            </span>
+          </div>
         </section>
 
         {!preview && lastOrder ? (
@@ -553,8 +563,10 @@ export function PublicMenu({
             <Button
               type="submit"
               size="lg"
+              className="text-lg font-extrabold"
               disabled={busy || (!attempt && lines.length === 0)}
             >
+              {!busy && !attempt ? <QrCode aria-hidden="true" /> : null}
               {busy
                 ? "Abriendo el pago…"
                 : attempt
