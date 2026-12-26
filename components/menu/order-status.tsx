@@ -21,9 +21,11 @@ const PAYMENT = {
 export function OrderStatus({
   order,
   trackingUrl,
+  simulatorUrl = null,
 }: {
   order: TrackedOrder;
   trackingUrl: string;
+  simulatorUrl?: string | null;
 }) {
   const [copied, setCopied] = useState(false);
   const steps = [
@@ -176,6 +178,14 @@ export function OrderStatus({
           </a>
         ) : null}
       </section>
+      {simulatorUrl && paid ? (
+        <a
+          href={simulatorUrl}
+          className="text-center text-sm font-semibold text-primary underline"
+        >
+          Abrir simulador de prueba local
+        </a>
+      ) : null}
       <Button
         type="button"
         variant="outline"

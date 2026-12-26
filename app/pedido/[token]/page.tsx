@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getDb } from "@/adapters/db/client";
 import { OrderPoll } from "@/components/menu/order-poll";
@@ -9,6 +10,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getPublicConfig } from "@/lib/config/public-env";
 import { orderPath } from "@/lib/routes";
 import { getTrackedOrder } from "@/modules/menu/tracking";
+import { getLocalMockMenuOrder } from "@/modules/menu/local-payment";
+import {
+  isLocalMenuSimulatorAllowed,
+  localMenuSimulatorPath,
+} from "@/modules/menu/local-payment-guard";
 
 type Params = Promise<{ token: string }>;
 
@@ -29,16 +35,33 @@ async function OrderContent({ params }: { params: Params }) {
   const { token } = await params;
   const order = await getTrackedOrder(getDb(), token);
   if (!order) notFound();
+  const host = (await headers()).get("host");
+  const localMock = isLocalMenuSimulatorAllowed(host)
+    ? await getLocalMockMenuOrder(getDb(), token)
+    : null;
+  const simulatorUrl = localMock ? localMenuSimulatorPath(token) : null;
   const waiting =
     order.paymentStatus === "created" ||
     order.paymentStatus === "waiting_payment" ||
     order.paymentStatus === "qr_uncertain";
-  const trackingUrl = `${getPublicConfig().appUrl.replace(/\/$/, "")}${orderPath(order.accessToken)}`;
+  const trackingBase =
+    localMock && host
+      ? `http://${host}`
+      : getPublicConfig().appUrl.replace(/\/$/, "");
+  const trackingUrl = `${trackingBase}${orderPath(order.accessToken)}`;
 
   return (
     <AppShell>
       <OrderPoll active={waiting} />
-      <OrderStatus order={order} trackingUrl={trackingUrl} />
+      <OrderStatus
+        order={
+          simulatorUrl && order.paymentUrl
+            ? { ...order, paymentUrl: simulatorUrl }
+            : order
+        }
+        trackingUrl={trackingUrl}
+        simulatorUrl={simulatorUrl}
+      />
     </AppShell>
   );
 }

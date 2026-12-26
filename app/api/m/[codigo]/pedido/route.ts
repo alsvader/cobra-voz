@@ -6,6 +6,7 @@ import { PeyNotConfiguredError, getPeyAdapter } from "@/adapters/pey";
 import { idempotencyKeySchema } from "@/modules/charges/schemas";
 import { checkoutRegisterSale } from "@/modules/register/checkout";
 import { errorJson, privateJson } from "@/lib/security/responses";
+import { selectMenuPaymentUrl } from "@/modules/menu/local-payment-guard";
 
 const bodySchema = z.strictObject({
   branchId: z.uuid(),
@@ -100,7 +101,12 @@ export async function POST(request: Request, { params }: RouteContext) {
         accessToken: result.accessToken,
         reference: result.charge.reference,
         totalCents: result.totalCents,
-        paymentUrl: result.charge.paymentLink?.url ?? null,
+        paymentUrl: selectMenuPaymentUrl(
+          result.charge.paymentLink?.url ?? null,
+          result.accessToken ?? null,
+          request.headers.get("host"),
+          pey.kind,
+        ),
         chargeStatus: result.charge.status,
         replayed: result.replayed,
       },
