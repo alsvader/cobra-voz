@@ -1,9 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ArrowLeft, ChevronRight } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, ChevronRight, MapPin } from "lucide-react";
 import { ProductThumb } from "@/components/catalog/catalog-parts";
 import { formatMxn } from "@/modules/charges/amount";
 import { orderPath, publicMenuPath } from "@/lib/routes";
+import type { PublicBranch } from "@/modules/menu/service";
 import {
   ORDER_TOKEN,
   parseStoredOrders,
@@ -21,10 +23,17 @@ type Purchase = {
 export function Purchases({
   publicCode,
   branchId,
+  header,
 }: {
   publicCode: string;
   branchId?: string;
+  header?: {
+    merchantName: string;
+    branches: PublicBranch[];
+    branch: PublicBranch | null;
+  } | null;
 }) {
+  const router = useRouter();
   const [orders, setOrders] = useState<Purchase[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [retry, setRetry] = useState(0);
@@ -64,6 +73,51 @@ export function Purchases({
   }, [publicCode, retry]);
   return (
     <div className="flex flex-col py-4">
+      {header ? (
+        <header className="mb-5 hidden flex-col gap-2 md:max-xl:portrait:flex xl:flex">
+          <h2 className="text-[34px] leading-10 font-bold tracking-tight text-foreground">
+            {header.merchantName}
+          </h2>
+          {header.branches.length > 1 ? (
+            <label className="relative flex min-h-12 items-center gap-2 rounded-[10px] border border-border bg-surface px-3">
+              <MapPin
+                aria-hidden="true"
+                className="size-5 shrink-0 text-primary"
+              />
+              <span className="sr-only">Sucursal</span>
+              <select
+                className="min-h-11 w-full bg-transparent font-bold"
+                value={header.branch?.id ?? ""}
+                onChange={(event) => {
+                  if (event.target.value)
+                    router.push(
+                      `${publicMenuPath(publicCode)}/compras?sucursal=${encodeURIComponent(event.target.value)}`,
+                    );
+                }}
+              >
+                {!header.branch ? (
+                  <option value="">Elegir sucursal</option>
+                ) : null}
+                {header.branches.map((branch) => (
+                  <option key={branch.id} value={branch.id}>
+                    {branch.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : header.branch ? (
+            <p className="flex items-center gap-2 font-semibold">
+              <MapPin aria-hidden="true" className="size-5 text-primary" />
+              {header.branch.name}
+            </p>
+          ) : null}
+          {header.branch?.address ? (
+            <p className="text-sm text-muted-foreground">
+              {header.branch.address}
+            </p>
+          ) : null}
+        </header>
+      ) : null}
       <a
         href={publicMenuPath(publicCode, branchId)}
         className="inline-flex min-h-11 items-center gap-2 self-start text-base font-bold text-primary"
@@ -75,7 +129,13 @@ export function Purchases({
         Mis compras
       </h1>
       {orders[0]?.merchantName ? (
-        <p className="mt-3 text-lg leading-6 font-bold text-foreground">
+        <p
+          className={
+            header
+              ? "mt-3 text-lg leading-6 font-bold text-foreground md:max-xl:portrait:hidden xl:hidden"
+              : "mt-3 text-lg leading-6 font-bold text-foreground"
+          }
+        >
           {orders[0].merchantName}
         </p>
       ) : null}
