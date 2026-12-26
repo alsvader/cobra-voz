@@ -62,7 +62,6 @@ export function PublicMenu({
   const router = useRouter();
   const [category, setCategory] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [reviewing, setReviewing] = useState(false);
   const [pendingBranchId, setPendingBranchId] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [whatsapp, setWhatsapp] = useState("");
@@ -75,6 +74,36 @@ export function PublicMenu({
   const submitting = useRef(false);
   const [idempotencyKey, setIdempotencyKey] = useState<string | null>(null);
   const cartKey = `cobravoz.carrito.${preview ? "preview." : ""}${publicCode}.${branch.id}`;
+  const reviewKey = `${cartKey}.confirmar`;
+  const reviewFallback = useRef<Record<string, boolean>>({});
+  const reviewing = useSyncExternalStore(
+    (onChange) => {
+      window.addEventListener("storage", onChange);
+      window.addEventListener("cobravoz-review", onChange);
+      return () => {
+        window.removeEventListener("storage", onChange);
+        window.removeEventListener("cobravoz-review", onChange);
+      };
+    },
+    () => {
+      try {
+        return window.sessionStorage.getItem(reviewKey) === "1";
+      } catch {
+        return reviewFallback.current[reviewKey] ?? false;
+      }
+    },
+    () => false,
+  );
+  function setReviewing(value: boolean) {
+    reviewFallback.current[reviewKey] = value;
+    try {
+      if (value) window.sessionStorage.setItem(reviewKey, "1");
+      else window.sessionStorage.removeItem(reviewKey);
+    } catch {
+      /* La vista sigue disponible en memoria si se bloquea el almacenamiento. */
+    }
+    window.dispatchEvent(new Event("cobravoz-review"));
+  }
   const cartFallback = useRef<Record<string, string>>({});
   const cartSnapshot = useSyncExternalStore(
     (onChange) => {
@@ -226,6 +255,7 @@ export function PublicMenu({
 
   function goToBranch(branchId: string) {
     setPendingBranchId(null);
+    setReviewing(false);
     clearCart();
     const destinationKey = `cobravoz.carrito.${preview ? "preview." : ""}${publicCode}.${branchId}`;
     try {
@@ -306,6 +336,7 @@ export function PublicMenu({
         at: orderTimestamp(),
       });
       clearCart();
+      setReviewing(false);
       saveAttempt(null);
       if (body.paymentUrl) {
         window.location.assign(body.paymentUrl);
@@ -539,7 +570,7 @@ export function PublicMenu({
 
       <aside
         className={cn(
-          "mx-auto w-full max-w-2xl flex-col gap-4",
+          "mx-auto w-full max-w-2xl flex-col gap-4 min-[960px]:max-xl:landscape:max-w-none",
           reviewing ? "flex" : "hidden",
         )}
       >
@@ -568,137 +599,161 @@ export function PublicMenu({
               </span>
             ) : null}
           </p>
-          {lines.length > 0 ? (
-            <button
-              type="button"
-              className="inline-flex min-h-11 items-center justify-end gap-2 self-end font-semibold text-status-error"
-              onClick={() => setConfirmClear(true)}
-            >
-              <Trash2 aria-hidden="true" className="size-5" />
-              Eliminar todos
-            </button>
-          ) : null}
-          {lines.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Todavía no agregas nada.
-            </p>
-          ) : (
-            <ul className="divide-y divide-border overflow-hidden rounded-[12px] border border-border bg-surface px-[10px]">
-              {lines.map((line) => (
-                <li
-                  key={line.productId}
-                  className="flex min-w-0 items-center gap-2 py-3"
-                >
-                  <OfferThumb
-                    offer={line}
-                    publicCode={publicCode}
-                    preview={preview}
-                  />
-                  <div className="min-w-0 flex-1 self-stretch py-1">
-                    <p className="break-words text-base leading-5 font-bold">
-                      {line.name}
-                    </p>
-                    <p className="mt-1 text-xs text-ink-500">
-                      Precio unitario
-                      <br />
-                      <span className="text-sm tabular-nums">
-                        {formatMxn(line.priceCents)}
-                      </span>
-                    </p>
-                  </div>
-                  <div className="flex w-[104px] shrink-0 flex-col items-end justify-between self-stretch py-1">
-                    <p className="text-right text-sm font-bold tabular-nums">
-                      <span className="sr-only">Subtotal </span>
-                      {formatMxn(line.priceCents * line.quantity)}
-                    </p>
-                    <QuantityControl
-                      name={line.name}
-                      cart
-                      quantity={line.quantity}
-                      disabled={
-                        line.soldOut ||
-                        line.quantity >= Math.min(99, line.availableUnits ?? 99)
-                      }
-                      onDecrease={() =>
-                        setQuantity(line.productId, line.quantity - 1)
-                      }
-                      onIncrease={() =>
-                        setQuantity(line.productId, line.quantity + 1)
-                      }
-                    />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="flex items-center justify-between gap-3 rounded-lg bg-financial p-4 text-on-financial">
-            <div>
-              <p className="text-xl font-extrabold">Total</p>
-              <p className="mt-1 text-base font-bold">
-                {units} {units === 1 ? "producto" : "productos"}
-              </p>
+          <div className="flex flex-col gap-4 min-[960px]:max-xl:landscape:grid min-[960px]:max-xl:landscape:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] min-[960px]:max-xl:landscape:items-start min-[960px]:max-xl:landscape:gap-6">
+            <div className="flex min-w-0 flex-col gap-4">
+              <div className="flex min-h-11 items-center justify-end gap-3 min-[960px]:max-xl:landscape:justify-between">
+                <h3 className="hidden text-lg font-bold min-[960px]:max-xl:landscape:block">
+                  Productos
+                </h3>
+                {lines.length > 0 ? (
+                  <button
+                    type="button"
+                    className="inline-flex min-h-11 items-center justify-end gap-2 self-end font-semibold text-status-error"
+                    onClick={() => setConfirmClear(true)}
+                  >
+                    <Trash2 aria-hidden="true" className="size-5" />
+                    Eliminar todos
+                  </button>
+                ) : null}
+              </div>
+              {lines.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Todavía no agregas nada.
+                </p>
+              ) : (
+                <ul className="divide-y divide-border overflow-hidden rounded-[12px] border border-border bg-surface px-[10px]">
+                  {lines.map((line) => (
+                    <li
+                      key={line.productId}
+                      className="flex min-w-0 items-center gap-2 py-3"
+                    >
+                      <OfferThumb
+                        offer={line}
+                        publicCode={publicCode}
+                        preview={preview}
+                      />
+                      <div className="min-w-0 flex-1 self-stretch py-1">
+                        <p className="break-words text-base leading-5 font-bold">
+                          {line.name}
+                        </p>
+                        <p className="mt-1 text-xs text-ink-500">
+                          Precio unitario
+                          <br />
+                          <span className="text-sm tabular-nums">
+                            {formatMxn(line.priceCents)}
+                          </span>
+                        </p>
+                      </div>
+                      <div className="flex w-[104px] shrink-0 flex-col items-end justify-between self-stretch py-1">
+                        <div className="flex items-center justify-end">
+                          <p className="text-right text-sm font-bold tabular-nums">
+                            <span className="sr-only">Subtotal </span>
+                            {formatMxn(line.priceCents * line.quantity)}
+                          </p>
+                          <button
+                            type="button"
+                            aria-label={`Eliminar ${line.name} del pedido`}
+                            className="flex size-11 shrink-0 items-center justify-center text-status-error"
+                            onClick={() => setQuantity(line.productId, 0)}
+                          >
+                            <Trash2 aria-hidden="true" className="size-5" />
+                          </button>
+                        </div>
+                        <QuantityControl
+                          name={line.name}
+                          cart
+                          quantity={line.quantity}
+                          disabled={
+                            line.soldOut ||
+                            line.quantity >=
+                              Math.min(99, line.availableUnits ?? 99)
+                          }
+                          onDecrease={() =>
+                            setQuantity(line.productId, line.quantity - 1)
+                          }
+                          onIncrease={() =>
+                            setQuantity(line.productId, line.quantity + 1)
+                          }
+                        />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
-            <span className="text-2xl font-extrabold tabular-nums">
-              {formatMxn(totalCents)}{" "}
-              <span className="text-sm font-normal">MXN</span>
-            </span>
+            <div className="flex min-w-0 flex-col gap-4 min-[960px]:max-xl:landscape:sticky min-[960px]:max-xl:landscape:top-6">
+              <h3 className="hidden min-h-11 items-center text-lg font-bold min-[960px]:max-xl:landscape:flex">
+                Resumen del pedido
+              </h3>
+              <div className="flex items-center justify-between gap-3 rounded-lg bg-financial p-4 text-on-financial">
+                <div>
+                  <p className="text-xl font-extrabold">Total</p>
+                  <p className="mt-1 text-base font-bold">
+                    {units} {units === 1 ? "producto" : "productos"}
+                  </p>
+                </div>
+                <span className="text-2xl font-extrabold tabular-nums">
+                  {formatMxn(totalCents)}{" "}
+                  <span className="text-sm font-normal">MXN</span>
+                </span>
+              </div>
+              {!preview && !branch.ordersPaused ? (
+                <form
+                  className="flex flex-col gap-4"
+                  noValidate
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void pay();
+                  }}
+                >
+                  <TextField
+                    label="WhatsApp"
+                    name="whatsapp"
+                    placeholder="10 dígitos"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    value={whatsapp}
+                    error={phoneError ?? undefined}
+                    hint="Lo usaremos para avisarte sobre este pedido."
+                    required
+                    onChange={(event) => {
+                      setWhatsapp(event.target.value);
+                      setPhoneError(null);
+                      setIdempotencyKey(null);
+                    }}
+                    onBlur={() => {
+                      if (whatsapp && !validPhone)
+                        setPhoneError("Escribe un WhatsApp de 10 dígitos.");
+                    }}
+                  />
+                  {trialCents != null ? (
+                    <p className="rounded-[10px] bg-[#FEF3C7] px-4 py-3 text-sm font-bold text-[#854D0E]">{`Importe de prueba: ${formatMxn(trialCents)} MXN`}</p>
+                  ) : null}
+                  {message ? (
+                    <Notice tone="warning" label="Revisa el pedido">
+                      {message}
+                    </Notice>
+                  ) : null}
+                  <Button
+                    type="submit"
+                    size="lg"
+                    className="text-lg font-extrabold"
+                    disabled={
+                      busy || (!attempt && (lines.length === 0 || !validPhone))
+                    }
+                  >
+                    {!busy && !attempt ? <QrCode aria-hidden="true" /> : null}
+                    {busy
+                      ? "Abriendo el pago…"
+                      : attempt
+                        ? "Recuperar intento"
+                        : "Pagar con CoDi"}
+                  </Button>
+                </form>
+              ) : null}
+            </div>
           </div>
         </section>
-
-        {!preview && !branch.ordersPaused ? (
-          <form
-            className="flex flex-col gap-4"
-            noValidate
-            onSubmit={(event) => {
-              event.preventDefault();
-              void pay();
-            }}
-          >
-            <TextField
-              label="WhatsApp"
-              name="whatsapp"
-              placeholder="10 dígitos"
-              inputMode="tel"
-              autoComplete="tel"
-              value={whatsapp}
-              error={phoneError ?? undefined}
-              hint="Lo usaremos para avisarte sobre este pedido."
-              required
-              onChange={(event) => {
-                setWhatsapp(event.target.value);
-                setPhoneError(null);
-                setIdempotencyKey(null);
-              }}
-              onBlur={() => {
-                if (whatsapp && !validPhone)
-                  setPhoneError("Escribe un WhatsApp de 10 dígitos.");
-              }}
-            />
-            {trialCents != null ? (
-              <p className="rounded-[10px] bg-[#FEF3C7] px-4 py-3 text-sm font-bold text-[#854D0E]">{`Importe de prueba: ${formatMxn(trialCents)} MXN`}</p>
-            ) : null}
-            {message ? (
-              <Notice tone="warning" label="Revisa el pedido">
-                {message}
-              </Notice>
-            ) : null}
-            <Button
-              type="submit"
-              size="lg"
-              className="text-lg font-extrabold"
-              disabled={
-                busy || (!attempt && (lines.length === 0 || !validPhone))
-              }
-            >
-              {!busy && !attempt ? <QrCode aria-hidden="true" /> : null}
-              {busy
-                ? "Abriendo el pago…"
-                : attempt
-                  ? "Recuperar intento"
-                  : "Pagar con CoDi"}
-            </Button>
-          </form>
-        ) : null}
 
         <p className="pt-4 text-center text-sm text-ink-500">
           Powered by <strong className="text-foreground">CobraVoz</strong>

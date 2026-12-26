@@ -49,6 +49,7 @@ describe("menú público", () => {
   beforeEach(() => {
     push.mockReset();
     window.localStorage.clear();
+    window.sessionStorage.clear();
   });
 
   it("usa la ruta pública de la foto y muestra el marcador si falla", () => {
@@ -388,6 +389,68 @@ describe("menú público", () => {
     expect(
       screen.getByRole("button", { name: /Ver pedido, 0 productos/ }),
     ).toBeDisabled();
+  });
+
+  it("recupera la vista de confirmación al recargar y recuerda volver al menú", async () => {
+    const user = userEvent.setup();
+    const props = {
+      publicCode: "recarga-vista",
+      merchantName: "Taquería",
+      title: "Menú",
+      branches: [centro],
+      branch: centro,
+      offers,
+    };
+    const view = render(<PublicMenu {...props} />);
+    await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
+    await user.click(screen.getByRole("button", { name: /Ver pedido/ }));
+    view.unmount();
+    const reloaded = render(<PublicMenu {...props} />);
+    expect(
+      screen.getByRole("heading", { name: "Confirmar tu pedido" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Eliminar Taco del pedido" }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Volver al menú" }));
+    reloaded.unmount();
+    render(<PublicMenu {...props} />);
+    expect(
+      screen.getByRole("button", { name: /Ver pedido, 1 producto/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("elimina todas las unidades de un producto y conserva los demás", async () => {
+    const user = userEvent.setup();
+    render(
+      <PublicMenu
+        publicCode="eliminar"
+        merchantName="Taquería"
+        title="Menú"
+        branches={[centro]}
+        branch={centro}
+        offers={[
+          offers[0],
+          { ...offers[1], soldOut: false, availableUnits: 5 },
+        ]}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
+    await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
+    await user.click(screen.getByRole("button", { name: "Agregar Agua" }));
+    await user.click(screen.getByRole("button", { name: /Ver pedido/ }));
+    await user.click(
+      screen.getByRole("button", { name: "Eliminar Taco del pedido" }),
+    );
+    expect(
+      screen.queryByRole("button", { name: "Eliminar Taco del pedido" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Eliminar Agua del pedido" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Total").parentElement?.parentElement,
+    ).toHaveTextContent("$15.00");
   });
 
   it("conserva la selección al recargar y no mezcla sucursales", async () => {
