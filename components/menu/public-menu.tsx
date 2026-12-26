@@ -24,8 +24,12 @@ import type { PublicBranch, PublicOffer } from "@/modules/menu/service";
 import { cn } from "@/lib/utils";
 import { orderPath, publicMenuPath } from "@/lib/routes";
 import {
+  ORDERS_EVENT,
+  ORDER_TOKEN,
   orderTimestamp,
+  parseStoredOrders,
   rememberStoredOrder,
+  storedOrdersKey,
 } from "@/modules/menu/stored-orders";
 
 export function PublicMenu({
@@ -137,6 +141,29 @@ export function PublicMenu({
     else window.localStorage.setItem(attemptKey, value);
     window.dispatchEvent(new Event("cobravoz-attempt"));
   }
+  const hasOrders = useSyncExternalStore(
+    (onChange) => {
+      window.addEventListener("storage", onChange);
+      window.addEventListener(ORDERS_EVENT, onChange);
+      return () => {
+        window.removeEventListener("storage", onChange);
+        window.removeEventListener(ORDERS_EVENT, onChange);
+      };
+    },
+    () => {
+      try {
+        const previous = window.localStorage.getItem(storageKey);
+        return (
+          parseStoredOrders(
+            window.localStorage.getItem(storedOrdersKey(publicCode)),
+          ).length > 0 || !!(previous && ORDER_TOKEN.test(previous))
+        );
+      } catch {
+        return false;
+      }
+    },
+    () => false,
+  );
 
   const lines = offers
     .map((offer) => ({
@@ -371,10 +398,10 @@ export function PublicMenu({
           </Notice>
         ) : null}
 
-        {!preview ? (
+        {!preview && hasOrders ? (
           <a
             href={`${publicMenuPath(publicCode)}/compras?sucursal=${encodeURIComponent(branch.id)}`}
-            className="flex min-h-14 items-center justify-between rounded-lg border border-border bg-surface px-4 font-bold text-primary"
+            className="inline-flex min-h-11 items-center gap-1 self-start font-bold text-primary underline-offset-4 hover:underline"
           >
             <span>Mis compras</span>
             <ChevronRight aria-hidden="true" className="size-5" />

@@ -142,6 +142,10 @@ describe("menú público", () => {
 
   it("muestra precio y existencias, y no deja pedir lo agotado", async () => {
     const user = userEvent.setup();
+    window.localStorage.setItem(
+      `cobravoz.pedidos.${"a".repeat(32)}`,
+      JSON.stringify([{ token: "c".repeat(32) }]),
+    );
     render(
       <PublicMenu
         publicCode={"a".repeat(32)}
@@ -174,6 +178,52 @@ describe("menú público", () => {
     expect(
       screen.getByText("Total").parentElement?.parentElement,
     ).toHaveTextContent("$80.00 MXN");
+  });
+
+  it("muestra Mis compras solo cuando hay un pedido guardado del negocio", () => {
+    const code = "a".repeat(32);
+    const { rerender } = render(
+      <PublicMenu
+        publicCode={code}
+        merchantName="Taquería"
+        title="Menú"
+        branches={[centro]}
+        branch={centro}
+        offers={offers}
+      />,
+    );
+    expect(
+      screen.queryByRole("link", { name: "Mis compras" }),
+    ).not.toBeInTheDocument();
+    window.localStorage.setItem(
+      `cobravoz.pedidos.${code}`,
+      JSON.stringify([{ token: "b".repeat(32) }]),
+    );
+    fireEvent(window, new Event("cobravoz-orders"));
+    expect(
+      screen.getByRole("link", { name: "Mis compras" }),
+    ).toBeInTheDocument();
+    rerender(
+      <PublicMenu
+        publicCode={"d".repeat(32)}
+        merchantName="Otro"
+        title="Menú"
+        branches={[centro]}
+        branch={centro}
+        offers={offers}
+      />,
+    );
+    expect(
+      screen.queryByRole("link", { name: "Mis compras" }),
+    ).not.toBeInTheDocument();
+    window.localStorage.setItem(
+      `cobravoz.pedido.${"d".repeat(32)}`,
+      "e".repeat(32),
+    );
+    fireEvent(window, new Event("storage"));
+    expect(
+      screen.getByRole("link", { name: "Mis compras" }),
+    ).toBeInTheDocument();
   });
 
   it("cambiar de sucursal con carrito pide confirmación y lo vacía", async () => {
