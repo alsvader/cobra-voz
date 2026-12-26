@@ -363,6 +363,43 @@ export function PublicMenu({
 
   return (
     <div className="flex flex-col gap-5 py-2">
+      <header
+        className={cn("flex flex-col gap-2", reviewing && "hidden xl:flex")}
+      >
+        <div className="px-2">
+          <h1 className="text-[34px] leading-10 font-bold tracking-tight text-foreground">
+            {merchantName}
+          </h1>
+        </div>
+        {others.length > 0 ? (
+          <label className="relative flex min-h-12 items-center gap-2 rounded-[10px] border border-border bg-surface px-3">
+            <MapPin
+              aria-hidden="true"
+              className="size-5 shrink-0 text-primary"
+            />
+            <span className="sr-only">Sucursal</span>
+            <select
+              className="min-h-11 w-full bg-transparent font-bold"
+              value={branch.id}
+              onChange={(event) => askBranch(event.target.value)}
+            >
+              {branches.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <p className="flex items-center gap-2 font-semibold">
+            <MapPin aria-hidden="true" className="size-5 text-primary" />
+            {branch.name}
+          </p>
+        )}
+        {branch.address ? (
+          <p className="text-sm text-muted-foreground">{branch.address}</p>
+        ) : null}
+      </header>
       <div
         className={cn(
           "flex flex-col gap-5",
@@ -377,41 +414,6 @@ export function PublicMenu({
             Vista previa · No genera pedidos
           </p>
         ) : null}
-        <header className="flex flex-col gap-2">
-          <div className="px-2">
-            <h1 className="text-[34px] leading-10 font-bold tracking-tight text-foreground">
-              {merchantName}
-            </h1>
-          </div>
-          {others.length > 0 ? (
-            <label className="relative flex min-h-12 items-center gap-2 rounded-[10px] border border-border bg-surface px-3">
-              <MapPin
-                aria-hidden="true"
-                className="size-5 shrink-0 text-primary"
-              />
-              <span className="sr-only">Sucursal</span>
-              <select
-                className="min-h-11 w-full bg-transparent font-bold"
-                value={branch.id}
-                onChange={(event) => askBranch(event.target.value)}
-              >
-                {branches.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : (
-            <p className="flex items-center gap-2 font-semibold">
-              <MapPin aria-hidden="true" className="size-5 text-primary" />
-              {branch.name}
-            </p>
-          )}
-          {branch.address ? (
-            <p className="text-sm text-muted-foreground">{branch.address}</p>
-          ) : null}
-        </header>
 
         {attempt && !preview ? (
           <Notice tone="warning" label="Pedido pendiente de recuperar">
@@ -570,7 +572,7 @@ export function PublicMenu({
 
       <aside
         className={cn(
-          "mx-auto w-full max-w-2xl flex-col gap-4 min-[960px]:max-xl:landscape:max-w-none",
+          "mx-auto w-full max-w-2xl flex-col gap-4 min-[960px]:max-xl:landscape:max-w-none xl:max-w-none",
           reviewing ? "flex" : "hidden",
         )}
       >
@@ -591,7 +593,7 @@ export function PublicMenu({
           <h2 className="text-[34px] leading-10 font-bold">
             Confirmar tu pedido
           </h2>
-          <p className="text-lg leading-6 font-bold text-foreground">
+          <p className="text-lg leading-6 font-bold text-foreground xl:hidden">
             {`${merchantName} · ${/^sucursal\b/i.test(branch.name) ? branch.name : `Sucursal ${branch.name}`}`}
             {branch.address ? (
               <span className="block text-base font-semibold text-ink-500">
@@ -599,10 +601,10 @@ export function PublicMenu({
               </span>
             ) : null}
           </p>
-          <div className="flex flex-col gap-4 min-[960px]:max-xl:landscape:grid min-[960px]:max-xl:landscape:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] min-[960px]:max-xl:landscape:items-start min-[960px]:max-xl:landscape:gap-6">
+          <div className="flex flex-col gap-4 min-[960px]:max-xl:landscape:grid min-[960px]:max-xl:landscape:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] min-[960px]:max-xl:landscape:items-start min-[960px]:max-xl:landscape:gap-6 xl:grid xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] xl:items-start xl:gap-6">
             <div className="flex min-w-0 flex-col gap-4">
-              <div className="flex min-h-11 items-center justify-end gap-3 min-[960px]:max-xl:landscape:justify-between">
-                <h3 className="hidden text-lg font-bold min-[960px]:max-xl:landscape:block">
+              <div className="flex min-h-11 items-center justify-end gap-3 min-[960px]:max-xl:landscape:justify-between xl:justify-between">
+                <h3 className="hidden text-lg font-bold min-[960px]:max-xl:landscape:block xl:block">
                   Productos
                 </h3>
                 {lines.length > 0 ? (
@@ -681,8 +683,8 @@ export function PublicMenu({
                 </ul>
               )}
             </div>
-            <div className="flex min-w-0 flex-col gap-4 min-[960px]:max-xl:landscape:sticky min-[960px]:max-xl:landscape:top-6">
-              <h3 className="hidden min-h-11 items-center text-lg font-bold min-[960px]:max-xl:landscape:flex">
+            <div className="flex min-w-0 flex-col gap-4 min-[960px]:max-xl:landscape:sticky min-[960px]:max-xl:landscape:top-6 xl:sticky xl:top-6">
+              <h3 className="hidden min-h-11 items-center text-lg font-bold min-[960px]:max-xl:landscape:flex xl:flex">
                 Resumen del pedido
               </h3>
               <div className="flex items-center justify-between gap-3 rounded-lg bg-financial p-4 text-on-financial">
