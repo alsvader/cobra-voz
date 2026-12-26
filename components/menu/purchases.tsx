@@ -75,7 +75,7 @@ export function Purchases({
         Mis compras
       </h1>
       {orders[0]?.merchantName ? (
-        <p className="mt-3 text-sm font-semibold text-ink-500">
+        <p className="mt-3 text-lg leading-6 font-bold text-foreground">
           {orders[0].merchantName}
         </p>
       ) : null}
@@ -109,7 +109,7 @@ export function Purchases({
           Aún no hay compras guardadas en este navegador.
         </p>
       ) : (
-        <ul className="mt-3 divide-y divide-border border-y border-border">
+        <ul className="mt-3 flex flex-col gap-3">
           {orders.map((order) => {
             const first = order.lines[0];
             const quantity = order.lines.reduce(
@@ -134,7 +134,7 @@ export function Purchases({
               <li key={order.token}>
                 <a
                   href={orderPath(order.token)}
-                  className="flex min-h-24 items-center gap-3 py-4"
+                  className="flex min-h-24 min-w-0 items-center gap-2 rounded-[12px] border border-border bg-surface p-2 min-[360px]:gap-3 min-[360px]:p-[10px]"
                 >
                   <ProductThumb
                     hasPhoto={!!first?.photoUrl}
