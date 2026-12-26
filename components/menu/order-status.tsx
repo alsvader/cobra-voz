@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowLeft,
   Check,
@@ -14,6 +14,7 @@ import { ProductThumb } from "@/components/catalog/catalog-parts";
 import { formatMxn } from "@/modules/charges/amount";
 import type { TrackedOrder } from "@/modules/menu/tracking";
 import { customerShareText, whatsAppLink } from "@/modules/menu/whatsapp";
+import { rememberViewedOrder } from "@/modules/menu/stored-orders";
 
 const PAYMENT = {
   missing: "Pago pendiente",
@@ -38,6 +39,23 @@ export function OrderStatus({
   purchasesPath?: string | null;
 }) {
   const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    const publicCode = /^\/m\/([0-9a-f]{32})(?:\?|$)/.exec(order.menuPath)?.[1];
+    if (!publicCode) return;
+    const timestamp = Date.parse(order.createdAt);
+    rememberViewedOrder(publicCode, {
+      token: order.accessToken,
+      reference: order.reference,
+      totalCents: order.totalCents,
+      at: Number.isNaN(timestamp) ? null : timestamp,
+    });
+  }, [
+    order.menuPath,
+    order.accessToken,
+    order.createdAt,
+    order.reference,
+    order.totalCents,
+  ]);
   const steps = [
     "Confirmado",
     "En preparación",
@@ -157,13 +175,13 @@ export function OrderStatus({
                   <li
                     key={label}
                     aria-current={index === current ? "step" : undefined}
-                    className={`flex min-h-10 items-center gap-3 rounded-lg px-2 ${index === current ? "bg-primary-soft font-bold text-primary" : ""}`}
+                    className={`flex min-h-10 items-center gap-3 rounded-lg px-2 ${index === current ? "bg-status-success font-bold text-white" : ""}`}
                   >
                     <span
                       aria-hidden="true"
                       className={`relative flex size-6 shrink-0 items-center justify-center rounded-full border-2 ${
                         index === current
-                          ? "border-primary bg-primary text-white"
+                          ? "border-white bg-white text-status-success"
                           : index < current
                             ? "border-status-confirmed bg-status-confirmed text-white"
                             : "border-border-interactive bg-surface"

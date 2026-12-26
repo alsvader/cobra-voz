@@ -7,20 +7,9 @@ import { PurchaseRowsSkeleton } from "@/components/menu/loading-skeletons";
 import { formatMxn } from "@/modules/charges/amount";
 import { orderPath, publicMenuPath } from "@/lib/routes";
 import type { PublicBranch } from "@/modules/menu/service";
-import {
-  ORDER_TOKEN,
-  parseStoredOrders,
-  storedOrdersKey,
-} from "@/modules/menu/stored-orders";
+import { storedOrderTokens } from "@/modules/menu/stored-orders";
+import { fetchPurchases, type Purchase } from "@/modules/menu/purchases-client";
 
-type Purchase = {
-  token: string;
-  reference: string | null;
-  merchantName: string;
-  createdAt: string;
-  totalCents: number;
-  lines: { name: string; quantity: number; photoUrl: string | null }[];
-};
 export function Purchases({
   publicCode,
   branchId,
@@ -42,24 +31,10 @@ export function Purchases({
     const controller = new AbortController();
     Promise.resolve()
       .then(async () => {
-        const tokens = parseStoredOrders(
-          localStorage.getItem(storedOrdersKey(publicCode)),
-        ).map((order) => order.token);
-        const legacy = localStorage.getItem(`cobravoz.pedido.${publicCode}`);
-        if (legacy && ORDER_TOKEN.test(legacy) && !tokens.includes(legacy))
-          tokens.unshift(legacy);
-        if (!tokens.length) return { orders: [] as Purchase[] };
-        const response = await fetch(
-          `/api/m/${encodeURIComponent(publicCode)}/compras`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ tokens: tokens.slice(0, 8) }),
-            signal: controller.signal,
-          },
-        );
-        if (!response.ok) throw new Error();
-        return response.json() as Promise<{ orders: Purchase[] }>;
+        const tokens = storedOrderTokens(publicCode);
+        return {
+          orders: await fetchPurchases(publicCode, tokens, controller.signal),
+        };
       })
       .then((data) => {
         if (!controller.signal.aborted) {

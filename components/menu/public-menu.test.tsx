@@ -1,6 +1,12 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PublicMenu } from "./public-menu";
 import type { PublicBranch, PublicOffer } from "@/modules/menu/service";
 
@@ -46,6 +52,7 @@ const offers: PublicOffer[] = [
 ];
 
 describe("menú público", () => {
+  afterEach(() => vi.unstubAllGlobals());
   beforeEach(() => {
     push.mockReset();
     window.localStorage.clear();
@@ -143,6 +150,10 @@ describe("menú público", () => {
 
   it("muestra precio y existencias, y no deja pedir lo agotado", async () => {
     const user = userEvent.setup();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: true, json: async () => ({ orders: [{}] }) })),
+    );
     window.localStorage.setItem(
       `cobravoz.pedidos.${"a".repeat(32)}`,
       JSON.stringify([{ token: "c".repeat(32) }]),
@@ -160,7 +171,9 @@ describe("menú público", () => {
     expect(
       screen.getByRole("heading", { name: "Taquería" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Mis compras" })).toHaveAttribute(
+    expect(
+      await screen.findByRole("link", { name: "Mis compras" }),
+    ).toHaveAttribute(
       "href",
       `/m/${"a".repeat(32)}/compras?sucursal=${centro.id}`,
     );
@@ -181,8 +194,13 @@ describe("menú público", () => {
     ).toHaveTextContent("$80.00 MXN");
   });
 
-  it("muestra Mis compras solo cuando hay un pedido guardado del negocio", () => {
+  it("muestra Mis compras solo cuando el pedido guardado existe en el negocio", async () => {
     const code = "a".repeat(32);
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ orders: [{}] }),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
     const { rerender } = render(
       <PublicMenu
         publicCode={code}
@@ -202,7 +220,7 @@ describe("menú público", () => {
     );
     fireEvent(window, new Event("cobravoz-orders"));
     expect(
-      screen.getByRole("link", { name: "Mis compras" }),
+      await screen.findByRole("link", { name: "Mis compras" }),
     ).toBeInTheDocument();
     rerender(
       <PublicMenu
@@ -223,7 +241,68 @@ describe("menú público", () => {
     );
     fireEvent(window, new Event("storage"));
     expect(
-      screen.getByRole("link", { name: "Mis compras" }),
+      await screen.findByRole("link", { name: "Mis compras" }),
+    ).toBeInTheDocument();
+  });
+
+  it("oculta Mis compras cuando los pedidos guardados ya no están disponibles", async () => {
+    const code = "a".repeat(32);
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ orders: [] }),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    window.localStorage.setItem(
+      `cobravoz.pedidos.${code}`,
+      JSON.stringify([{ token: "b".repeat(32) }]),
+    );
+    render(
+      <PublicMenu
+        publicCode={code}
+        merchantName="Taquería"
+        title="Menú"
+        branches={[centro]}
+        branch={centro}
+        offers={offers}
+      />,
+    );
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+    expect(
+      screen.queryByRole("link", { name: "Mis compras" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("vuelve a validar las compras al recuperar la conexión", async () => {
+    const code = "a".repeat(32);
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("sin conexión"))
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ orders: [{}] }),
+      });
+    vi.stubGlobal("fetch", fetchMock);
+    window.localStorage.setItem(
+      `cobravoz.pedidos.${code}`,
+      JSON.stringify([{ token: "b".repeat(32) }]),
+    );
+    render(
+      <PublicMenu
+        publicCode={code}
+        merchantName="Taquería"
+        title="Menú"
+        branches={[centro]}
+        branch={centro}
+        offers={offers}
+      />,
+    );
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(
+      screen.queryByRole("link", { name: "Mis compras" }),
+    ).not.toBeInTheDocument();
+    fireEvent(window, new Event("online"));
+    expect(
+      await screen.findByRole("link", { name: "Mis compras" }),
     ).toBeInTheDocument();
   });
 
@@ -337,15 +416,21 @@ describe("menú público", () => {
     await user.click(
       screen.getAllByRole("button", { name: "Recuperar intento" })[0],
     );
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(fetchMock.mock.calls[1][1].body).toBe(
-      fetchMock.mock.calls[0][1].body,
+    const checkoutCalls = fetchMock.mock.calls.filter(([url]) =>
+      String(url).endsWith("/pedido"),
     );
+    expect(checkoutCalls).toHaveLength(2);
+    expect(checkoutCalls[1][1].body).toBe(checkoutCalls[0][1].body);
     expect(
       window.localStorage.getItem(`cobravoz.pedido.${code}.intento`),
     ).toBeNull();
     expect(
       window.localStorage.getItem(`cobravoz.carrito.${code}.${centro.id}`),
+    ).toBeNull();
+    expect(
+      window.sessionStorage.getItem(
+        `cobravoz.carrito.${code}.${centro.id}.whatsapp`,
+      ),
     ).toBeNull();
     window.localStorage.removeItem(`cobravoz.pedido.${code}`);
   });
@@ -404,6 +489,7 @@ describe("menú público", () => {
     const view = render(<PublicMenu {...props} />);
     await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
     await user.click(screen.getByRole("button", { name: /Ver pedido/ }));
+    await user.type(screen.getByLabelText("WhatsApp"), "5512345678");
     expect(
       window.sessionStorage.getItem(
         `cobravoz.vista.confirmar.${props.publicCode}`,
@@ -420,6 +506,13 @@ describe("menú público", () => {
     expect(
       screen.getByRole("button", { name: "Eliminar Taco del pedido" }),
     ).toBeInTheDocument();
+    expect(screen.getByLabelText("WhatsApp")).toHaveValue("5512345678");
+    expect(
+      screen.getByRole("button", { name: "Pagar con CoDi" }),
+    ).toBeEnabled();
+    const phoneKey = `cobravoz.carrito.${props.publicCode}.${centro.id}.whatsapp`;
+    expect(window.sessionStorage.getItem(phoneKey)).toBe("5512345678");
+    expect(window.localStorage.getItem(phoneKey)).toBeNull();
     await user.click(screen.getByRole("button", { name: "Volver al menú" }));
     expect(
       window.sessionStorage.getItem(
@@ -432,6 +525,11 @@ describe("menú público", () => {
     expect(
       screen.getByRole("button", { name: /Ver pedido, 1 producto/ }),
     ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Ver pedido/ }));
+    await user.click(
+      screen.getByRole("button", { name: "Eliminar Taco del pedido" }),
+    );
+    expect(window.sessionStorage.getItem(phoneKey)).toBeNull();
   });
 
   it("elimina todas las unidades de un producto y conserva los demás", async () => {

@@ -1,6 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import type { TrackedOrder } from "@/modules/menu/tracking";
+import {
+  parseStoredOrders,
+  storedOrdersKey,
+} from "@/modules/menu/stored-orders";
 import { OrderStatus } from "./order-status";
 
 const order: TrackedOrder = {
@@ -37,6 +41,39 @@ const order: TrackedOrder = {
 };
 
 describe("seguimiento del pedido", () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it("guarda en este navegador un seguimiento válido al abrirlo", () => {
+    const code = "b".repeat(32);
+    render(
+      <OrderStatus
+        order={{ ...order, menuPath: `/m/${code}?sucursal=centro` }}
+        trackingUrl="https://example.com/pedido"
+      />,
+    );
+    expect(
+      parseStoredOrders(window.localStorage.getItem(storedOrdersKey(code))),
+    ).toMatchObject([
+      {
+        token: order.accessToken,
+        reference: order.reference,
+        totalCents: order.totalCents,
+      },
+    ]);
+  });
+
+  it("destaca el estado actual con el verde intenso", () => {
+    const { container } = render(
+      <OrderStatus
+        order={{ ...order, paymentStatus: "paid", fulfillment: "preparing" }}
+        trackingUrl="https://example.com/pedido"
+      />,
+    );
+    const current = container.querySelector('[aria-current="step"]');
+    expect(current).toHaveTextContent("En preparación");
+    expect(current).toHaveClass("bg-status-success", "text-white");
+  });
+
   it("regresa al menú o a mis pedidos según el origen", () => {
     const view = render(
       <OrderStatus order={order} trackingUrl="https://example.com/pedido" />,

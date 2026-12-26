@@ -33,12 +33,12 @@ import { cn } from "@/lib/utils";
 import { orderPath, publicMenuPath } from "@/lib/routes";
 import {
   ORDERS_EVENT,
-  ORDER_TOKEN,
   orderTimestamp,
-  parseStoredOrders,
   rememberStoredOrder,
   storedOrdersKey,
+  storedOrderTokens,
 } from "@/modules/menu/stored-orders";
+import { fetchPurchases } from "@/modules/menu/purchases-client";
 
 const subscribeHydration = () => () => {};
 
@@ -77,16 +77,45 @@ export function PublicMenu({
   const [query, setQuery] = useState("");
   const [pendingBranchId, setPendingBranchId] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
-  const [whatsapp, setWhatsapp] = useState("");
   const [phoneError, setPhoneError] = useState<string | null>(null);
-  const validPhone = /^[0-9\s-]+$/.test(whatsapp)
-    ? normalizeMxPhone(whatsapp)
-    : null;
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const submitting = useRef(false);
   const [idempotencyKey, setIdempotencyKey] = useState<string | null>(null);
   const cartKey = `cobravoz.carrito.${preview ? "preview." : ""}${publicCode}.${branch.id}`;
+  const phoneKey = `${cartKey}.whatsapp`;
+  const phoneFallback = useRef<Record<string, string>>({});
+  const whatsapp = useSyncExternalStore(
+    (onChange) => {
+      window.addEventListener("storage", onChange);
+      window.addEventListener("cobravoz-phone", onChange);
+      return () => {
+        window.removeEventListener("storage", onChange);
+        window.removeEventListener("cobravoz-phone", onChange);
+      };
+    },
+    () => {
+      try {
+        return window.sessionStorage.getItem(phoneKey) ?? "";
+      } catch {
+        return phoneFallback.current[phoneKey] ?? "";
+      }
+    },
+    () => "",
+  );
+  const validPhone = /^[0-9\s-]+$/.test(whatsapp)
+    ? normalizeMxPhone(whatsapp)
+    : null;
+  function setWhatsapp(value: string) {
+    phoneFallback.current[phoneKey] = value;
+    try {
+      if (value) window.sessionStorage.setItem(phoneKey, value);
+      else window.sessionStorage.removeItem(phoneKey);
+    } catch {
+      /* Si se bloquea el almacenamiento, el número solo vive en memoria. */
+    }
+    window.dispatchEvent(new Event("cobravoz-phone"));
+  }
   const reviewKey = `${cartKey}.confirmar`;
   const reviewFallback = useRef<Record<string, boolean>>({});
   const hydrated = useSyncExternalStore(
@@ -203,7 +232,7 @@ export function PublicMenu({
     else window.localStorage.setItem(attemptKey, value);
     window.dispatchEvent(new Event("cobravoz-attempt"));
   }
-  const hasOrders = useSyncExternalStore(
+  const purchasesSnapshot = useSyncExternalStore(
     (onChange) => {
       window.addEventListener("storage", onChange);
       window.addEventListener(ORDERS_EVENT, onChange);
@@ -214,18 +243,60 @@ export function PublicMenu({
     },
     () => {
       try {
-        const previous = window.localStorage.getItem(storageKey);
-        return (
-          parseStoredOrders(
-            window.localStorage.getItem(storedOrdersKey(publicCode)),
-          ).length > 0 || !!(previous && ORDER_TOKEN.test(previous))
-        );
+        return JSON.stringify([
+          window.localStorage.getItem(storedOrdersKey(publicCode)),
+          window.localStorage.getItem(storageKey),
+        ]);
       } catch {
-        return false;
+        return "";
       }
     },
-    () => false,
+    () => "",
   );
+  const [validatedPurchases, setValidatedPurchases] = useState<{
+    publicCode: string;
+    snapshot: string;
+    found: boolean;
+  } | null>(null);
+  const [purchasesRevision, setPurchasesRevision] = useState(0);
+  useEffect(() => {
+    if (preview) return;
+    const revalidate = () => setPurchasesRevision((revision) => revision + 1);
+    window.addEventListener("focus", revalidate);
+    window.addEventListener("online", revalidate);
+    return () => {
+      window.removeEventListener("focus", revalidate);
+      window.removeEventListener("online", revalidate);
+    };
+  }, [preview]);
+  useEffect(() => {
+    if (preview || !purchasesSnapshot) return;
+    const tokens = storedOrderTokens(publicCode);
+    if (!tokens.length) return;
+    const controller = new AbortController();
+    fetchPurchases(publicCode, tokens, controller.signal, true)
+      .then((orders) => {
+        if (!controller.signal.aborted)
+          setValidatedPurchases({
+            publicCode,
+            snapshot: purchasesSnapshot,
+            found: orders.length > 0,
+          });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setValidatedPurchases({
+            publicCode,
+            snapshot: purchasesSnapshot,
+            found: false,
+          });
+      });
+    return () => controller.abort();
+  }, [publicCode, purchasesSnapshot, purchasesRevision, preview]);
+  const hasOrders =
+    validatedPurchases?.publicCode === publicCode &&
+    validatedPurchases.snapshot === purchasesSnapshot &&
+    validatedPurchases.found;
 
   const lines = offers
     .map((offer) => ({
@@ -276,10 +347,16 @@ export function PublicMenu({
     else updated[productId] = next;
     setIdempotencyKey(null);
     saveCart(updated);
+    if (!Object.keys(updated).length) {
+      setWhatsapp("");
+      setPhoneError(null);
+    }
   }
 
   function clearCart() {
     saveCart({});
+    setWhatsapp("");
+    setPhoneError(null);
     setIdempotencyKey(null);
   }
 

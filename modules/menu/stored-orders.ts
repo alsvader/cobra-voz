@@ -1,4 +1,4 @@
-/** Pedidos recientes del menú público, guardados en el navegador del cliente. */
+/** Pedidos del menú público guardados en el navegador del cliente. */
 
 export type StoredOrder = {
   token: string;
@@ -8,7 +8,6 @@ export type StoredOrder = {
 };
 
 export const ORDER_TOKEN = /^[0-9a-f]{32}$/;
-export const MAX_STORED_ORDERS = 8;
 export function orderTimestamp(): number {
   return Date.now();
 }
@@ -24,24 +23,22 @@ export function parseStoredOrders(raw: string | null): StoredOrder[] {
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed
-      .flatMap((item): StoredOrder[] => {
-        if (!item || typeof item !== "object") return [];
-        const { token, reference, totalCents, at } = item as Record<
-          string,
-          unknown
-        >;
-        if (typeof token !== "string" || !ORDER_TOKEN.test(token)) return [];
-        return [
-          {
-            token,
-            reference: typeof reference === "string" ? reference : null,
-            totalCents: typeof totalCents === "number" ? totalCents : null,
-            at: typeof at === "number" ? at : null,
-          },
-        ];
-      })
-      .slice(0, MAX_STORED_ORDERS);
+    return parsed.flatMap((item): StoredOrder[] => {
+      if (!item || typeof item !== "object") return [];
+      const { token, reference, totalCents, at } = item as Record<
+        string,
+        unknown
+      >;
+      if (typeof token !== "string" || !ORDER_TOKEN.test(token)) return [];
+      return [
+        {
+          token,
+          reference: typeof reference === "string" ? reference : null,
+          totalCents: typeof totalCents === "number" ? totalCents : null,
+          at: typeof at === "number" ? at : null,
+        },
+      ];
+    });
   } catch {
     return [];
   }
@@ -73,10 +70,32 @@ export function rememberStoredOrder(
   try {
     window.localStorage.setItem(
       storedOrdersKey(publicCode),
-      JSON.stringify(list.slice(0, MAX_STORED_ORDERS)),
+      JSON.stringify(list),
     );
   } catch {
     /* Si el navegador bloquea el almacenamiento, la lista solo vive en memoria. */
   }
   window.dispatchEvent(new Event(ORDERS_EVENT));
+}
+
+/** Abrir un seguimiento no cambia el orden de una compra ya guardada. */
+export function rememberViewedOrder(
+  publicCode: string,
+  order: StoredOrder,
+): void {
+  if (!readStoredOrders(publicCode).some((item) => item.token === order.token))
+    rememberStoredOrder(publicCode, order);
+}
+
+/** Incluye el formato anterior, sin duplicar identificadores. */
+export function storedOrderTokens(publicCode: string): string[] {
+  try {
+    const tokens = readStoredOrders(publicCode).map((order) => order.token);
+    const legacy = window.localStorage.getItem(`cobravoz.pedido.${publicCode}`);
+    if (legacy && ORDER_TOKEN.test(legacy) && !tokens.includes(legacy))
+      tokens.unshift(legacy);
+    return [...new Set(tokens)];
+  } catch {
+    return [];
+  }
 }
