@@ -37,6 +37,25 @@ const order: TrackedOrder = {
 };
 
 describe("seguimiento del pedido", () => {
+  it("regresa al menú o a mis pedidos según el origen", () => {
+    const view = render(
+      <OrderStatus order={order} trackingUrl="https://example.com/pedido" />,
+    );
+    expect(
+      screen.getByRole("link", { name: "Volver al menú" }),
+    ).toHaveAttribute("href", order.menuPath);
+    view.rerender(
+      <OrderStatus
+        order={order}
+        trackingUrl="https://example.com/pedido"
+        purchasesPath="/m/cafe/compras?sucursal=branch-1"
+      />,
+    );
+    expect(
+      screen.getByRole("link", { name: "Volver a mis pedidos" }),
+    ).toHaveAttribute("href", "/m/cafe/compras?sucursal=branch-1");
+  });
+
   it("usa la foto pública y conserva un marcador si no existe o deja de estar publicada", () => {
     const { container } = render(
       <OrderStatus order={order} trackingUrl="https://example.com/pedido" />,

@@ -366,7 +366,7 @@ export function PublicMenu({
       <header
         className={cn("flex flex-col gap-2", reviewing && "hidden xl:flex")}
       >
-        <div className="px-2">
+        <div>
           <h1 className="text-[34px] leading-10 font-bold tracking-tight text-foreground">
             {merchantName}
           </h1>

@@ -17,22 +17,35 @@ import {
 } from "@/modules/menu/local-payment-guard";
 
 type Params = Promise<{ token: string }>;
+type Search = Promise<{ desde?: string; sucursal?: string }>;
 
 export const metadata: Metadata = {
   title: "Tu pedido",
   robots: { index: false, follow: false },
 };
 
-export default function OrderPage({ params }: { params: Params }) {
+export default function OrderPage({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams: Search;
+}) {
   return (
     <Suspense fallback={<OrderSkeleton />}>
-      <OrderContent params={params} />
+      <OrderContent params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function OrderContent({ params }: { params: Params }) {
-  const { token } = await params;
+async function OrderContent({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams: Search;
+}) {
+  const [{ token }, query] = await Promise.all([params, searchParams]);
   const order = await getTrackedOrder(getDb(), token);
   if (!order) notFound();
   const host = (await headers()).get("host");
@@ -49,9 +62,14 @@ async function OrderContent({ params }: { params: Params }) {
       ? `http://${host}`
       : getPublicConfig().appUrl.replace(/\/$/, "");
   const trackingUrl = `${trackingBase}${orderPath(order.accessToken)}`;
+  const menuPathname = order.menuPath.split("?")[0];
+  const purchasesPath =
+    query.desde === "compras"
+      ? `${menuPathname}/compras${query.sucursal ? `?sucursal=${encodeURIComponent(query.sucursal)}` : ""}`
+      : null;
 
   return (
-    <AppShell className="md:max-xl:portrait:max-w-[720px] md:max-xl:portrait:[&_main]:px-6">
+    <AppShell className="md:max-xl:portrait:max-w-[720px] md:max-xl:portrait:[&_main]:px-6 xl:max-w-[1328px] xl:[&_main]:px-6 xl:[&_main]:pt-6">
       <OrderPoll active={waiting} />
       <OrderStatus
         order={
@@ -61,6 +79,7 @@ async function OrderContent({ params }: { params: Params }) {
         }
         trackingUrl={trackingUrl}
         simulatorUrl={simulatorUrl}
+        purchasesPath={purchasesPath}
       />
     </AppShell>
   );
@@ -68,7 +87,7 @@ async function OrderContent({ params }: { params: Params }) {
 
 function OrderSkeleton() {
   return (
-    <AppShell className="md:max-xl:portrait:max-w-[720px] md:max-xl:portrait:[&_main]:px-6">
+    <AppShell className="md:max-xl:portrait:max-w-[720px] md:max-xl:portrait:[&_main]:px-6 xl:max-w-[1328px] xl:[&_main]:px-6 xl:[&_main]:pt-6">
       <div className="flex flex-col gap-3 py-6">
         <Skeleton className="h-8 w-36" />
         <Skeleton className="h-16 rounded-lg" />

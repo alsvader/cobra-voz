@@ -30,10 +30,12 @@ export function OrderStatus({
   order,
   trackingUrl,
   simulatorUrl = null,
+  purchasesPath = null,
 }: {
   order: TrackedOrder;
   trackingUrl: string;
   simulatorUrl?: string | null;
+  purchasesPath?: string | null;
 }) {
   const [copied, setCopied] = useState(false);
   const steps = [
@@ -77,13 +79,13 @@ export function OrderStatus({
   return (
     <div className="flex min-h-[calc(100dvh-3rem)] flex-col gap-3 py-2">
       <a
-        href={order.menuPath}
+        href={purchasesPath ?? order.menuPath}
         className="inline-flex min-h-11 items-center justify-start gap-2 text-lg font-bold text-primary"
       >
         <ArrowLeft aria-hidden="true" className="size-5" />
-        Volver al menú
+        {purchasesPath ? "Volver a mis pedidos" : "Volver al menú"}
       </a>
-      <header className="flex flex-col gap-2">
+      <header className="flex flex-col gap-2 xl:order-first">
         <h1 className="text-[34px] leading-10 font-bold tracking-tight">
           {order.merchantName}
         </h1>
@@ -97,117 +99,128 @@ export function OrderStatus({
           </p>
         ) : null}
       </header>
-      <section className="flex flex-col gap-4 rounded-[12px] border border-border bg-surface p-3">
+      <section className="flex flex-col gap-4 rounded-[12px] border border-border bg-surface p-3 xl:border-0 xl:bg-transparent xl:p-0">
         <h2 className="text-xl font-extrabold">
           {order.reference ? `Pedido #${order.reference}` : "Pedido guardado"}
         </h2>
-        <p
-          className={`flex items-center gap-2 rounded-[10px] px-3 py-3 text-lg font-bold ${paid ? "bg-status-success text-white" : "bg-[#FEF3C7] text-[#854D0E]"}`}
-        >
-          {paid ? (
-            <CircleCheck aria-hidden="true" className="size-5" />
-          ) : (
-            <Clock aria-hidden="true" className="size-5" />
-          )}
-          {PAYMENT[order.paymentStatus]}
-        </p>
-        {paid && order.receivedCents != null ? (
-          <p className="text-center text-base tabular-nums">
-            Importe recibido:{" "}
-            <strong>{formatMxn(order.receivedCents)} MXN</strong>
-          </p>
-        ) : null}
-        {!paid &&
-        ["created", "waiting_payment", "qr_uncertain"].includes(
-          order.paymentStatus,
-        ) ? (
-          <p className="text-base leading-6">
-            Esperamos la confirmación de tu banco.
-          </p>
-        ) : null}
-        {order.paymentStatus === "expired" ||
-        order.paymentStatus === "locally_closed" ? (
-          <p className="text-sm">
-            Este enlace de pago ya no está vigente. Conserva este seguimiento
-            para consultar cualquier actualización.
-          </p>
-        ) : null}
-        {order.paymentStatus === "incident" ? (
-          <p className="text-sm">Estamos revisando el estado de este pago.</p>
-        ) : null}
-        <p className="rounded-[10px] bg-financial px-4 py-4 text-center text-on-financial">
-          <span className="text-base font-bold">Total del pedido</span>
-          <br />
-          <strong className="text-3xl font-extrabold tabular-nums">
-            {formatMxn(order.totalCents)} MXN
-          </strong>
-        </p>
-        {order.catalogKind === "menu" && current >= 0 ? (
-          <ol
-            className="relative flex flex-col gap-1 before:absolute before:top-5 before:bottom-5 before:left-[19px] before:w-px before:bg-border-interactive"
-            aria-label="Progreso del pedido"
-          >
-            {steps.map((label, index) => (
-              <li
-                key={label}
-                aria-current={index === current ? "step" : undefined}
-                className={`flex min-h-10 items-center gap-3 rounded-lg px-2 ${index === current ? "bg-primary-soft font-bold text-primary" : ""}`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`relative flex size-6 shrink-0 items-center justify-center rounded-full border-2 ${
-                    index === current
-                      ? "border-primary bg-primary text-white"
-                      : index < current
-                        ? "border-status-confirmed bg-status-confirmed text-white"
-                        : "border-border-interactive bg-surface"
-                  }`}
-                >
-                  {index < current ? (
-                    <Check className="size-4" />
-                  ) : index === current ? (
-                    "•"
-                  ) : (
-                    ""
-                  )}
-                </span>
-                {label}
-              </li>
-            ))}
-          </ol>
-        ) : null}
-        <ul className="divide-y divide-border">
-          {order.lines.map((line) => (
-            <li
-              key={`${line.name}-${line.unitPriceCents}`}
-              className="flex min-w-0 items-center gap-3 py-3"
+        <div className="contents xl:grid xl:grid-cols-2 xl:items-start xl:gap-6">
+          <div className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-4 xl:rounded-[12px] xl:border xl:border-border xl:bg-surface xl:p-4">
+            <p
+              className={`flex items-center gap-2 rounded-[10px] px-3 py-3 text-lg font-bold ${paid ? "bg-status-success text-white" : "bg-[#FEF3C7] text-[#854D0E]"}`}
             >
-              <ProductThumb
-                hasPhoto={line.photoUrl != null}
-                src={line.photoUrl ?? undefined}
-              />
-              <span className="min-w-0 flex-1">
-                <strong className="block text-lg leading-6 font-extrabold break-words">
-                  {line.name}
-                </strong>
-                <span className="text-base text-ink-500">
-                  {line.quantity} × {formatMxn(line.unitPriceCents)}
-                </span>
-              </span>
-              <strong className="shrink-0 text-lg font-extrabold tabular-nums">
-                {formatMxn(line.lineTotalCents)}
+              {paid ? (
+                <CircleCheck aria-hidden="true" className="size-5" />
+              ) : (
+                <Clock aria-hidden="true" className="size-5" />
+              )}
+              {PAYMENT[order.paymentStatus]}
+            </p>
+            {paid && order.receivedCents != null ? (
+              <p className="text-center text-base tabular-nums">
+                Importe recibido:{" "}
+                <strong>{formatMxn(order.receivedCents)} MXN</strong>
+              </p>
+            ) : null}
+            {!paid &&
+            ["created", "waiting_payment", "qr_uncertain"].includes(
+              order.paymentStatus,
+            ) ? (
+              <p className="text-base leading-6">
+                Esperamos la confirmación de tu banco.
+              </p>
+            ) : null}
+            {order.paymentStatus === "expired" ||
+            order.paymentStatus === "locally_closed" ? (
+              <p className="text-sm">
+                Este enlace de pago ya no está vigente. Conserva este
+                seguimiento para consultar cualquier actualización.
+              </p>
+            ) : null}
+            {order.paymentStatus === "incident" ? (
+              <p className="text-sm">
+                Estamos revisando el estado de este pago.
+              </p>
+            ) : null}
+            <p className="rounded-[10px] bg-financial px-4 py-4 text-center text-on-financial">
+              <span className="text-base font-bold">Total del pedido</span>
+              <br />
+              <strong className="text-3xl font-extrabold tabular-nums">
+                {formatMxn(order.totalCents)} MXN
               </strong>
-            </li>
-          ))}
-        </ul>
-        {order.paymentUrl && !paid ? (
-          <a
-            href={order.paymentUrl}
-            className="inline-flex min-h-14 w-full items-center justify-center rounded-[10px] bg-primary px-4 text-base font-bold text-primary-foreground"
-          >
-            Continuar al pago
-          </a>
-        ) : null}
+            </p>
+            {order.catalogKind === "menu" && current >= 0 ? (
+              <ol
+                className="relative flex flex-col gap-1 before:absolute before:top-5 before:bottom-5 before:left-[19px] before:w-px before:bg-border-interactive"
+                aria-label="Progreso del pedido"
+              >
+                {steps.map((label, index) => (
+                  <li
+                    key={label}
+                    aria-current={index === current ? "step" : undefined}
+                    className={`flex min-h-10 items-center gap-3 rounded-lg px-2 ${index === current ? "bg-primary-soft font-bold text-primary" : ""}`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`relative flex size-6 shrink-0 items-center justify-center rounded-full border-2 ${
+                        index === current
+                          ? "border-primary bg-primary text-white"
+                          : index < current
+                            ? "border-status-confirmed bg-status-confirmed text-white"
+                            : "border-border-interactive bg-surface"
+                      }`}
+                    >
+                      {index < current ? (
+                        <Check className="size-4" />
+                      ) : index === current ? (
+                        "•"
+                      ) : (
+                        ""
+                      )}
+                    </span>
+                    {label}
+                  </li>
+                ))}
+              </ol>
+            ) : null}
+            {order.paymentUrl && !paid ? (
+              <a
+                href={order.paymentUrl}
+                className="order-last inline-flex min-h-14 w-full items-center justify-center rounded-[10px] bg-primary px-4 text-base font-bold text-primary-foreground xl:order-none"
+              >
+                Continuar al pago
+              </a>
+            ) : null}
+          </div>
+          <div className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-4 xl:rounded-[12px] xl:border xl:border-border xl:bg-surface xl:p-4">
+            <h3 className="hidden text-xl font-extrabold xl:block">
+              Productos
+            </h3>
+            <ul className="divide-y divide-border">
+              {order.lines.map((line) => (
+                <li
+                  key={`${line.name}-${line.unitPriceCents}`}
+                  className="flex min-w-0 items-center gap-3 py-3"
+                >
+                  <ProductThumb
+                    hasPhoto={line.photoUrl != null}
+                    src={line.photoUrl ?? undefined}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <strong className="block text-lg leading-6 font-extrabold break-words">
+                      {line.name}
+                    </strong>
+                    <span className="text-base text-ink-500">
+                      {line.quantity} × {formatMxn(line.unitPriceCents)}
+                    </span>
+                  </span>
+                  <strong className="shrink-0 text-lg font-extrabold tabular-nums">
+                    {formatMxn(line.lineTotalCents)}
+                  </strong>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       </section>
       {simulatorUrl && paid ? (
         <a
@@ -221,7 +234,7 @@ export function OrderStatus({
         type="button"
         variant="outline"
         size="md"
-        className="w-full rounded-[10px] border-primary px-2 text-sm text-primary min-[360px]:text-base"
+        className="w-full rounded-[10px] border-primary px-2 text-sm text-primary min-[360px]:text-base xl:w-auto xl:self-start xl:px-6"
         onClick={() => void copy()}
       >
         <Copy aria-hidden="true" />{" "}

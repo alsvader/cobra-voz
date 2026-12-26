@@ -133,7 +133,7 @@ export function Purchases({
             return (
               <li key={order.token}>
                 <a
-                  href={orderPath(order.token)}
+                  href={`${orderPath(order.token)}?desde=compras${branchId ? `&sucursal=${encodeURIComponent(branchId)}` : ""}`}
                   className="flex min-h-24 min-w-0 items-center gap-2 rounded-[12px] border border-border bg-surface p-2 min-[360px]:gap-3 min-[360px]:p-[10px]"
                 >
                   <ProductThumb
