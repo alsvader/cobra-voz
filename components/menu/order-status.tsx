@@ -85,7 +85,7 @@ export function OrderStatus({
         <ArrowLeft aria-hidden="true" className="size-5" />
         {purchasesPath ? "Volver a mis pedidos" : "Volver al menú"}
       </a>
-      <header className="flex flex-col gap-2 xl:order-first">
+      <header className="flex flex-col gap-2 lg:order-first">
         <h1 className="text-[34px] leading-10 font-bold tracking-tight">
           {order.merchantName}
         </h1>
@@ -99,12 +99,12 @@ export function OrderStatus({
           </p>
         ) : null}
       </header>
-      <section className="flex flex-col gap-4 rounded-[12px] border border-border bg-surface p-3 xl:border-0 xl:bg-transparent xl:p-0">
+      <section className="flex flex-col gap-4 rounded-[12px] border border-border bg-surface p-3 lg:border-0 lg:bg-transparent lg:p-0">
         <h2 className="text-xl font-extrabold">
           {order.reference ? `Pedido #${order.reference}` : "Pedido guardado"}
         </h2>
-        <div className="contents xl:grid xl:grid-cols-2 xl:items-start xl:gap-6">
-          <div className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-4 xl:rounded-[12px] xl:border xl:border-border xl:bg-surface xl:p-4">
+        <div className="contents lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+          <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4 lg:rounded-[12px] lg:border lg:border-border lg:bg-surface lg:p-4">
             <p
               className={`flex items-center gap-2 rounded-[10px] px-3 py-3 text-lg font-bold ${paid ? "bg-status-success text-white" : "bg-[#FEF3C7] text-[#854D0E]"}`}
             >
@@ -185,14 +185,14 @@ export function OrderStatus({
             {order.paymentUrl && !paid ? (
               <a
                 href={order.paymentUrl}
-                className="order-last inline-flex min-h-14 w-full items-center justify-center rounded-[10px] bg-primary px-4 text-base font-bold text-primary-foreground xl:order-none"
+                className="order-last inline-flex min-h-14 w-full items-center justify-center rounded-[10px] bg-primary px-4 text-base font-bold text-primary-foreground lg:order-none"
               >
                 Continuar al pago
               </a>
             ) : null}
           </div>
-          <div className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-4 xl:rounded-[12px] xl:border xl:border-border xl:bg-surface xl:p-4">
-            <h3 className="hidden text-xl font-extrabold xl:block">
+          <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4 lg:rounded-[12px] lg:border lg:border-border lg:bg-surface lg:p-4">
+            <h3 className="hidden text-xl font-extrabold lg:block">
               Productos
             </h3>
             <ul className="divide-y divide-border">
@@ -234,7 +234,7 @@ export function OrderStatus({
         type="button"
         variant="outline"
         size="md"
-        className="w-full rounded-[10px] border-primary px-2 text-sm text-primary min-[360px]:text-base xl:w-auto xl:self-start xl:px-6"
+        className="w-full rounded-[10px] border-primary px-2 text-sm text-primary min-[360px]:text-base lg:w-auto lg:self-start lg:px-6"
         onClick={() => void copy()}
       >
         <Copy aria-hidden="true" />{" "}

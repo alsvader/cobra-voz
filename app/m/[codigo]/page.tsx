@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/ui/app-shell";
 import { Notice } from "@/components/ui/notice";
-import { Skeleton } from "@/components/ui/skeleton";
+import { MenuPageSkeletonContent } from "@/components/menu/loading-skeletons";
 import { PublicMenu } from "@/components/menu/public-menu";
 import { isMockPeyAllowed } from "@/adapters/pey";
 import { getDb } from "@/adapters/db/client";
@@ -12,7 +12,7 @@ import { catalogLabels } from "@/modules/menu/labels";
 import { getPublicMenu } from "@/modules/menu/service";
 import { publicMenuPath } from "@/lib/routes";
 
-type Search = Promise<{ sucursal?: string }>;
+type Search = Promise<{ sucursal?: string; vista?: string }>;
 type Params = Promise<{ codigo: string }>;
 
 export const metadata: Metadata = {
@@ -28,19 +28,36 @@ export default function PublicMenuPage({
   searchParams: Search;
 }) {
   return (
-    <Suspense fallback={<MenuSkeleton />}>
-      <MenuContent params={params} searchParams={searchParams} />
+    <Suspense fallback={null}>
+      <MenuBoundary params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-function MenuSkeleton() {
+async function MenuBoundary({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams: Search;
+}) {
+  const query = await searchParams;
+  const initialReviewing = query.vista === "pedido";
   return (
-    <AppShell>
-      <div className="flex flex-col gap-3 py-6">
-        <Skeleton className="h-8 w-40" />
-        <Skeleton className="h-20 rounded-lg" />
-        <Skeleton className="h-20 rounded-lg" />
+    <Suspense fallback={<MenuSkeleton initialReviewing={initialReviewing} />}>
+      <MenuContent params={params} query={query} />
+    </Suspense>
+  );
+}
+
+function MenuSkeleton({ initialReviewing }: { initialReviewing: boolean }) {
+  return (
+    <AppShell
+      frame="workspace"
+      className="[&_main]:px-3 [&_main]:py-2 md:[&_main]:px-6 md:[&_main]:py-6"
+    >
+      <div className="mx-auto w-full max-w-6xl lg:max-w-7xl">
+        <MenuPageSkeletonContent initialReviewing={initialReviewing} />
       </div>
     </AppShell>
   );
@@ -48,12 +65,12 @@ function MenuSkeleton() {
 
 async function MenuContent({
   params,
-  searchParams,
+  query,
 }: {
   params: Params;
-  searchParams: Search;
+  query: Awaited<Search>;
 }) {
-  const [{ codigo }, query] = await Promise.all([params, searchParams]);
+  const { codigo } = await params;
   const menu = await getPublicMenu(getDb(), codigo, query.sucursal);
   if (menu.kind === "missing") notFound();
 
@@ -106,7 +123,7 @@ async function MenuContent({
       frame="workspace"
       className="[&_main]:px-3 [&_main]:py-2 md:[&_main]:px-6 md:[&_main]:py-6"
     >
-      <div className="mx-auto w-full max-w-6xl xl:max-w-7xl">
+      <div className="mx-auto w-full max-w-6xl lg:max-w-7xl">
         <PublicMenu
           publicCode={menu.publicCode}
           merchantName={menu.merchantName}
@@ -114,6 +131,7 @@ async function MenuContent({
           branches={menu.branches}
           branch={menu.branch}
           offers={menu.offers}
+          initialReviewing={query.vista === "pedido"}
           pilotFixedCent={
             !isMockPeyAllowed({
               NEXT_PUBLIC_APP_ENV: process.env.NEXT_PUBLIC_APP_ENV,

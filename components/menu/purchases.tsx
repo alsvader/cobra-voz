@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ChevronRight, MapPin } from "lucide-react";
 import { ProductThumb } from "@/components/catalog/catalog-parts";
+import { PurchaseRowsSkeleton } from "@/components/menu/loading-skeletons";
 import { formatMxn } from "@/modules/charges/amount";
 import { orderPath, publicMenuPath } from "@/lib/routes";
 import type { PublicBranch } from "@/modules/menu/service";
@@ -74,7 +75,7 @@ export function Purchases({
   return (
     <div className="flex flex-col py-4">
       {header ? (
-        <header className="mb-5 hidden flex-col gap-2 md:max-xl:portrait:flex xl:flex">
+        <header className="mb-5 hidden flex-col gap-2 md:max-lg:portrait:flex min-[960px]:max-lg:landscape:flex lg:flex">
           <h2 className="text-[34px] leading-10 font-bold tracking-tight text-foreground">
             {header.merchantName}
           </h2>
@@ -132,7 +133,7 @@ export function Purchases({
         <p
           className={
             header
-              ? "mt-3 text-lg leading-6 font-bold text-foreground md:max-xl:portrait:hidden xl:hidden"
+              ? "mt-3 text-lg leading-6 font-bold text-foreground md:max-lg:portrait:hidden min-[960px]:max-lg:landscape:hidden lg:hidden"
               : "mt-3 text-lg leading-6 font-bold text-foreground"
           }
         >
@@ -148,9 +149,7 @@ export function Purchases({
         ) : null}
       </div>
       {state === "loading" ? (
-        <p className="mt-5 text-ink-500" role="status">
-          Cargando tus compras…
-        </p>
+        <PurchaseRowsSkeleton />
       ) : state === "error" ? (
         <div className="mt-5">
           <p>No pudimos cargar tus compras.</p>

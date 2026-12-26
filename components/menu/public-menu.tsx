@@ -24,6 +24,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Notice } from "@/components/ui/notice";
 import { TextField } from "@/components/ui/text-field";
 import { requestedProviderCents } from "@/components/charge/provider-amount";
+import { ConfirmSkeletonContent } from "@/components/menu/loading-skeletons";
 import { formatMxn } from "@/modules/charges/amount";
 import { newIdempotencyKey } from "@/modules/charges/client";
 import { normalizeMxPhone } from "@/modules/charges/phone";
@@ -39,6 +40,16 @@ import {
   storedOrdersKey,
 } from "@/modules/menu/stored-orders";
 
+const subscribeHydration = () => () => {};
+
+function syncReviewUrl(reviewing: boolean) {
+  const url = new URL(window.location.href);
+  if (reviewing) url.searchParams.set("vista", "pedido");
+  else url.searchParams.delete("vista");
+  if (url.href !== window.location.href)
+    window.history.replaceState(window.history.state, "", url);
+}
+
 export function PublicMenu({
   publicCode,
   merchantName,
@@ -48,6 +59,7 @@ export function PublicMenu({
   offers,
   preview = false,
   pilotFixedCent = false,
+  initialReviewing = false,
 }: {
   publicCode: string;
   merchantName: string;
@@ -58,6 +70,7 @@ export function PublicMenu({
   preview?: boolean;
   /** En el piloto real el enlace pide un centavo, no el total del pedido. */
   pilotFixedCent?: boolean;
+  initialReviewing?: boolean;
 }) {
   const router = useRouter();
   const [category, setCategory] = useState<string | null>(null);
@@ -76,6 +89,11 @@ export function PublicMenu({
   const cartKey = `cobravoz.carrito.${preview ? "preview." : ""}${publicCode}.${branch.id}`;
   const reviewKey = `${cartKey}.confirmar`;
   const reviewFallback = useRef<Record<string, boolean>>({});
+  const hydrated = useSyncExternalStore(
+    subscribeHydration,
+    () => true,
+    () => false,
+  );
   const reviewing = useSyncExternalStore(
     (onChange) => {
       window.addEventListener("storage", onChange);
@@ -92,16 +110,24 @@ export function PublicMenu({
         return reviewFallback.current[reviewKey] ?? false;
       }
     },
-    () => false,
+    () => initialReviewing,
   );
   function setReviewing(value: boolean) {
     reviewFallback.current[reviewKey] = value;
     try {
-      if (value) window.sessionStorage.setItem(reviewKey, "1");
-      else window.sessionStorage.removeItem(reviewKey);
+      const loadingKey = `cobravoz.vista.confirmar.${publicCode}`;
+      if (value) {
+        window.sessionStorage.setItem(reviewKey, "1");
+        if (!preview) window.sessionStorage.setItem(loadingKey, branch.id);
+      } else {
+        window.sessionStorage.removeItem(reviewKey);
+        if (!preview && window.sessionStorage.getItem(loadingKey) === branch.id)
+          window.sessionStorage.removeItem(loadingKey);
+      }
     } catch {
       /* La vista sigue disponible en memoria si se bloquea el almacenamiento. */
     }
+    if (!preview) syncReviewUrl(value);
     window.dispatchEvent(new Event("cobravoz-review"));
   }
   const cartFallback = useRef<Record<string, string>>({});
@@ -234,6 +260,10 @@ export function PublicMenu({
     document.getElementById("pedido")?.closest("main")?.scrollTo?.({ top: 0 });
   }, [reviewing]);
 
+  useEffect(() => {
+    if (hydrated && !preview) syncReviewUrl(reviewing);
+  }, [hydrated, preview, reviewing]);
+
   function setQuantity(productId: string, quantity: number) {
     const offer = offers.find((item) => item.productId === productId);
     if (!offer) return;
@@ -361,10 +391,12 @@ export function PublicMenu({
     setPendingBranchId(branchId);
   }
 
+  if (initialReviewing && !hydrated) return <ConfirmSkeletonContent />;
+
   return (
     <div className="flex flex-col gap-5 py-2">
       <header
-        className={cn("flex flex-col gap-2", reviewing && "hidden xl:flex")}
+        className={cn("flex flex-col gap-2", reviewing && "hidden lg:flex")}
       >
         <div>
           <h1 className="text-[34px] leading-10 font-bold tracking-tight text-foreground">
@@ -493,7 +525,7 @@ export function PublicMenu({
           </div>
         ) : (
           <div ref={containerRef} className="flex flex-col gap-4">
-            <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+            <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
               {shown.map((offer, index) => {
                 const quantity = quantities[offer.productId] ?? 0;
                 const stock = offer.soldOut
@@ -572,7 +604,7 @@ export function PublicMenu({
 
       <aside
         className={cn(
-          "mx-auto w-full max-w-2xl flex-col gap-4 min-[960px]:max-xl:landscape:max-w-none xl:max-w-none",
+          "mx-auto w-full max-w-2xl flex-col gap-4 min-[960px]:max-lg:landscape:max-w-none lg:max-w-none",
           reviewing ? "flex" : "hidden",
         )}
       >
@@ -593,7 +625,7 @@ export function PublicMenu({
           <h2 className="text-[34px] leading-10 font-bold">
             Confirmar tu pedido
           </h2>
-          <p className="text-lg leading-6 font-bold text-foreground xl:hidden">
+          <p className="text-lg leading-6 font-bold text-foreground lg:hidden">
             {`${merchantName} · ${/^sucursal\b/i.test(branch.name) ? branch.name : `Sucursal ${branch.name}`}`}
             {branch.address ? (
               <span className="block text-base font-semibold text-ink-500">
@@ -601,10 +633,10 @@ export function PublicMenu({
               </span>
             ) : null}
           </p>
-          <div className="flex flex-col gap-4 min-[960px]:max-xl:landscape:grid min-[960px]:max-xl:landscape:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] min-[960px]:max-xl:landscape:items-start min-[960px]:max-xl:landscape:gap-6 xl:grid xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] xl:items-start xl:gap-6">
+          <div className="flex flex-col gap-4 min-[960px]:max-lg:landscape:grid min-[960px]:max-lg:landscape:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] min-[960px]:max-lg:landscape:items-start min-[960px]:max-lg:landscape:gap-6 lg:grid lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
             <div className="flex min-w-0 flex-col gap-4">
-              <div className="flex min-h-11 items-center justify-end gap-3 min-[960px]:max-xl:landscape:justify-between xl:justify-between">
-                <h3 className="hidden text-lg font-bold min-[960px]:max-xl:landscape:block xl:block">
+              <div className="flex min-h-11 items-center justify-end gap-3 min-[960px]:max-lg:landscape:justify-between lg:justify-between">
+                <h3 className="hidden text-lg font-bold min-[960px]:max-lg:landscape:block lg:block">
                   Productos
                 </h3>
                 {lines.length > 0 ? (
@@ -683,8 +715,8 @@ export function PublicMenu({
                 </ul>
               )}
             </div>
-            <div className="flex min-w-0 flex-col gap-4 min-[960px]:max-xl:landscape:sticky min-[960px]:max-xl:landscape:top-6 xl:sticky xl:top-6">
-              <h3 className="hidden min-h-11 items-center text-lg font-bold min-[960px]:max-xl:landscape:flex xl:flex">
+            <div className="flex min-w-0 flex-col gap-4 min-[960px]:max-lg:landscape:sticky min-[960px]:max-lg:landscape:top-6 lg:sticky lg:top-6">
+              <h3 className="hidden min-h-11 items-center text-lg font-bold min-[960px]:max-lg:landscape:flex lg:flex">
                 Resumen del pedido
               </h3>
               <div className="flex items-center justify-between gap-3 rounded-lg bg-financial p-4 text-on-financial">
@@ -768,20 +800,20 @@ export function PublicMenu({
           onClick={() => setReviewing(true)}
           disabled={units === 0}
           className={cn(
-            "fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mx-auto flex min-h-16 max-w-shell items-center justify-between gap-3 rounded-lg bg-financial px-4 py-2 text-left text-on-financial disabled:cursor-not-allowed disabled:opacity-60 xl:min-h-20 xl:max-w-2xl xl:px-6",
+            "fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mx-auto flex min-h-16 max-w-shell items-center justify-between gap-3 rounded-lg bg-financial px-4 py-2 text-left text-on-financial disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-20 lg:max-w-2xl lg:px-6",
             preview &&
               "bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-[max(0.75rem,env(safe-area-inset-bottom))]",
           )}
         >
           <span>
-            <span className="block text-sm xl:text-base">
+            <span className="block text-sm lg:text-base">
               {units} {units === 1 ? "producto" : "productos"}
             </span>
-            <span className="block text-lg font-bold tabular-nums xl:text-2xl">
+            <span className="block text-lg font-bold tabular-nums lg:text-2xl">
               {formatMxn(totalCents)}
             </span>
           </span>
-          <span className="font-bold xl:text-xl">Ver pedido →</span>
+          <span className="font-bold lg:text-xl">Ver pedido →</span>
         </button>
       ) : null}
 

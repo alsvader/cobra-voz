@@ -6,7 +6,7 @@ import { getDb } from "@/adapters/db/client";
 import { OrderPoll } from "@/components/menu/order-poll";
 import { OrderStatus } from "@/components/menu/order-status";
 import { AppShell } from "@/components/ui/app-shell";
-import { Skeleton } from "@/components/ui/skeleton";
+import { TrackingSkeletonContent } from "@/components/menu/loading-skeletons";
 import { getPublicConfig } from "@/lib/config/public-env";
 import { orderPath } from "@/lib/routes";
 import { getTrackedOrder } from "@/modules/menu/tracking";
@@ -69,7 +69,7 @@ async function OrderContent({
       : null;
 
   return (
-    <AppShell className="md:max-xl:portrait:max-w-[720px] md:max-xl:portrait:[&_main]:px-6 xl:max-w-[1328px] xl:[&_main]:px-6 xl:[&_main]:pt-6">
+    <AppShell className="md:max-lg:portrait:max-w-[720px] md:max-lg:portrait:[&_main]:px-6 min-[960px]:max-lg:landscape:max-w-[1008px] min-[960px]:max-lg:landscape:[&_main]:px-6 lg:max-w-[1328px] lg:[&_main]:px-6 lg:[&_main]:pt-6">
       <OrderPoll active={waiting} />
       <OrderStatus
         order={
@@ -87,12 +87,8 @@ async function OrderContent({
 
 function OrderSkeleton() {
   return (
-    <AppShell className="md:max-xl:portrait:max-w-[720px] md:max-xl:portrait:[&_main]:px-6 xl:max-w-[1328px] xl:[&_main]:px-6 xl:[&_main]:pt-6">
-      <div className="flex flex-col gap-3 py-6">
-        <Skeleton className="h-8 w-36" />
-        <Skeleton className="h-16 rounded-lg" />
-        <Skeleton className="h-12 rounded-button" />
-      </div>
+    <AppShell className="md:max-lg:portrait:max-w-[720px] md:max-lg:portrait:[&_main]:px-6 min-[960px]:max-lg:landscape:max-w-[1008px] min-[960px]:max-lg:landscape:[&_main]:px-6 lg:max-w-[1328px] lg:[&_main]:px-6 lg:[&_main]:pt-6">
+      <TrackingSkeletonContent />
     </AppShell>
   );
 }

@@ -394,7 +394,7 @@ describe("menú público", () => {
   it("recupera la vista de confirmación al recargar y recuerda volver al menú", async () => {
     const user = userEvent.setup();
     const props = {
-      publicCode: "recarga-vista",
+      publicCode: "c".repeat(32),
       merchantName: "Taquería",
       title: "Menú",
       branches: [centro],
@@ -404,6 +404,14 @@ describe("menú público", () => {
     const view = render(<PublicMenu {...props} />);
     await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
     await user.click(screen.getByRole("button", { name: /Ver pedido/ }));
+    expect(
+      window.sessionStorage.getItem(
+        `cobravoz.vista.confirmar.${props.publicCode}`,
+      ),
+    ).toBe(centro.id);
+    expect(new URL(window.location.href).searchParams.get("vista")).toBe(
+      "pedido",
+    );
     view.unmount();
     const reloaded = render(<PublicMenu {...props} />);
     expect(
@@ -413,6 +421,12 @@ describe("menú público", () => {
       screen.getByRole("button", { name: "Eliminar Taco del pedido" }),
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Volver al menú" }));
+    expect(
+      window.sessionStorage.getItem(
+        `cobravoz.vista.confirmar.${props.publicCode}`,
+      ),
+    ).toBeNull();
+    expect(new URL(window.location.href).searchParams.has("vista")).toBe(false);
     reloaded.unmount();
     render(<PublicMenu {...props} />);
     expect(
