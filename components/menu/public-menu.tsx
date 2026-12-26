@@ -460,7 +460,7 @@ export function PublicMenu({
           </div>
         ) : (
           <div ref={containerRef} className="flex flex-col gap-4">
-            <ul className="grid grid-cols-2 gap-3">
+            <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-2">
               {shown.map((offer, index) => {
                 const quantity = quantities[offer.productId] ?? 0;
                 const stock = offer.soldOut
@@ -473,13 +473,13 @@ export function PublicMenu({
                     key={offer.productId}
                     data-row={index}
                     tabIndex={-1}
-                    className="relative flex min-w-0 flex-col rounded-[12px] border border-border bg-surface p-2 min-[360px]:p-[10px] lg:min-h-24 lg:flex-row lg:items-center lg:gap-3"
+                    className="relative flex min-w-0 flex-col rounded-[12px] border border-border bg-surface p-2 min-[360px]:p-[10px] xl:min-h-24 xl:flex-row xl:items-center xl:gap-3"
                   >
                     <OfferThumb
                       offer={offer}
                       publicCode={publicCode}
                       preview={preview}
-                      className="aspect-square h-auto w-full min-[360px]:h-auto min-[360px]:w-full lg:aspect-auto lg:size-14"
+                      className="aspect-square h-auto w-full min-[360px]:h-auto min-[360px]:w-full xl:aspect-auto xl:size-14"
                     />
                     <div className="min-w-0 flex-1 self-stretch py-1">
                       <p className="break-words text-lg leading-6 font-bold">
@@ -494,7 +494,7 @@ export function PublicMenu({
                         <p className="mt-1 text-xs text-ink-500">{stock}</p>
                       ) : null}
                     </div>
-                    <div className="flex shrink-0 flex-col items-start self-stretch py-1 lg:w-[104px] lg:items-end lg:justify-between">
+                    <div className="flex shrink-0 flex-col items-start self-stretch py-1 xl:w-[104px] xl:items-end xl:justify-between">
                       <p className="text-lg font-bold text-primary tabular-nums">
                         {formatMxn(offer.priceCents)}
                       </p>
@@ -805,7 +805,7 @@ function QuantityControl({
       className={cn(
         "flex items-center text-primary",
         gridPreview &&
-          "absolute top-3 right-3 rounded-full border border-primary bg-surface/75 shadow-sm lg:static lg:rounded-none lg:border-0 lg:bg-transparent lg:shadow-none",
+          "absolute top-3 right-3 rounded-full border border-primary bg-surface/75 shadow-sm xl:static xl:rounded-none xl:border-0 xl:bg-transparent xl:shadow-none",
       )}
     >
       <button
@@ -815,20 +815,20 @@ function QuantityControl({
         onClick={onDecrease}
         className={cn(
           "flex size-11 items-center justify-center disabled:opacity-40",
-          gridPreview && quantity === 0 && "hidden lg:flex",
+          gridPreview && quantity === 0 && "hidden xl:flex",
         )}
       >
         <span
           aria-hidden="true"
           className={cn(
             "flex size-8 items-center justify-center rounded-[7px] border border-border-interactive text-xl font-bold",
-            gridPreview && "border-0 lg:border",
+            gridPreview && "border-0 xl:border",
           )}
         >
           {gridPreview && quantity === 1 ? (
             <>
-              <Trash2 className="size-5 lg:hidden" />
-              <span className="hidden lg:inline">−</span>
+              <Trash2 className="size-5 xl:hidden" />
+              <span className="hidden xl:inline">−</span>
             </>
           ) : (
             "−"
@@ -838,7 +838,7 @@ function QuantityControl({
       <span
         className={cn(
           "w-4 text-center font-bold text-foreground tabular-nums",
-          gridPreview && quantity === 0 && "hidden lg:block",
+          gridPreview && quantity === 0 && "hidden xl:block",
         )}
       >
         {quantity}
@@ -854,10 +854,10 @@ function QuantityControl({
           aria-hidden="true"
           className={cn(
             "flex size-8 items-center justify-center rounded-[7px] border border-border-interactive text-xl font-bold",
-            gridPreview && "border-0 lg:border",
+            gridPreview && "border-0 xl:border",
           )}
         >
-          {gridPreview ? <Plus className="size-[26px] lg:size-5" /> : "+"}
+          {gridPreview ? <Plus className="size-[26px] xl:size-5" /> : "+"}
         </span>
       </button>
     </span>
