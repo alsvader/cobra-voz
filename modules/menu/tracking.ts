@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import type { Database } from "@/adapters/db/create-db";
 import {
   branches,
@@ -7,12 +7,14 @@ import {
   merchants,
   paymentLinks,
   payments,
+  products,
   saleLines,
   saleOrders,
 } from "@/adapters/db/schema";
 import type { ChargeStatus } from "@/modules/charges/types";
 import { chargeReference } from "@/modules/charges/reference";
 import type { CatalogKind } from "./labels";
+import { publicMenuPath } from "@/lib/routes";
 
 const TOKEN = /^[0-9a-f]{32}$/;
 
@@ -28,6 +30,8 @@ export type TrackedOrder = {
     quantity: number;
     unitPriceCents: number;
     lineTotalCents: number;
+    /** Ruta pública existente; el endpoint comprueba publicación y acceso. */
+    photoUrl: string | null;
   }>;
   totalCents: number;
   receivedCents: number | null;
@@ -36,6 +40,8 @@ export type TrackedOrder = {
   fulfillment: (typeof saleOrders.$inferSelect)["fulfillmentStatus"];
   /** Número de la sucursal, o el del negocio. No es el del cliente. */
   businessWhatsapp: string | null;
+  /** Enlace público del menú de la sucursal donde se hizo el pedido. */
+  menuPath: string;
 };
 
 /** Lo que el cliente puede ver con su enlace. Sin teléfono ni datos bancarios. */
@@ -47,10 +53,13 @@ export async function getTrackedOrder(
   const [order] = await db
     .select({
       id: saleOrders.id,
+      merchantId: saleOrders.merchantId,
       totalCents: saleOrders.totalCents,
       fulfillment: saleOrders.fulfillmentStatus,
       chargeId: saleOrders.chargeId,
       merchantName: merchants.name,
+      publicCode: merchants.publicCode,
+      branchId: saleOrders.branchId,
       catalogKind: merchantPreferences.publicCatalogKind,
       merchantWhatsapp: merchants.whatsappPhone,
       branchName: branches.name,
@@ -81,12 +90,21 @@ export async function getTrackedOrder(
 
   const lines = await db
     .select({
+      productId: saleLines.productId,
       name: saleLines.nameSnapshot,
       quantity: saleLines.quantity,
       unitPriceCents: saleLines.unitPriceCents,
       lineTotalCents: saleLines.lineTotalCents,
+      hasPhoto: isNotNull(products.photoObjectKey),
     })
     .from(saleLines)
+    .leftJoin(
+      products,
+      and(
+        eq(products.id, saleLines.productId),
+        eq(products.merchantId, order.merchantId),
+      ),
+    )
     .where(eq(saleLines.saleOrderId, order.id))
     .orderBy(asc(saleLines.position));
 
@@ -111,7 +129,12 @@ export async function getTrackedOrder(
     catalogKind: order.catalogKind === "catalog" ? "catalog" : "menu",
     branchName: order.branchName,
     address: order.address,
-    lines,
+    lines: lines.map(({ productId, hasPhoto, ...line }) => ({
+      ...line,
+      photoUrl: hasPhoto
+        ? `/api/m/${order.publicCode}/foto/${productId}`
+        : null,
+    })),
     totalCents: order.totalCents,
     receivedCents,
     paymentStatus,
@@ -119,5 +142,6 @@ export async function getTrackedOrder(
       paymentStatus === "waiting_payment" ? (order.paymentUrl ?? null) : null,
     fulfillment: order.fulfillment,
     businessWhatsapp: order.branchWhatsapp ?? order.merchantWhatsapp,
+    menuPath: publicMenuPath(order.publicCode, order.branchId),
   };
 }

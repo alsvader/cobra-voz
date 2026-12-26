@@ -1,8 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { Check, CircleCheck, Clock, Copy, MapPin } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  CircleCheck,
+  Clock,
+  Copy,
+  MapPin,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ProductThumb } from "@/components/catalog/catalog-parts";
 import { formatMxn } from "@/modules/charges/amount";
 import type { TrackedOrder } from "@/modules/menu/tracking";
 import { customerShareText, whatsAppLink } from "@/modules/menu/whatsapp";
@@ -68,24 +76,33 @@ export function OrderStatus({
 
   return (
     <div className="flex min-h-[calc(100dvh-3rem)] flex-col gap-3 py-2">
+      <a
+        href={order.menuPath}
+        className="inline-flex min-h-11 items-center justify-start gap-2 text-lg font-bold text-primary"
+      >
+        <ArrowLeft aria-hidden="true" className="size-5" />
+        Volver al menú
+      </a>
       <header className="flex flex-col gap-2">
         <h1 className="text-[34px] leading-10 font-bold tracking-tight">
           {order.merchantName}
         </h1>
-        <p className="flex items-center gap-2 font-semibold">
+        <p className="flex items-center gap-2 text-base font-bold">
           <MapPin aria-hidden="true" className="size-5 text-primary" />
           {order.branchName}
         </p>
         {order.address ? (
-          <p className="text-sm text-muted-foreground">{order.address}</p>
+          <p className="text-base font-semibold text-muted-foreground">
+            {order.address}
+          </p>
         ) : null}
       </header>
       <section className="flex flex-col gap-4 rounded-[12px] border border-border bg-surface p-3">
-        <h2 className="text-xl font-bold">
+        <h2 className="text-xl font-extrabold">
           {order.reference ? `Pedido #${order.reference}` : "Pedido guardado"}
         </h2>
         <p
-          className={`flex items-center gap-2 rounded-[10px] px-3 py-3 font-bold ${paid ? "bg-status-confirmed-soft text-status-confirmed" : "bg-[#FEF3C7] text-[#854D0E]"}`}
+          className={`flex items-center gap-2 rounded-[10px] px-3 py-3 text-lg font-bold ${paid ? "bg-status-success text-white" : "bg-[#FEF3C7] text-[#854D0E]"}`}
         >
           {paid ? (
             <CircleCheck aria-hidden="true" className="size-5" />
@@ -95,7 +112,7 @@ export function OrderStatus({
           {PAYMENT[order.paymentStatus]}
         </p>
         {paid && order.receivedCents != null ? (
-          <p className="text-center text-sm tabular-nums">
+          <p className="text-center text-base tabular-nums">
             Importe recibido:{" "}
             <strong>{formatMxn(order.receivedCents)} MXN</strong>
           </p>
@@ -118,10 +135,12 @@ export function OrderStatus({
         {order.paymentStatus === "incident" ? (
           <p className="text-sm">Estamos revisando el estado de este pago.</p>
         ) : null}
-        <p className="rounded-[10px] border border-border px-4 py-3 text-center font-semibold tabular-nums">
-          Total del pedido
+        <p className="rounded-[10px] bg-financial px-4 py-4 text-center text-on-financial">
+          <span className="text-base font-bold">Total del pedido</span>
           <br />
-          <strong className="text-xl">{formatMxn(order.totalCents)} MXN</strong>
+          <strong className="text-3xl font-extrabold tabular-nums">
+            {formatMxn(order.totalCents)} MXN
+          </strong>
         </p>
         {order.catalogKind === "menu" && current >= 0 ? (
           <ol
@@ -132,11 +151,17 @@ export function OrderStatus({
               <li
                 key={label}
                 aria-current={index === current ? "step" : undefined}
-                className={`flex min-h-10 items-center gap-3 rounded-lg px-2 ${index === current ? "bg-status-confirmed-soft font-bold text-status-confirmed" : ""}`}
+                className={`flex min-h-10 items-center gap-3 rounded-lg px-2 ${index === current ? "bg-primary-soft font-bold text-primary" : ""}`}
               >
                 <span
                   aria-hidden="true"
-                  className={`relative flex size-6 shrink-0 items-center justify-center rounded-full border-2 ${index <= current ? "border-status-confirmed bg-status-confirmed text-white" : "border-border-interactive bg-surface"}`}
+                  className={`relative flex size-6 shrink-0 items-center justify-center rounded-full border-2 ${
+                    index === current
+                      ? "border-primary bg-primary text-white"
+                      : index < current
+                        ? "border-status-confirmed bg-status-confirmed text-white"
+                        : "border-border-interactive bg-surface"
+                  }`}
                 >
                   {index < current ? (
                     <Check className="size-4" />
@@ -155,15 +180,21 @@ export function OrderStatus({
           {order.lines.map((line) => (
             <li
               key={`${line.name}-${line.unitPriceCents}`}
-              className="flex justify-between gap-3 py-3"
+              className="flex min-w-0 items-center gap-3 py-3"
             >
-              <span>
-                <strong className="block">{line.name}</strong>
-                <span className="text-sm text-ink-500">
+              <ProductThumb
+                hasPhoto={line.photoUrl != null}
+                src={line.photoUrl ?? undefined}
+              />
+              <span className="min-w-0 flex-1">
+                <strong className="block text-lg leading-6 font-extrabold break-words">
+                  {line.name}
+                </strong>
+                <span className="text-base text-ink-500">
                   {line.quantity} × {formatMxn(line.unitPriceCents)}
                 </span>
               </span>
-              <strong className="tabular-nums">
+              <strong className="shrink-0 text-lg font-extrabold tabular-nums">
                 {formatMxn(line.lineTotalCents)}
               </strong>
             </li>
