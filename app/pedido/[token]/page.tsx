@@ -51,7 +51,7 @@ async function OrderContent({ params }: { params: Params }) {
   const trackingUrl = `${trackingBase}${orderPath(order.accessToken)}`;
 
   return (
-    <AppShell>
+    <AppShell className="md:max-xl:portrait:max-w-[720px] md:max-xl:portrait:[&_main]:px-6">
       <OrderPoll active={waiting} />
       <OrderStatus
         order={
@@ -68,7 +68,7 @@ async function OrderContent({ params }: { params: Params }) {
 
 function OrderSkeleton() {
   return (
-    <AppShell>
+    <AppShell className="md:max-xl:portrait:max-w-[720px] md:max-xl:portrait:[&_main]:px-6">
       <div className="flex flex-col gap-3 py-6">
         <Skeleton className="h-8 w-36" />
         <Skeleton className="h-16 rounded-lg" />
