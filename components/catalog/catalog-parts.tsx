@@ -12,7 +12,7 @@ export function ProductThumb({
   className,
   src,
 }: {
-  productId: string;
+  productId?: string;
   hasPhoto: boolean;
   compact?: boolean;
   className?: string;
@@ -25,7 +25,7 @@ export function ProductThumb({
     !compact && "min-[360px]:size-14",
     className,
   );
-  if (!hasPhoto || failed) {
+  if (!hasPhoto || failed || (!src && !productId)) {
     return (
       <span
         aria-hidden="true"

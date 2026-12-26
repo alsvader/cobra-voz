@@ -18,6 +18,8 @@ import {
   adjustOfferStock,
   assignProductToBranch,
   createProduct,
+  productPhotoKey,
+  setProductPhoto,
   updateBranchOffer,
 } from "@/modules/catalog/service";
 import { recordPeyPayment } from "@/modules/payments/service";
@@ -29,7 +31,7 @@ import {
   advanceKitchenOrder,
   listKitchen,
 } from "./kitchen";
-import { saveBranchPublication } from "./service";
+import { publicPhotoKey, saveBranchPublication } from "./service";
 import { getTrackedOrder } from "./tracking";
 
 const { db, close } = createTestDb();
@@ -195,7 +197,57 @@ describe("pedido del menú", () => {
       expect(orders[0]?.totalCents).toBe(3000);
       expect(orders[0]?.customerWhatsapp).toBe("5512345678");
 
+      const photoKey = productPhotoKey(setup.merchant.id, setup.productIds[0]);
+      await setProductPhoto(
+        tx as never,
+        setup.merchant.id,
+        setup.productIds[0],
+        photoKey,
+      );
       const tracked = await getTrackedOrder(tx as never, sold.accessToken!);
+      expect(tracked?.lines[0].photoUrl).toBe(
+        `/api/m/${setup.publicCode}/foto/${setup.productIds[0]}`,
+      );
+      expect(tracked?.lines[1].photoUrl).toBeNull();
+      expect(JSON.stringify(tracked)).not.toContain(photoKey);
+      expect(
+        await publicPhotoKey(
+          tx as never,
+          setup.publicCode,
+          setup.productIds[0],
+        ),
+      ).toBe(photoKey);
+      await updateBranchOffer(
+        tx as never,
+        setup.merchant.id,
+        setup.productIds[0],
+        setup.branchId,
+        {
+          availability: "available",
+          priceCentsOverride: null,
+          trackStock: false,
+          visiblePublicly: false,
+        },
+      );
+      expect(
+        await publicPhotoKey(
+          tx as never,
+          setup.publicCode,
+          setup.productIds[0],
+        ),
+      ).toBeNull();
+      await updateBranchOffer(
+        tx as never,
+        setup.merchant.id,
+        setup.productIds[0],
+        setup.branchId,
+        {
+          availability: "available",
+          priceCentsOverride: null,
+          trackStock: false,
+          visiblePublicly: true,
+        },
+      );
       expect(tracked?.reference).toBe(sold.charge.reference);
       expect(tracked?.totalCents).toBe(3000);
       expect(tracked?.receivedCents).toBe(1);
