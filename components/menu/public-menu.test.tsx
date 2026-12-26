@@ -361,6 +361,23 @@ describe("menú público", () => {
     ).toBeEnabled();
     await user.click(screen.getByRole("button", { name: /Ver pedido/ }));
     await user.click(screen.getByRole("button", { name: "Eliminar todos" }));
+    const dialog = screen.getByRole("alertdialog");
+    expect(
+      within(dialog).getByRole("button", { name: "Cancelar" }),
+    ).toHaveFocus();
+    await user.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+    expect(
+      screen.getByRole("heading", { name: "Confirmar tu pedido" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Total").parentElement?.parentElement,
+    ).toHaveTextContent("$40.00 MXN");
+    await user.click(screen.getByRole("button", { name: "Eliminar todos" }));
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "Eliminar todos",
+      }),
+    );
     expect(
       screen.getByRole("button", { name: /Ver pedido, 0 productos/ }),
     ).toBeDisabled();

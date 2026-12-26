@@ -49,6 +49,7 @@ export function PublicMenu({
   const [query, setQuery] = useState("");
   const [reviewing, setReviewing] = useState(false);
   const [pendingBranchId, setPendingBranchId] = useState<string | null>(null);
+  const [confirmClear, setConfirmClear] = useState(false);
   const [whatsapp, setWhatsapp] = useState("");
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const validPhone = /^[0-9\s-]+$/.test(whatsapp)
@@ -531,10 +532,7 @@ export function PublicMenu({
             <button
               type="button"
               className="inline-flex min-h-11 items-center justify-end gap-2 self-end font-semibold text-status-error"
-              onClick={() => {
-                clearCart();
-                setReviewing(false);
-              }}
+              onClick={() => setConfirmClear(true)}
             >
               <Trash2 aria-hidden="true" className="size-5" />
               Eliminar todos
@@ -699,6 +697,19 @@ export function PublicMenu({
         </button>
       ) : null}
 
+      <ConfirmDialog
+        open={confirmClear}
+        title="¿Eliminar todos los productos?"
+        description="Se vaciará tu pedido y volverás al menú."
+        confirmLabel="Eliminar todos"
+        cancelLabel="Cancelar"
+        onConfirm={() => {
+          clearCart();
+          setConfirmClear(false);
+          setReviewing(false);
+        }}
+        onCancel={() => setConfirmClear(false)}
+      />
       <ConfirmDialog
         open={pendingBranchId != null}
         title="Cambiar de sucursal"
