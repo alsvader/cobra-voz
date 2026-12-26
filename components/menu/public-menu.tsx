@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, MapPin, QrCode } from "lucide-react";
+import { ArrowLeft, MapPin, QrCode, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   CatalogSearch,
@@ -45,17 +45,74 @@ export function PublicMenu({
   pilotFixedCent?: boolean;
 }) {
   const router = useRouter();
-  const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [category, setCategory] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [reviewing, setReviewing] = useState(false);
   const [pendingBranchId, setPendingBranchId] = useState<string | null>(null);
   const [whatsapp, setWhatsapp] = useState("");
   const [phoneError, setPhoneError] = useState<string | null>(null);
+  const validPhone = /^[0-9\s-]+$/.test(whatsapp)
+    ? normalizeMxPhone(whatsapp)
+    : null;
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const submitting = useRef(false);
   const [idempotencyKey, setIdempotencyKey] = useState<string | null>(null);
+  const cartKey = `cobravoz.carrito.${preview ? "preview." : ""}${publicCode}.${branch.id}`;
+  const cartFallback = useRef<Record<string, string>>({});
+  const cartSnapshot = useSyncExternalStore(
+    (onChange) => {
+      window.addEventListener("storage", onChange);
+      window.addEventListener("cobravoz-cart", onChange);
+      return () => {
+        window.removeEventListener("storage", onChange);
+        window.removeEventListener("cobravoz-cart", onChange);
+      };
+    },
+    () => {
+      try {
+        return window.localStorage.getItem(cartKey) ?? "{}";
+      } catch {
+        return cartFallback.current[cartKey] ?? "{}";
+      }
+    },
+    () => "{}",
+  );
+  function saveCart(value: Record<string, number>, key = cartKey) {
+    const serialized = JSON.stringify(value);
+    cartFallback.current[key] = serialized;
+    try {
+      if (Object.keys(value).length === 0) window.localStorage.removeItem(key);
+      else window.localStorage.setItem(key, serialized);
+    } catch {
+      /* Si el navegador bloquea el almacenamiento, la cesta vive en memoria. */
+    }
+    window.dispatchEvent(new Event("cobravoz-cart"));
+  }
+  let saved: Record<string, unknown> = {};
+  try {
+    const parsed: unknown = JSON.parse(cartSnapshot);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed))
+      saved = parsed as Record<string, unknown>;
+  } catch {
+    /* Un borrador inválido no debe romper el menú. */
+  }
+  const quantities: Record<string, number> = {};
+  for (const offer of offers) {
+    const value = saved[offer.productId];
+    if (
+      typeof value === "number" &&
+      Number.isSafeInteger(value) &&
+      value > 0 &&
+      !offer.soldOut
+    ) {
+      quantities[offer.productId] = Math.min(
+        value,
+        99,
+        Math.max(0, offer.availableUnits ?? 99),
+      );
+    }
+  }
   const storageKey = `cobravoz.pedido.${publicCode}`;
   const attemptKey = `${storageKey}.intento`;
   const attempt = useSyncExternalStore(
@@ -117,29 +174,43 @@ export function PublicMenu({
 
   useEffect(() => {
     if (!reviewing) return;
-    document.getElementById("pedido")?.scrollIntoView?.({ block: "start" });
+    document.getElementById("pedido")?.closest("main")?.scrollTo?.({ top: 0 });
   }, [reviewing]);
 
   function setQuantity(productId: string, quantity: number) {
     const offer = offers.find((item) => item.productId === productId);
-    const limit = Math.min(99, offer?.availableUnits ?? 99);
+    if (!offer) return;
+    const limit = offer.soldOut
+      ? 0
+      : Math.min(99, Math.max(0, offer.availableUnits ?? 99));
+    const next = Math.max(0, Math.min(limit, quantity));
+    const updated = { ...quantities };
+    if (next === 0) delete updated[productId];
+    else updated[productId] = next;
     setIdempotencyKey(null);
-    setQuantities((current) => ({
-      ...current,
-      [productId]: Math.max(0, Math.min(limit, quantity)),
-    }));
+    saveCart(updated);
+  }
+
+  function clearCart() {
+    saveCart({});
+    setIdempotencyKey(null);
   }
 
   function goToBranch(branchId: string) {
     setPendingBranchId(null);
-    setQuantities({});
-    setIdempotencyKey(null);
+    clearCart();
+    const destinationKey = `cobravoz.carrito.${preview ? "preview." : ""}${publicCode}.${branchId}`;
+    try {
+      window.localStorage.removeItem(destinationKey);
+    } catch {
+      /* La navegación sigue disponible. */
+    }
     router.push(publicMenuPath(publicCode, branchId));
   }
 
   async function pay() {
     if (submitting.current) return;
-    const phone = normalizeMxPhone(whatsapp);
+    const phone = validPhone;
     if (!attempt && !phone) {
       setPhoneError("Escribe un WhatsApp de 10 dígitos.");
       return;
@@ -197,6 +268,7 @@ export function PublicMenu({
         return;
       }
       window.localStorage.setItem(storageKey, body.accessToken);
+      clearCart();
       saveAttempt(null);
       if (body.paymentUrl) {
         window.location.assign(body.paymentUrl);
@@ -444,7 +516,9 @@ export function PublicMenu({
           Volver al menú
         </button>
         <section id="pedido" className="flex flex-col gap-4">
-          <h2 className="text-[34px] leading-10 font-bold">Tu pedido</h2>
+          <h2 className="text-[34px] leading-10 font-bold">
+            Confirmar tu pedido
+          </h2>
           <p className="text-lg leading-6 font-bold text-foreground lg:hidden">
             {`${merchantName} · ${/^sucursal\b/i.test(branch.name) ? branch.name : `Sucursal ${branch.name}`}`}
             {branch.address ? (
@@ -453,6 +527,19 @@ export function PublicMenu({
               </span>
             ) : null}
           </p>
+          {lines.length > 0 ? (
+            <button
+              type="button"
+              className="inline-flex min-h-11 items-center justify-end gap-2 self-end font-semibold text-status-error"
+              onClick={() => {
+                clearCart();
+                setReviewing(false);
+              }}
+            >
+              <Trash2 aria-hidden="true" className="size-5" />
+              Eliminar todos
+            </button>
+          ) : null}
           {lines.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               Todavía no agregas nada.
@@ -532,6 +619,7 @@ export function PublicMenu({
         {!preview && !branch.ordersPaused ? (
           <form
             className="flex flex-col gap-4"
+            noValidate
             onSubmit={(event) => {
               event.preventDefault();
               void pay();
@@ -546,10 +634,15 @@ export function PublicMenu({
               value={whatsapp}
               error={phoneError ?? undefined}
               hint="Lo usaremos para avisarte sobre este pedido."
+              required
               onChange={(event) => {
                 setWhatsapp(event.target.value);
                 setPhoneError(null);
                 setIdempotencyKey(null);
+              }}
+              onBlur={() => {
+                if (whatsapp && !validPhone)
+                  setPhoneError("Escribe un WhatsApp de 10 dígitos.");
               }}
             />
             {trialCents != null ? (
@@ -564,7 +657,9 @@ export function PublicMenu({
               type="submit"
               size="lg"
               className="text-lg font-extrabold"
-              disabled={busy || (!attempt && lines.length === 0)}
+              disabled={
+                busy || (!attempt && (lines.length === 0 || !validPhone))
+              }
             >
               {!busy && !attempt ? <QrCode aria-hidden="true" /> : null}
               {busy
@@ -585,8 +680,9 @@ export function PublicMenu({
           type="button"
           aria-label={`Ver pedido, ${units} ${units === 1 ? "producto" : "productos"}, ${formatMxn(totalCents)}`}
           onClick={() => setReviewing(true)}
+          disabled={units === 0}
           className={cn(
-            "fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mx-auto flex min-h-16 max-w-shell items-center justify-between gap-3 rounded-lg bg-financial px-4 py-2 text-left text-on-financial lg:hidden",
+            "fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mx-auto flex min-h-16 max-w-shell items-center justify-between gap-3 rounded-lg bg-financial px-4 py-2 text-left text-on-financial disabled:cursor-not-allowed disabled:opacity-60 lg:hidden",
             preview &&
               "bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-[max(0.75rem,env(safe-area-inset-bottom))]",
           )}

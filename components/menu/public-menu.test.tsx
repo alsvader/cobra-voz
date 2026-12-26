@@ -48,6 +48,7 @@ const offers: PublicOffer[] = [
 describe("menú público", () => {
   beforeEach(() => {
     push.mockReset();
+    window.localStorage.clear();
   });
 
   it("usa la ruta pública de la foto y muestra el marcador si falla", () => {
@@ -218,9 +219,23 @@ describe("menú público", () => {
     );
     await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
     await user.type(screen.getByLabelText("WhatsApp"), "55123");
-    await user.click(screen.getByRole("button", { name: "Pagar con CoDi" }));
-    expect(screen.getByText(/10 dígitos/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Pagar con CoDi" }),
+    ).toBeDisabled();
+    fireEvent.blur(screen.getByLabelText("WhatsApp"));
+    expect(
+      screen.getByText("Escribe un WhatsApp de 10 dígitos."),
+    ).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
+    await user.clear(screen.getByLabelText("WhatsApp"));
+    await user.type(screen.getByLabelText("WhatsApp"), "5512345678");
+    expect(
+      screen.getByRole("button", { name: "Pagar con CoDi" }),
+    ).toBeEnabled();
+    await user.type(screen.getByLabelText("WhatsApp"), "x");
+    expect(
+      screen.getByRole("button", { name: "Pagar con CoDi" }),
+    ).toBeDisabled();
   });
 
   it("recupera con los mismos datos un intento cuyo resultado se desconoce", async () => {
@@ -271,6 +286,9 @@ describe("menú público", () => {
     expect(
       window.localStorage.getItem(`cobravoz.pedido.${code}.intento`),
     ).toBeNull();
+    expect(
+      window.localStorage.getItem(`cobravoz.carrito.${code}.${centro.id}`),
+    ).toBeNull();
     window.localStorage.removeItem(`cobravoz.pedido.${code}`);
   });
 
@@ -288,9 +306,12 @@ describe("menú público", () => {
     );
     expect(
       screen.getByRole("button", { name: /Ver pedido, 0 productos/ }),
-    ).toBeInTheDocument();
+    ).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
     await user.click(screen.getByRole("button", { name: /Ver pedido/ }));
-    expect(screen.getByText("Todavía no agregas nada.")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Confirmar tu pedido" }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Pagar con CoDi" }),
     ).toBeDisabled();
@@ -299,9 +320,6 @@ describe("menú público", () => {
         .getByRole("button", { name: "Pagar con CoDi" })
         .querySelector(".lucide-qr-code"),
     ).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Volver al menú" }));
-    await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
-    await user.click(screen.getByRole("button", { name: /Ver pedido/ }));
     expect(
       screen.queryByRole("button", { name: /Ver pedido/ }),
     ).not.toBeInTheDocument();
@@ -312,7 +330,71 @@ describe("menú público", () => {
     await user.click(screen.getByRole("button", { name: "Volver al menú" }));
     expect(
       screen.getByRole("button", { name: /Ver pedido, 0 productos/ }),
-    ).toBeInTheDocument();
+    ).toBeDisabled();
+  });
+
+  it("conserva la selección al recargar y no mezcla sucursales", async () => {
+    const user = userEvent.setup();
+    const props = {
+      publicCode: "recarga",
+      merchantName: "Taquería",
+      title: "Menú",
+      branches: [centro, plaza],
+      branch: centro,
+      offers,
+    };
+    const view = render(<PublicMenu {...props} />);
+    await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
+    await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
+    view.unmount();
+    const next = render(<PublicMenu {...props} />);
+    expect(
+      screen.getByRole("button", { name: /Ver pedido, 2 productos/ }),
+    ).toHaveTextContent("$40.00");
+    next.rerender(<PublicMenu {...props} branch={plaza} />);
+    expect(
+      screen.getByRole("button", { name: /Ver pedido, 0 productos/ }),
+    ).toBeDisabled();
+    next.rerender(<PublicMenu {...props} />);
+    expect(
+      screen.getByRole("button", { name: /Ver pedido, 2 productos/ }),
+    ).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: /Ver pedido/ }));
+    await user.click(screen.getByRole("button", { name: "Eliminar todos" }));
+    expect(
+      screen.getByRole("button", { name: /Ver pedido, 0 productos/ }),
+    ).toBeDisabled();
+    next.unmount();
+    render(<PublicMenu {...props} />);
+    expect(
+      screen.getByRole("button", { name: /Ver pedido, 0 productos/ }),
+    ).toBeDisabled();
+  });
+
+  it("reconcilia una selección guardada con existencias y ofertas actuales", () => {
+    window.localStorage.setItem(
+      `cobravoz.carrito.recarga.${centro.id}`,
+      JSON.stringify({
+        [offers[0].productId]: 99,
+        [offers[1].productId]: 2,
+        productoRetirado: 3,
+      }),
+    );
+    render(
+      <PublicMenu
+        publicCode="recarga"
+        merchantName="Taquería"
+        title="Menú"
+        branches={[centro]}
+        branch={centro}
+        offers={offers}
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: /Ver pedido, 4 productos/ }),
+    ).toHaveTextContent("$80.00");
+    expect(screen.getByRole("button", { name: "Agregar Taco" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Agregar Agua" })).toBeDisabled();
   });
 
   it("busca en todo el catálogo y carga tandas de 30", () => {
