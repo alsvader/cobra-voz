@@ -2,7 +2,14 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ChevronRight, MapPin, QrCode, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  ChevronRight,
+  MapPin,
+  Plus,
+  QrCode,
+  Trash2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   CatalogSearch,
@@ -453,7 +460,7 @@ export function PublicMenu({
           </div>
         ) : (
           <div ref={containerRef} className="flex flex-col gap-4">
-            <ul className="flex flex-col gap-3 lg:grid lg:grid-cols-2">
+            <ul className="grid grid-cols-2 gap-3">
               {shown.map((offer, index) => {
                 const quantity = quantities[offer.productId] ?? 0;
                 const stock = offer.soldOut
@@ -466,12 +473,13 @@ export function PublicMenu({
                     key={offer.productId}
                     data-row={index}
                     tabIndex={-1}
-                    className="flex min-h-24 min-w-0 items-center gap-2 rounded-[12px] border border-border bg-surface p-2 min-[360px]:gap-3 min-[360px]:p-[10px]"
+                    className="relative flex min-w-0 flex-col rounded-[12px] border border-border bg-surface p-2 min-[360px]:p-[10px] lg:min-h-24 lg:flex-row lg:items-center lg:gap-3"
                   >
                     <OfferThumb
                       offer={offer}
                       publicCode={publicCode}
                       preview={preview}
+                      className="aspect-square h-auto w-full min-[360px]:h-auto min-[360px]:w-full lg:aspect-auto lg:size-14"
                     />
                     <div className="min-w-0 flex-1 self-stretch py-1">
                       <p className="break-words text-lg leading-6 font-bold">
@@ -486,11 +494,12 @@ export function PublicMenu({
                         <p className="mt-1 text-xs text-ink-500">{stock}</p>
                       ) : null}
                     </div>
-                    <div className="flex w-[104px] shrink-0 flex-col items-end justify-between self-stretch py-1">
-                      <p className="text-right text-lg font-bold text-primary tabular-nums">
+                    <div className="flex shrink-0 flex-col items-start self-stretch py-1 lg:w-[104px] lg:items-end lg:justify-between">
+                      <p className="text-lg font-bold text-primary tabular-nums">
                         {formatMxn(offer.priceCents)}
                       </p>
                       <QuantityControl
+                        gridPreview
                         name={offer.name}
                         quantity={quantity}
                         disabled={
@@ -751,13 +760,16 @@ function OfferThumb({
   offer,
   publicCode,
   preview,
+  className,
 }: {
   offer: PublicOffer;
   publicCode: string;
   preview: boolean;
+  className?: string;
 }) {
   return (
     <ProductThumb
+      className={className}
       productId={offer.productId}
       hasPhoto={offer.hasPhoto}
       src={
@@ -778,6 +790,7 @@ function QuantityControl({
   onDecrease,
   onIncrease,
   cart = false,
+  gridPreview = false,
 }: {
   name: string;
   quantity: number;
@@ -785,24 +798,49 @@ function QuantityControl({
   onDecrease: () => void;
   onIncrease: () => void;
   cart?: boolean;
+  gridPreview?: boolean;
 }) {
   return (
-    <span className="flex items-center text-primary">
+    <span
+      className={cn(
+        "flex items-center text-primary",
+        gridPreview &&
+          "absolute top-3 right-3 rounded-full border border-primary bg-surface/75 shadow-sm lg:static lg:rounded-none lg:border-0 lg:bg-transparent lg:shadow-none",
+      )}
+    >
       <button
         type="button"
         aria-label={`Quitar ${name}${cart ? " del pedido" : ""}`}
         disabled={quantity === 0}
         onClick={onDecrease}
-        className="flex size-11 items-center justify-center disabled:opacity-40"
+        className={cn(
+          "flex size-11 items-center justify-center disabled:opacity-40",
+          gridPreview && quantity === 0 && "hidden lg:flex",
+        )}
       >
         <span
           aria-hidden="true"
-          className="flex size-8 items-center justify-center rounded-[7px] border border-border-interactive text-xl font-bold"
+          className={cn(
+            "flex size-8 items-center justify-center rounded-[7px] border border-border-interactive text-xl font-bold",
+            gridPreview && "border-0 lg:border",
+          )}
         >
-          −
+          {gridPreview && quantity === 1 ? (
+            <>
+              <Trash2 className="size-5 lg:hidden" />
+              <span className="hidden lg:inline">−</span>
+            </>
+          ) : (
+            "−"
+          )}
         </span>
       </button>
-      <span className="w-4 text-center font-bold text-foreground tabular-nums">
+      <span
+        className={cn(
+          "w-4 text-center font-bold text-foreground tabular-nums",
+          gridPreview && quantity === 0 && "hidden lg:block",
+        )}
+      >
         {quantity}
       </span>
       <button
@@ -814,9 +852,12 @@ function QuantityControl({
       >
         <span
           aria-hidden="true"
-          className="flex size-8 items-center justify-center rounded-[7px] border border-border-interactive text-xl font-bold"
+          className={cn(
+            "flex size-8 items-center justify-center rounded-[7px] border border-border-interactive text-xl font-bold",
+            gridPreview && "border-0 lg:border",
+          )}
         >
-          +
+          {gridPreview ? <Plus className="size-[26px] lg:size-5" /> : "+"}
         </span>
       </button>
     </span>
