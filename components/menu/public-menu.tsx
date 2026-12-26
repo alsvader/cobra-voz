@@ -331,18 +331,18 @@ export function PublicMenu({
   }
 
   return (
-    <div className="flex flex-col gap-5 py-2 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+    <div className="flex flex-col gap-5 py-2">
       <div
         className={cn(
           "flex flex-col gap-5",
-          reviewing && "hidden lg:flex",
-          !preview && "pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-0",
+          reviewing && "hidden",
+          !preview && "pb-[calc(7rem+env(safe-area-inset-bottom))]",
           preview &&
-            "pb-[calc(11rem+env(safe-area-inset-bottom))] md:pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-0",
+            "pb-[calc(11rem+env(safe-area-inset-bottom))] md:pb-[calc(7rem+env(safe-area-inset-bottom))]",
         )}
       >
         {preview ? (
-          <p className="rounded-lg bg-primary-soft px-4 py-3 text-sm font-bold text-primary lg:hidden">
+          <p className="rounded-lg bg-primary-soft px-4 py-3 text-sm font-bold text-primary">
             Vista previa · No genera pedidos
           </p>
         ) : null}
@@ -460,7 +460,7 @@ export function PublicMenu({
           </div>
         ) : (
           <div ref={containerRef} className="flex flex-col gap-4">
-            <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
+            <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
               {shown.map((offer, index) => {
                 const quantity = quantities[offer.productId] ?? 0;
                 const stock = offer.soldOut
@@ -530,7 +530,7 @@ export function PublicMenu({
             </div>
           </div>
         )}
-        <div className="flex flex-col items-center gap-3 pb-4 lg:hidden">
+        <div className="flex flex-col items-center gap-3 pb-4">
           <p className="text-sm text-ink-500">
             Powered by <strong className="text-foreground">CobraVoz</strong>
           </p>
@@ -539,19 +539,19 @@ export function PublicMenu({
 
       <aside
         className={cn(
-          "flex-col gap-4 lg:sticky lg:top-4",
-          reviewing ? "flex" : "hidden lg:flex",
+          "mx-auto w-full max-w-2xl flex-col gap-4",
+          reviewing ? "flex" : "hidden",
         )}
       >
         {preview ? (
-          <p className="rounded-lg bg-primary-soft px-4 py-3 text-sm font-bold text-primary lg:hidden">
+          <p className="rounded-lg bg-primary-soft px-4 py-3 text-sm font-bold text-primary">
             Vista previa · No genera pedidos
           </p>
         ) : null}
         <button
           type="button"
           onClick={() => setReviewing(false)}
-          className="inline-flex min-h-11 items-center justify-start gap-2 text-lg font-bold text-primary lg:hidden"
+          className="inline-flex min-h-11 items-center justify-start gap-2 text-lg font-bold text-primary"
         >
           <ArrowLeft aria-hidden="true" className="size-5" />
           Volver al menú
@@ -560,7 +560,7 @@ export function PublicMenu({
           <h2 className="text-[34px] leading-10 font-bold">
             Confirmar tu pedido
           </h2>
-          <p className="text-lg leading-6 font-bold text-foreground lg:hidden">
+          <p className="text-lg leading-6 font-bold text-foreground">
             {`${merchantName} · ${/^sucursal\b/i.test(branch.name) ? branch.name : `Sucursal ${branch.name}`}`}
             {branch.address ? (
               <span className="block text-base font-semibold text-ink-500">
@@ -711,20 +711,20 @@ export function PublicMenu({
           onClick={() => setReviewing(true)}
           disabled={units === 0}
           className={cn(
-            "fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mx-auto flex min-h-16 max-w-shell items-center justify-between gap-3 rounded-lg bg-financial px-4 py-2 text-left text-on-financial disabled:cursor-not-allowed disabled:opacity-60 lg:hidden",
+            "fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mx-auto flex min-h-16 max-w-shell items-center justify-between gap-3 rounded-lg bg-financial px-4 py-2 text-left text-on-financial disabled:cursor-not-allowed disabled:opacity-60 xl:min-h-20 xl:max-w-2xl xl:px-6",
             preview &&
               "bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-[max(0.75rem,env(safe-area-inset-bottom))]",
           )}
         >
           <span>
-            <span className="block text-sm">
+            <span className="block text-sm xl:text-base">
               {units} {units === 1 ? "producto" : "productos"}
             </span>
-            <span className="block text-lg font-bold tabular-nums">
+            <span className="block text-lg font-bold tabular-nums xl:text-2xl">
               {formatMxn(totalCents)}
             </span>
           </span>
-          <span className="font-bold">Ver pedido →</span>
+          <span className="font-bold xl:text-xl">Ver pedido →</span>
         </button>
       ) : null}
 

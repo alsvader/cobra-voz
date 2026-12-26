@@ -106,7 +106,7 @@ async function MenuContent({
       frame="workspace"
       className="[&_main]:px-3 [&_main]:py-2 md:[&_main]:px-6 md:[&_main]:py-6"
     >
-      <div className="mx-auto w-full max-w-6xl">
+      <div className="mx-auto w-full max-w-6xl xl:max-w-7xl">
         <PublicMenu
           publicCode={menu.publicCode}
           merchantName={menu.merchantName}
