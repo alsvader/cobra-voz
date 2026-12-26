@@ -9,6 +9,10 @@ export type StoredOrder = {
 
 export const ORDER_TOKEN = /^[0-9a-f]{32}$/;
 export const MAX_STORED_ORDERS = 8;
+export function orderTimestamp(): number {
+  return Date.now();
+}
+
 export const ORDERS_EVENT = "cobravoz-orders";
 
 export function storedOrdersKey(publicCode: string): string {

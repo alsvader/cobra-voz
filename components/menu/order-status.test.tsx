@@ -5,6 +5,7 @@ import { OrderStatus } from "./order-status";
 
 const order: TrackedOrder = {
   accessToken: "a".repeat(32),
+  createdAt: "2026-12-25T12:00:00.000Z",
   reference: "CV-12345678",
   merchantName: "Café",
   catalogKind: "menu",

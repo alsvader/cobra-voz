@@ -97,6 +97,9 @@ describe("menú público", () => {
     expect(
       screen.queryByRole("link", { name: "Ver mi último pedido" }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Mis compras" }),
+    ).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Tacos" }));
     expect(
       screen.queryByRole("button", { name: "Agregar Agua" }),
@@ -152,6 +155,10 @@ describe("menú público", () => {
     expect(
       screen.getByRole("heading", { name: "Taquería" }),
     ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Mis compras" })).toHaveAttribute(
+      "href",
+      `/m/${"a".repeat(32)}/compras?sucursal=${centro.id}`,
+    );
     expect(screen.getByText("Quedan 4")).toBeInTheDocument();
     expect(screen.getByText("Agotado")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Agregar Agua" })).toBeDisabled();

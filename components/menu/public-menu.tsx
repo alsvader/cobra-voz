@@ -1,21 +1,8 @@
 "use client";
 
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import {
-  ArrowLeft,
-  ChevronRight,
-  MapPin,
-  Package,
-  QrCode,
-  Trash2,
-} from "lucide-react";
+import { ArrowLeft, ChevronRight, MapPin, QrCode, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   CatalogSearch,
@@ -37,25 +24,9 @@ import type { PublicBranch, PublicOffer } from "@/modules/menu/service";
 import { cn } from "@/lib/utils";
 import { orderPath, publicMenuPath } from "@/lib/routes";
 import {
-  ORDERS_EVENT,
-  parseStoredOrders,
+  orderTimestamp,
   rememberStoredOrder,
-  storedOrdersKey,
 } from "@/modules/menu/stored-orders";
-
-const orderAge = new Intl.RelativeTimeFormat("es-MX", { numeric: "auto" });
-
-function formatOrderAge(at: number | null): string | null {
-  if (at == null) return null;
-  const diff = at - Date.now();
-  const abs = Math.abs(diff);
-  if (abs < 60_000) return orderAge.format(0, "minute");
-  if (abs < 3_600_000)
-    return orderAge.format(Math.round(diff / 60_000), "minute");
-  if (abs < 86_400_000)
-    return orderAge.format(Math.round(diff / 3_600_000), "hour");
-  return orderAge.format(Math.round(diff / 86_400_000), "day");
-}
 
 export function PublicMenu({
   publicCode,
@@ -166,48 +137,6 @@ export function PublicMenu({
     else window.localStorage.setItem(attemptKey, value);
     window.dispatchEvent(new Event("cobravoz-attempt"));
   }
-  const lastOrder = useSyncExternalStore(
-    (onChange) => {
-      window.addEventListener("storage", onChange);
-      return () => window.removeEventListener("storage", onChange);
-    },
-    () => {
-      const saved = window.localStorage.getItem(storageKey);
-      return saved && /^[0-9a-f]{32}$/.test(saved) ? saved : null;
-    },
-    () => null,
-  );
-  const ordersKey = storedOrdersKey(publicCode);
-  const ordersRaw = useSyncExternalStore(
-    (onChange) => {
-      window.addEventListener("storage", onChange);
-      window.addEventListener(ORDERS_EVENT, onChange);
-      return () => {
-        window.removeEventListener("storage", onChange);
-        window.removeEventListener(ORDERS_EVENT, onChange);
-      };
-    },
-    () => {
-      try {
-        return window.localStorage.getItem(ordersKey);
-      } catch {
-        return null;
-      }
-    },
-    () => null,
-  );
-  const orders = useMemo(() => {
-    const list = parseStoredOrders(ordersRaw);
-    if (lastOrder && !list.some((item) => item.token === lastOrder)) {
-      list.unshift({
-        token: lastOrder,
-        reference: null,
-        totalCents: null,
-        at: null,
-      });
-    }
-    return list;
-  }, [ordersRaw, lastOrder]);
 
   const lines = offers
     .map((offer) => ({
@@ -340,7 +269,7 @@ export function PublicMenu({
         reference: typeof body.reference === "string" ? body.reference : null,
         totalCents:
           typeof body.totalCents === "number" ? body.totalCents : null,
-        at: Date.now(),
+        at: orderTimestamp(),
       });
       clearCart();
       saveAttempt(null);
@@ -442,56 +371,14 @@ export function PublicMenu({
           </Notice>
         ) : null}
 
-        {!preview && orders.length > 0 ? (
-          <section aria-label="Mis compras" className="flex flex-col gap-2">
-            <h2 className="px-1 text-base font-extrabold">Mis compras</h2>
-            <ul className="-mx-4 -my-1 flex scroll-px-4 gap-3 overflow-x-auto overscroll-x-contain px-4 py-1 [scrollbar-width:none] min-[360px]:-mx-5 min-[360px]:scroll-px-5 min-[360px]:px-5 md:-mx-1 md:scroll-px-1 md:px-1 [&::-webkit-scrollbar]:hidden">
-              {orders.map((item) => {
-                const age = formatOrderAge(item.at);
-                return (
-                  <li key={item.token} className="w-48 shrink-0">
-                    <a
-                      href={orderPath(item.token)}
-                      className="flex h-full min-h-28 flex-col justify-between gap-2 rounded-[12px] bg-financial p-3 text-on-financial transition-opacity active:opacity-80"
-                    >
-                      <span className="flex items-center justify-between gap-2">
-                        <Package
-                          aria-hidden="true"
-                          className="size-5 shrink-0"
-                        />
-                        {age ? (
-                          <span className="truncate text-xs font-semibold opacity-75">
-                            {age}
-                          </span>
-                        ) : null}
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block truncate text-base leading-6 font-extrabold">
-                          {item.reference
-                            ? `Pedido ${item.reference}`
-                            : "Pedido"}
-                        </span>
-                        <span className="block truncate text-sm font-semibold opacity-75">
-                          Ver estado del pedido
-                        </span>
-                      </span>
-                      <span className="flex items-center justify-between gap-2">
-                        <span className="text-base font-extrabold tabular-nums">
-                          {item.totalCents != null
-                            ? formatMxn(item.totalCents)
-                            : ""}
-                        </span>
-                        <ChevronRight
-                          aria-hidden="true"
-                          className="size-4 shrink-0 opacity-70"
-                        />
-                      </span>
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
+        {!preview ? (
+          <a
+            href={`${publicMenuPath(publicCode)}/compras?sucursal=${encodeURIComponent(branch.id)}`}
+            className="flex min-h-14 items-center justify-between rounded-lg border border-border bg-surface px-4 font-bold text-primary"
+          >
+            <span>Mis compras</span>
+            <ChevronRight aria-hidden="true" className="size-5" />
+          </a>
         ) : null}
 
         <h2 className="sr-only">{title}</h2>

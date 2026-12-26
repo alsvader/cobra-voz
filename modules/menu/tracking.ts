@@ -20,6 +20,7 @@ const TOKEN = /^[0-9a-f]{32}$/;
 
 export type TrackedOrder = {
   accessToken: string;
+  createdAt: string;
   reference: string | null;
   merchantName: string;
   catalogKind: CatalogKind;
@@ -53,6 +54,7 @@ export async function getTrackedOrder(
   const [order] = await db
     .select({
       id: saleOrders.id,
+      createdAt: saleOrders.createdAt,
       merchantId: saleOrders.merchantId,
       totalCents: saleOrders.totalCents,
       fulfillment: saleOrders.fulfillmentStatus,
@@ -124,6 +126,7 @@ export async function getTrackedOrder(
   const paymentStatus = order.chargeStatus ?? "missing";
   return {
     accessToken,
+    createdAt: order.createdAt.toISOString(),
     reference: order.chargeId ? chargeReference(order.chargeId) : null,
     merchantName: order.merchantName,
     catalogKind: order.catalogKind === "catalog" ? "catalog" : "menu",
