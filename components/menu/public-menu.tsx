@@ -11,6 +11,7 @@ import {
   Plus,
   QrCode,
   ReceiptText,
+  Utensils,
   Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -132,6 +133,7 @@ export function PublicMenu({
   }
   const reviewKey = `${cartKey}.confirmar`;
   const reviewFallback = useRef<Record<string, boolean>>({});
+  const initialReviewApplied = useRef(false);
   const hydrated = useSyncExternalStore(
     subscribeHydration,
     () => true,
@@ -339,6 +341,14 @@ export function PublicMenu({
     pilotFixedCent && totalCents > 0
       ? requestedProviderCents(totalCents, { pilotFixedCent: true })
       : null;
+
+  useEffect(() => {
+    if (!hydrated || !initialReviewing || initialReviewApplied.current) return;
+    initialReviewApplied.current = true;
+    setReviewing(true);
+    // Solo se aplica al abrir un enlace directo, no al volver del carrito.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, initialReviewing]);
 
   useEffect(() => {
     if (!reviewing) return;
@@ -557,6 +567,17 @@ export function PublicMenu({
                   {branch.name}
                 </span>
               )}
+              <button
+                type="button"
+                onClick={() => {
+                  setReviewing(false);
+                  document.querySelector("main")?.scrollTo?.({ top: 0 });
+                }}
+                className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-3 text-sm font-semibold transition-colors hover:bg-white/15 active:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                <Utensils aria-hidden="true" className="size-4" />
+                Menú
+              </button>
               {!preview && hasOrders ? (
                 <a
                   href={`${publicMenuPath(publicCode)}/compras?sucursal=${encodeURIComponent(branch.id)}`}
@@ -628,15 +649,15 @@ export function PublicMenu({
                 ))}
                 <button
                   type="button"
-                  disabled={units === 0}
                   onClick={() => {
                     setNavigationOpen(false);
-                    setReviewing(true);
+                    setReviewing(false);
+                    document.querySelector("main")?.scrollTo?.({ top: 0 });
                   }}
-                  className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-lg px-2 text-left font-semibold transition-colors duration-150 ease-out-strong hover:bg-white/10 active:bg-white/15 disabled:pointer-events-none disabled:opacity-50"
+                  className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-lg px-2 text-left font-semibold transition-colors hover:bg-white/10 active:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
-                  <ShoppingBag aria-hidden="true" className="size-4" />
-                  Tu pedido ({units})
+                  <Utensils aria-hidden="true" className="size-4" />
+                  Menú
                 </button>
                 {!preview ? (
                   <a
@@ -647,6 +668,18 @@ export function PublicMenu({
                     Mis compras
                   </a>
                 ) : null}
+                <button
+                  type="button"
+                  disabled={units === 0}
+                  onClick={() => {
+                    setNavigationOpen(false);
+                    setReviewing(true);
+                  }}
+                  className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-lg px-2 text-left font-semibold transition-colors duration-150 ease-out-strong hover:bg-white/10 active:bg-white/15 disabled:pointer-events-none disabled:opacity-50"
+                >
+                  <ShoppingBag aria-hidden="true" className="size-4" />
+                  Tu pedido ({units})
+                </button>
               </nav>
             </div>
           ) : null}
@@ -733,7 +766,7 @@ export function PublicMenu({
             No sabemos si se creó el pedido anterior.{" "}
             <button
               type="button"
-              className="font-bold underline"
+              className="cursor-pointer rounded font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
               onClick={() => {
                 setReviewing(true);
                 void pay();
@@ -1047,7 +1080,14 @@ export function PublicMenu({
                     <p className="rounded-[10px] bg-[#FEF3C7] px-4 py-3 text-sm font-bold text-[#854D0E]">{`Importe de prueba: ${formatMxn(trialCents)} MXN`}</p>
                   ) : null}
                   {message ? (
-                    <Notice tone="warning" label="Revisa el pedido">
+                    <Notice
+                      tone={attempt ? "warning" : "error"}
+                      label={
+                        attempt
+                          ? "Pedido pendiente de recuperar"
+                          : "Revisa el pedido"
+                      }
+                    >
                       {message}
                     </Notice>
                   ) : null}

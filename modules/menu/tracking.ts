@@ -23,8 +23,12 @@ export type TrackedOrder = {
   createdAt: string;
   reference: string | null;
   merchantName: string;
+  logoUrl?: string | null;
+  bannerUrl?: string | null;
   catalogKind: CatalogKind;
   branchName: string;
+  /** Sucursales con menú publicado a las que se puede navegar desde seguimiento. */
+  menuBranches?: Array<{ id: string; name: string }>;
   address: string | null;
   lines: Array<{
     name: string;
@@ -60,6 +64,8 @@ export async function getTrackedOrder(
       fulfillment: saleOrders.fulfillmentStatus,
       chargeId: saleOrders.chargeId,
       merchantName: merchants.name,
+      logoKey: merchants.menuLogoKey,
+      bannerKey: merchants.menuBannerKey,
       publicCode: merchants.publicCode,
       branchId: saleOrders.branchId,
       catalogKind: merchantPreferences.publicCatalogKind,
@@ -110,6 +116,18 @@ export async function getTrackedOrder(
     .where(eq(saleLines.saleOrderId, order.id))
     .orderBy(asc(saleLines.position));
 
+  const menuBranches = await db
+    .select({ id: branches.id, name: branches.name })
+    .from(branches)
+    .where(
+      and(
+        eq(branches.merchantId, order.merchantId),
+        isNull(branches.disabledAt),
+        isNotNull(branches.menuPublishedAt),
+      ),
+    )
+    .orderBy(asc(branches.name), asc(branches.id));
+
   let receivedCents: number | null = null;
   if (order.paidPaymentId) {
     const [payment] = await db
@@ -129,8 +147,13 @@ export async function getTrackedOrder(
     createdAt: order.createdAt.toISOString(),
     reference: order.chargeId ? chargeReference(order.chargeId) : null,
     merchantName: order.merchantName,
+    logoUrl: order.logoKey ? `/api/pedido/${accessToken}/marca/logo` : null,
+    bannerUrl: order.bannerKey
+      ? `/api/pedido/${accessToken}/marca/banner`
+      : null,
     catalogKind: order.catalogKind === "catalog" ? "catalog" : "menu",
     branchName: order.branchName,
+    menuBranches,
     address: order.address,
     lines: lines.map(({ productId, hasPhoto, ...line }) => ({
       ...line,

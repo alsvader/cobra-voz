@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Purchases } from "./purchases";
 
@@ -28,6 +28,69 @@ describe("Mis compras", () => {
     );
   });
   afterEach(() => vi.unstubAllGlobals());
+
+  it("incluye Menú antes de Mis compras y Tu pedido en la navegación", () => {
+    const branch = {
+      id: "centro",
+      name: "Centro",
+      address: null,
+      ordersPaused: false,
+    };
+    const key = `cobravoz.carrito.${code}.centro`;
+    window.localStorage.setItem(key, JSON.stringify({ producto: 2 }));
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue({ ok: true, json: async () => ({ orders: [] }) }),
+    );
+    const { container } = render(
+      <Purchases
+        publicCode={code}
+        branchId="centro"
+        header={{ merchantName: "Café", branch, branches: [branch] }}
+      />,
+    );
+    const desktopNav = container.querySelector(
+      'nav[aria-label="Navegación de compras"]',
+    ) as HTMLElement;
+    const desktopMenu = within(desktopNav).getByRole("link", { name: "Menú" });
+    const desktopPurchases = within(desktopNav).getByRole("link", {
+      name: "Mis compras",
+    });
+    const desktopCart = within(desktopNav).getByRole("link", {
+      name: "Tu pedido (2)",
+    });
+    expect(
+      desktopMenu.compareDocumentPosition(desktopPurchases) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      desktopPurchases.compareDocumentPosition(desktopCart) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Abrir menú" }));
+    const nav = container.querySelector("#compras-navegacion") as HTMLElement;
+    const menu = within(nav).getByRole("link", { name: "Menú" });
+    const purchases = within(nav).getByRole("link", { name: "Mis compras" });
+    const cart = within(nav).getByRole("link", { name: "Tu pedido (2)" });
+    expect(menu).toHaveAttribute("href", `/m/${code}?sucursal=centro`);
+    expect(cart).toHaveAttribute(
+      "href",
+      `/m/${code}?sucursal=centro&vista=pedido`,
+    );
+    expect(
+      menu.compareDocumentPosition(purchases) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      purchases.compareDocumentPosition(cart) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(window.localStorage.getItem(key)).toBe(
+      JSON.stringify({ producto: 2 }),
+    );
+  });
 
   it("muestra más de ocho compras mediante lotes y las ordena por fecha", async () => {
     const sizes: number[] = [];

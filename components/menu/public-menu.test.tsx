@@ -113,6 +113,24 @@ describe("menú público", () => {
         screen.getByRole("navigation", { name: "Navegación del menú" }),
       ).getByRole("button", { name: "Tu pedido (1)" }),
     ).toBeEnabled();
+    const mobileNav = screen.getByRole("navigation", {
+      name: "Navegación del menú",
+    });
+    const menuAction = within(mobileNav).getByRole("button", { name: "Menú" });
+    const purchasesLink = within(mobileNav).getByRole("link", {
+      name: "Mis compras",
+    });
+    const cartAction = within(mobileNav).getByRole("button", {
+      name: "Tu pedido (1)",
+    });
+    expect(
+      menuAction.compareDocumentPosition(purchasesLink) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      purchasesLink.compareDocumentPosition(cartAction) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Plaza" }));
     expect(screen.getByRole("alertdialog")).toHaveTextContent(
       "Cambiar de sucursal",
@@ -197,6 +215,14 @@ describe("menú público", () => {
     const pedido = screen.getByRole("button", { name: "Tu pedido (1)" });
     const compras = await screen.findByRole("link", { name: "Mis compras" });
 
+    const menu = screen.getByRole("button", { name: "Menú" });
+    expect(
+      menu.compareDocumentPosition(compras) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      compras.compareDocumentPosition(pedido) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(pedido).toHaveClass(...shared, "border", "border-white/40");
     expect(pedido).toHaveClass("hover:border-white/80");
     expect(compras).toHaveClass(...shared);
@@ -519,6 +545,44 @@ describe("menú público", () => {
     ).toBeDisabled();
   });
 
+  it("distingue un error conocido de un intento con resultado incierto", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        json: async () => ({
+          error: {
+            code: "paused",
+            message: "La sucursal pausó los pedidos.",
+          },
+        }),
+      }),
+    );
+    render(
+      <PublicMenu
+        publicCode={"a".repeat(32)}
+        merchantName="Taquería"
+        title="Menú"
+        branches={[centro]}
+        branch={centro}
+        offers={offers}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
+    await user.click(
+      screen.getByRole("button", { name: /Ver pedido, 1 producto/ }),
+    );
+    await user.type(screen.getByLabelText("WhatsApp"), "5512345678");
+    await user.click(screen.getByRole("button", { name: "Pagar con CoDi" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "La sucursal pausó los pedidos.",
+    );
+    expect(
+      screen.queryByRole("button", { name: "Recuperar intento" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("recupera con los mismos datos un intento cuyo resultado se desconoce", async () => {
     const user = userEvent.setup();
     const code = "d".repeat(32);
@@ -641,6 +705,33 @@ describe("menú público", () => {
     expect(
       within(cart).getByRole("button", { name: "Agregar Taco al pedido" }),
     ).toBeEnabled();
+  });
+
+  it("abre el carrito desde un enlace directo aunque no hubiera vista guardada", async () => {
+    const user = userEvent.setup();
+    const code = "a".repeat(32);
+    window.localStorage.setItem(
+      `cobravoz.carrito.${code}.${centro.id}`,
+      JSON.stringify({ [offers[0].productId]: 1 }),
+    );
+    render(
+      <PublicMenu
+        publicCode={code}
+        merchantName="Taquería"
+        title="Menú"
+        branches={[centro]}
+        branch={centro}
+        offers={offers}
+        initialReviewing
+      />,
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Tu pedido" }),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Volver al menú" }));
+    expect(screen.getByRole("complementary", { hidden: true })).toHaveClass(
+      "hidden",
+    );
   });
 
   it("abre la revisión del pedido y permite volver al menú", async () => {
