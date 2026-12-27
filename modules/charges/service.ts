@@ -8,6 +8,7 @@ import {
   paymentLinks,
   payments,
   merchants,
+  saleOrders,
 } from "@/adapters/db/schema";
 import { canonicalCodiId } from "@/adapters/pey/contract";
 import { isSimulatedQr } from "@/adapters/pey/mock";
@@ -45,7 +46,11 @@ export type CreateChargeResult =
   /** La misma clave de idempotencia se usó con otro importe. */
   | {
       ok: false;
-      error: "idempotency_conflict" | "reference_in_use" | "merchant_not_found";
+      error:
+        | "idempotency_conflict"
+        | "reference_in_use"
+        | "merchant_not_found"
+        | "reservation_released";
     };
 
 type ChargeRequest = {
@@ -368,6 +373,7 @@ export async function createCharge(
   merchantId: string,
   input: ChargeRequest,
   branchId?: string,
+  saleId?: string,
 ): Promise<CreateChargeResult> {
   const { db, pey } = deps;
   const now = (deps.now ?? (() => new Date()))();
@@ -406,23 +412,82 @@ export async function createCharge(
     }
   }
 
-  const [inserted] = await db
-    .insert(charges)
-    .values({
-      merchantId,
-      branchId: resolvedBranchId,
-      amountCents: input.amountCents,
-      idempotencyKey: input.idempotencyKey,
-      collectionMethod: method,
-      phoneHash: hashedPhone,
-      phoneLast4: phone ? phoneLast4(phone) : null,
-      concept,
-      requestedNumRef,
-    })
-    .onConflictDoNothing({
-      target: [charges.merchantId, charges.idempotencyKey],
-    })
-    .returning();
+  const chargeValues = {
+    merchantId,
+    branchId: resolvedBranchId,
+    amountCents: input.amountCents,
+    idempotencyKey: input.idempotencyKey,
+    collectionMethod: method,
+    phoneHash: hashedPhone,
+    phoneLast4: phone ? phoneLast4(phone) : null,
+    concept,
+    requestedNumRef,
+  };
+  let inserted: ChargeRow | undefined;
+  if (saleId) {
+    const result = await db.transaction(async (tx) => {
+      const [sale] = await tx
+        .select()
+        .from(saleOrders)
+        .where(
+          and(eq(saleOrders.id, saleId), eq(saleOrders.merchantId, merchantId)),
+        )
+        .for("update");
+      if (!sale || sale.reservationStatus === "released")
+        return { error: "reservation_released" as const };
+      if (
+        sale.idempotencyKey !== input.idempotencyKey ||
+        sale.branchId !== resolvedBranchId ||
+        sale.totalCents !== input.amountCents
+      )
+        return { error: "idempotency_conflict" as const };
+      const [created] = await tx
+        .insert(charges)
+        .values(chargeValues)
+        .onConflictDoNothing({
+          target: [charges.merchantId, charges.idempotencyKey],
+        })
+        .returning();
+      const [charge] = created
+        ? [created]
+        : await tx
+            .select()
+            .from(charges)
+            .where(
+              and(
+                eq(charges.merchantId, merchantId),
+                eq(charges.idempotencyKey, input.idempotencyKey),
+              ),
+            )
+            .limit(1);
+      if (
+        !charge ||
+        charge.amountCents !== input.amountCents ||
+        charge.branchId !== resolvedBranchId ||
+        methodOf(charge.collectionMethod) !== method ||
+        charge.concept !== concept ||
+        charge.requestedNumRef !== requestedNumRef ||
+        (method === "pn" && charge.phoneHash !== hashedPhone) ||
+        (sale.chargeId && sale.chargeId !== charge.id)
+      )
+        return { error: "idempotency_conflict" as const };
+      await tx
+        .update(saleOrders)
+        .set({ chargeId: charge.id, updatedAt: now })
+        .where(eq(saleOrders.id, sale.id));
+      return { inserted: created };
+    });
+    if (result.error) return { ok: false, error: result.error };
+    inserted = result.inserted;
+  } else {
+    [inserted] = await db
+      .insert(charges)
+      .values(chargeValues)
+      .onConflictDoNothing({
+        target: [charges.merchantId, charges.idempotencyKey],
+      })
+      .returning();
+  }
 
   // Repetición: misma intención → mismo registro, sin tocar a Pey.
   if (!inserted) {

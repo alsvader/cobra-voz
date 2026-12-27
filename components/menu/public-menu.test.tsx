@@ -632,12 +632,10 @@ describe("menú público", () => {
     window.history.replaceState(null, "", `/m/${code}?sucursal=${centro.id}`);
     vi.stubGlobal(
       "fetch",
-      vi
-        .fn()
-        .mockResolvedValue({
-          ok: true,
-          json: async () => ({ accessToken: "e".repeat(32), paymentUrl: null }),
-        }),
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ accessToken: "e".repeat(32), paymentUrl: null }),
+      }),
     );
     render(
       <PublicMenu
@@ -721,6 +719,143 @@ describe("menú público", () => {
       ),
     ).toBeNull();
     window.localStorage.removeItem(`cobravoz.pedido.${code}`);
+  });
+
+  it("aísla los intentos entre sucursales y no guarda WhatsApp en almacenamiento persistente", async () => {
+    const user = userEvent.setup();
+    const code = "f".repeat(32);
+    const fetchMock = vi.fn().mockRejectedValue(new Error("red"));
+    vi.stubGlobal("fetch", fetchMock);
+    const props = {
+      publicCode: code,
+      merchantName: "Tienda",
+      title: "Menú",
+      branches: [centro, plaza],
+      branch: centro,
+      offers,
+    };
+    const view = render(<PublicMenu {...props} />);
+    await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
+    await user.type(screen.getByLabelText("WhatsApp"), "5512345678");
+    await user.click(screen.getByRole("button", { name: "Pagar con CoDi" }));
+    await screen.findByText(/No sabemos si se creó el pedido anterior/);
+    expect(
+      window.sessionStorage.getItem(
+        `cobravoz.pedido.${code}.${centro.id}.intento`,
+      ),
+    ).toContain("5512345678");
+    expect(JSON.stringify(window.localStorage)).not.toContain("5512345678");
+    view.rerender(<PublicMenu {...props} branch={plaza} />);
+    expect(
+      screen.queryByRole("button", { name: "Recuperar intento" }),
+    ).not.toBeInTheDocument();
+    view.rerender(<PublicMenu {...props} />);
+    expect(
+      screen.getAllByRole("button", { name: "Recuperar intento" }).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("libera un intento rechazado como inválido para permitir corregir el pedido", async () => {
+    const user = userEvent.setup();
+    const code = "f".repeat(32);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        json: async () => ({
+          error: { code: "invalid_request", message: "Solicitud no válida." },
+        }),
+      }),
+    );
+    render(
+      <PublicMenu
+        publicCode={code}
+        merchantName="Tienda"
+        title="Menú"
+        branches={[centro]}
+        branch={centro}
+        offers={offers}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
+    await user.type(screen.getByLabelText("WhatsApp"), "5512345678");
+    await user.click(screen.getByRole("button", { name: "Pagar con CoDi" }));
+    expect(await screen.findByText("Solicitud no válida.")).toBeInTheDocument();
+    expect(
+      window.sessionStorage.getItem(
+        `cobravoz.pedido.${code}.${centro.id}.intento`,
+      ),
+    ).toBeNull();
+  });
+
+  it("avisa antes de enviar un carrito con más de 40 productos diferentes", async () => {
+    const user = userEvent.setup();
+    const code = "f".repeat(32);
+    const many = Array.from({ length: 41 }, (_, index) => ({
+      ...offers[0],
+      productId: `p${index}`,
+      name: `Producto ${index}`,
+    }));
+    window.localStorage.setItem(
+      `cobravoz.carrito.${code}.${centro.id}`,
+      JSON.stringify(
+        Object.fromEntries(many.map((offer) => [offer.productId, 1])),
+      ),
+    );
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <PublicMenu
+        publicCode={code}
+        merchantName="Tienda"
+        title="Menú"
+        branches={[centro]}
+        branch={centro}
+        offers={many}
+      />,
+    );
+    await user.type(screen.getByLabelText("WhatsApp"), "5512345678");
+    await user.click(screen.getByRole("button", { name: "Pagar con CoDi" }));
+    expect(
+      screen.getByText(
+        "Puedes pedir hasta 40 productos diferentes por pedido.",
+      ),
+    ).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(
+      window.sessionStorage.getItem(
+        `cobravoz.pedido.${code}.${centro.id}.intento`,
+      ),
+    ).toBeNull();
+  });
+
+  it("migra el intento anterior a la sesión de su sucursal sin perderlo", () => {
+    const code = "f".repeat(32);
+    const legacyKey = `cobravoz.pedido.${code}.intento`;
+    const legacy = JSON.stringify({
+      branchId: plaza.id,
+      whatsapp: "5512345678",
+    });
+    window.localStorage.setItem(legacyKey, legacy);
+    render(
+      <PublicMenu
+        publicCode={code}
+        merchantName="Tienda"
+        title="Menú"
+        branches={[centro, plaza]}
+        branch={centro}
+        offers={offers}
+      />,
+    );
+    expect(window.localStorage.getItem(legacyKey)).toBeNull();
+    expect(
+      window.sessionStorage.getItem(
+        `cobravoz.pedido.${code}.${plaza.id}.intento`,
+      ),
+    ).toBe(legacy);
+    expect(
+      screen.queryByRole("button", { name: "Recuperar intento" }),
+    ).not.toBeInTheDocument();
   });
 
   it("mantiene el resumen y explica la pausa al revisar un pedido", async () => {

@@ -118,6 +118,29 @@ function threeLines(ids: string[]) {
 }
 
 describe("pedido del menú", () => {
+  it("rechaza reutilizar una clave de pedido con productos distintos", () =>
+    withRollback(db, async (tx) => {
+      const setup = await publishedMenu(tx);
+      const { createMockPeyAdapter } = await import("@/adapters/pey/mock");
+      const pey = createMockPeyAdapter();
+      const input = {
+        merchantId: setup.merchant.id,
+        branchId: setup.branchId,
+        idempotencyKey: randomUUID(),
+        mode: "menu" as const,
+        whatsapp: "5512345678",
+        lines: threeLines(setup.productIds),
+      };
+      const first = await checkoutRegisterSale({ db: tx as never, pey }, input);
+      expect(first.ok).toBe(true);
+      const same = await checkoutRegisterSale({ db: tx as never, pey }, input);
+      expect(same.ok && same.replayed).toBe(true);
+      const changed = await checkoutRegisterSale(
+        { db: tx as never, pey },
+        { ...input, lines: input.lines.slice(0, 1) },
+      );
+      expect(changed).toEqual({ ok: false, error: "idempotency_conflict" });
+    }));
   it("guarda $30.00, Pey recibe $0.01 y un webhook deja una sola comanda", () =>
     withRollback(db, async (tx) => {
       const setup = await publishedMenu(tx);

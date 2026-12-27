@@ -32,6 +32,8 @@ export const saleOrders = pgTable(
     chargeId: uuid("charge_id").references(() => charges.id, {
       onDelete: "restrict",
     }),
+    /** Los pedidos nuevos enlazan la intención antes de contactar al proveedor. */
+    atomicChargeLink: boolean("atomic_charge_link").notNull().default(false),
     origin: saleOrigin("origin").notNull().default("caja"),
     totalCents: integer("total_cents").notNull(),
     reservationStatus: reservationStatus("reservation_status")

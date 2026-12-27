@@ -1,0 +1,1 @@
+ALTER TABLE "sale_orders" ADD COLUMN "atomic_charge_link" boolean DEFAULT false NOT NULL;

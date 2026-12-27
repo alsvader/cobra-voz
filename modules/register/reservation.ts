@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import type { Database } from "@/adapters/db/create-db";
 import {
   branchOffers,
@@ -80,6 +80,36 @@ export async function releaseHeldReservation(
     .returning();
   if (!order) return false;
 
+  await returnReservedUnits(tx, order);
+  return true;
+}
+
+/** Solo para una intención nueva que nunca quedó asociada a un cobro. */
+export async function releaseUnchargedReservation(
+  tx: Tx,
+  saleId: string,
+): Promise<boolean> {
+  const [order] = await tx
+    .update(saleOrders)
+    .set({ reservationStatus: "released", updatedAt: new Date() })
+    .where(
+      and(
+        eq(saleOrders.id, saleId),
+        eq(saleOrders.reservationStatus, "held"),
+        eq(saleOrders.atomicChargeLink, true),
+        isNull(saleOrders.chargeId),
+      ),
+    )
+    .returning();
+  if (!order) return false;
+  await returnReservedUnits(tx, order);
+  return true;
+}
+
+async function returnReservedUnits(
+  tx: Tx,
+  order: typeof saleOrders.$inferSelect,
+) {
   const lines = await tx
     .select()
     .from(saleLines)
@@ -104,7 +134,6 @@ export async function releaseHeldReservation(
       .returning({ id: branchOffers.id });
     if (!updated) throw new Error("reservation_release_failed");
   }
-  return true;
 }
 
 /**

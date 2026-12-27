@@ -39,7 +39,13 @@ export type CheckoutLine = {
 type CheckoutFailure = {
   ok: false;
   error:
-    "empty" | "invalid" | "stale" | "unavailable" | "paused" | "invalid_phone";
+    | "empty"
+    | "invalid"
+    | "stale"
+    | "unavailable"
+    | "paused"
+    | "invalid_phone"
+    | "idempotency_conflict";
   stale?: StaleLine[];
 };
 
@@ -97,6 +103,29 @@ export async function checkoutRegisterSale(
         input.merchantId,
         input.idempotencyKey,
       );
+      if (existing?.reservationStatus === "released")
+        stop({ ok: false, error: "stale", stale: [] });
+      if (existing && mode === "menu") {
+        const original = await tx
+          .select({
+            productId: saleLines.productId,
+            quantity: saleLines.quantity,
+            unitPriceCents: saleLines.unitPriceCents,
+          })
+          .from(saleLines)
+          .where(eq(saleLines.saleOrderId, existing.id));
+        const sameLines =
+          original.length === lines.length &&
+          lines.every((line) =>
+            original.some(
+              (item) =>
+                item.productId === line.productId &&
+                item.quantity === line.quantity &&
+                item.unitPriceCents === line.unitPriceCents,
+            ),
+          );
+        if (!sameLines) stop({ ok: false, error: "idempotency_conflict" });
+      }
       if (existing?.chargeId) {
         if (
           mode === "menu" &&
@@ -165,6 +194,7 @@ export async function checkoutRegisterSale(
           merchantId: input.merchantId,
           branchId: input.branchId,
           origin: mode,
+          atomicChargeLink: true,
           totalCents: priced.totalCents,
           reservationStatus: tracks ? "held" : "none",
           reservationExpiresAt: tracks
@@ -265,8 +295,13 @@ export async function checkoutRegisterSale(
       linkReturn: menuReturn ?? undefined,
     },
     input.branchId,
+    prepared.saleId,
   );
-  if (!created.ok) return created;
+  if (!created.ok) {
+    if (created.error === "reservation_released")
+      return { ok: false, error: "stale", stale: [] };
+    return { ok: false, error: created.error };
+  }
 
   await deps.db
     .update(saleOrders)
@@ -342,6 +377,7 @@ async function lockSale(tx: Tx, merchantId: string, idempotencyKey: string) {
       id: saleOrders.id,
       chargeId: saleOrders.chargeId,
       branchId: saleOrders.branchId,
+      reservationStatus: saleOrders.reservationStatus,
       customerWhatsapp: saleOrders.customerWhatsapp,
       publicAccessToken: saleOrders.publicAccessToken,
     })

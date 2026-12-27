@@ -33,7 +33,7 @@ import { recordPeyPayment } from "@/modules/payments/service";
 import type { PeyPaymentNotice } from "@/modules/payments/schema";
 import { getMovementDetail } from "@/modules/sales/service";
 import { checkoutRegisterSale } from "./checkout";
-import { reviewSaleReservation } from "./review";
+import { reviewDueReservations, reviewSaleReservation } from "./review";
 
 const { db, close } = createTestDb();
 afterAll(close);
@@ -97,6 +97,158 @@ function linesOf(
 }
 
 describe("venta en caja", () => {
+  it("no libera la reserva mientras el proveedor está creando el cobro", async () => {
+    const setup = await counted(db as never);
+    const start = new Date();
+    const pey = createMockPeyAdapter({ now: () => start });
+    const originalCreate = pey.createCodiQr;
+    let notifyStarted!: () => void;
+    let resume!: () => void;
+    const started = new Promise<void>((resolve) => {
+      notifyStarted = resolve;
+    });
+    const paused = new Promise<void>((resolve) => {
+      resume = resolve;
+    });
+    pey.createCodiQr = async (request) => {
+      notifyStarted();
+      await paused;
+      return originalCreate(request);
+    };
+    const checkout = sellOne(db as never, setup, pey, start);
+    try {
+      await started;
+      await reviewDueReservations({
+        db,
+        pey,
+        now: () => new Date(start.getTime() + 11 * 60 * 1000),
+      });
+      const [sale] = await db
+        .select()
+        .from(saleOrders)
+        .where(eq(saleOrders.merchantId, setup.merchant.id));
+      const [offer] = await db
+        .select()
+        .from(branchOffers)
+        .where(eq(branchOffers.productId, setup.tacoId));
+      expect(sale.chargeId).not.toBeNull();
+      expect(sale.reservationStatus).toBe("held");
+      expect(offer.quantityReserved).toBe(1);
+    } finally {
+      resume();
+      await checkout;
+      await removeMerchant(setup.merchant.id);
+    }
+  });
+  it("asocia el cobro al pedido antes de solicitar el instrumento al proveedor", () =>
+    withRollback(db, async (tx) => {
+      const setup = await counted(tx);
+      const start = new Date("2026-12-08T18:00:00.000Z");
+      const pey = createMockPeyAdapter({ now: () => start });
+      const originalCreate = pey.createCodiQr;
+      let linkedBeforeProvider = false;
+      pey.createCodiQr = async (request) => {
+        const [order] = await tx
+          .select()
+          .from(saleOrders)
+          .where(eq(saleOrders.chargeId, request.chargeId));
+        linkedBeforeProvider = !!order && order.atomicChargeLink;
+        return originalCreate(request);
+      };
+      await sellOne(tx, setup, pey, start);
+      expect(linkedBeforeProvider).toBe(true);
+    }));
+  it("libera una reserva segura sin cobro una sola vez y rechaza su reintento", () =>
+    withRollback(db, async (tx) => {
+      const setup = await counted(tx);
+      const start = new Date("2026-12-08T18:00:00.000Z");
+      const pey = createMockPeyAdapter({ now: () => start });
+      const sold = await sellOne(tx, setup, pey, start);
+      const attemptKey = key();
+      const [sale] = await tx
+        .update(saleOrders)
+        .set({ chargeId: null, idempotencyKey: attemptKey })
+        .where(eq(saleOrders.chargeId, sold.charge.id))
+        .returning();
+      const later = new Date(start.getTime() + 11 * 60 * 1000);
+      const deps = { db: tx as never, pey, now: () => later };
+      await reviewDueReservations(deps);
+      await reviewDueReservations(deps);
+      const [recovered] = await tx
+        .select()
+        .from(saleOrders)
+        .where(eq(saleOrders.id, sale.id));
+      const [offer] = await tx
+        .select()
+        .from(branchOffers)
+        .where(eq(branchOffers.productId, setup.tacoId));
+      expect(recovered.reservationStatus).toBe("released");
+      expect(offer.quantityReserved).toBe(0);
+      const retry = await checkoutRegisterSale(deps, {
+        merchantId: setup.merchant.id,
+        branchId: setup.branchId,
+        idempotencyKey: attemptKey,
+        lines: [{ productId: setup.tacoId, quantity: 1, unitPriceCents: 1000 }],
+      });
+      expect(retry.ok).toBe(false);
+      expect(
+        (
+          await tx.select().from(saleOrders).where(eq(saleOrders.id, sale.id))
+        )[0].chargeId,
+      ).toBeNull();
+    }));
+
+  it("recupera el vínculo de un cobro anterior y conserva una reserva incierta", () =>
+    withRollback(db, async (tx) => {
+      const setup = await counted(tx);
+      const start = new Date("2026-12-08T18:00:00.000Z");
+      const pey = createMockPeyAdapter({ now: () => start });
+      const sold = await sellOne(tx, setup, pey, start);
+      const [sale] = await tx
+        .update(saleOrders)
+        .set({ chargeId: null, atomicChargeLink: false })
+        .where(eq(saleOrders.chargeId, sold.charge.id))
+        .returning();
+      await tx
+        .update(charges)
+        .set({ status: "qr_uncertain", creationResult: "uncertain" })
+        .where(eq(charges.id, sold.charge.id));
+      await reviewDueReservations({
+        db: tx as never,
+        pey,
+        now: () => new Date(start.getTime() + 11 * 60 * 1000),
+      });
+      const [recovered] = await tx
+        .select()
+        .from(saleOrders)
+        .where(eq(saleOrders.id, sale.id));
+      expect(recovered.chargeId).toBe(sold.charge.id);
+      expect(recovered.reservationStatus).toBe("held");
+    }));
+
+  it("conserva una reserva anterior sin evidencia de que el cobro no se inició", () =>
+    withRollback(db, async (tx) => {
+      const setup = await counted(tx);
+      const start = new Date("2026-12-08T18:00:00.000Z");
+      const pey = createMockPeyAdapter({ now: () => start });
+      const sold = await sellOne(tx, setup, pey, start);
+      const [sale] = await tx
+        .update(saleOrders)
+        .set({ chargeId: null, atomicChargeLink: false, idempotencyKey: key() })
+        .where(eq(saleOrders.chargeId, sold.charge.id))
+        .returning();
+      await reviewDueReservations({
+        db: tx as never,
+        pey,
+        now: () => new Date(start.getTime() + 11 * 60 * 1000),
+      });
+      const [recovered] = await tx
+        .select()
+        .from(saleOrders)
+        .where(eq(saleOrders.id, sale.id));
+      expect(recovered.reservationStatus).toBe("held");
+      expect(recovered.chargeId).toBeNull();
+    }));
   it("guarda el inicio del carrito y las correcciones del total", () =>
     withRollback(db, async (tx) => {
       const setup = await offerPair(tx);

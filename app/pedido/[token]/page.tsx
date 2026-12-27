@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getDb } from "@/adapters/db/client";
-import { OrderPoll } from "@/components/menu/order-poll";
+import { OrderPoll, shouldPollOrder } from "@/components/menu/order-poll";
 import { OrderStatus } from "@/components/menu/order-status";
 import { AppShell } from "@/components/ui/app-shell";
 import { TrackingSkeletonContent } from "@/components/menu/loading-skeletons";
@@ -53,10 +53,7 @@ async function OrderContent({
     ? await getLocalMockMenuOrder(getDb(), token)
     : null;
   const simulatorUrl = localMock ? localMenuSimulatorPath(token) : null;
-  const waiting =
-    order.paymentStatus === "created" ||
-    order.paymentStatus === "waiting_payment" ||
-    order.paymentStatus === "qr_uncertain";
+  const waiting = shouldPollOrder(order);
   const trackingBase =
     localMock && host
       ? `http://${host}`

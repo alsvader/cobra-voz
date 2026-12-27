@@ -211,7 +211,8 @@ export function PublicMenu({
     }
   }
   const storageKey = `cobravoz.pedido.${publicCode}`;
-  const attemptKey = `${storageKey}.intento`;
+  const attemptKey = `${storageKey}.${branch.id}.intento`;
+  const attemptFallback = useRef<Record<string, string | null>>({});
   const attempt = useSyncExternalStore(
     (onChange) => {
       window.addEventListener("storage", onChange);
@@ -221,12 +222,45 @@ export function PublicMenu({
         window.removeEventListener("cobravoz-attempt", onChange);
       };
     },
-    () => window.localStorage.getItem(attemptKey),
+    () => {
+      try {
+        return window.sessionStorage.getItem(attemptKey);
+      } catch {
+        return attemptFallback.current[attemptKey] ?? null;
+      }
+    },
     () => null,
   );
+  useEffect(() => {
+    const legacyKey = `${storageKey}.intento`;
+    try {
+      const legacy = window.localStorage.getItem(legacyKey);
+      if (!legacy) return;
+      const parsed: unknown = JSON.parse(legacy);
+      if (
+        !parsed ||
+        typeof parsed !== "object" ||
+        !("branchId" in parsed) ||
+        typeof parsed.branchId !== "string"
+      )
+        return;
+      const destination = `${storageKey}.${parsed.branchId}.intento`;
+      if (!window.sessionStorage.getItem(destination))
+        window.sessionStorage.setItem(destination, legacy);
+      window.localStorage.removeItem(legacyKey);
+      window.dispatchEvent(new Event("cobravoz-attempt"));
+    } catch {
+      /* Se conserva el intento anterior si no se puede migrar. */
+    }
+  }, [storageKey]);
   function saveAttempt(value: string | null) {
-    if (value === null) window.localStorage.removeItem(attemptKey);
-    else window.localStorage.setItem(attemptKey, value);
+    attemptFallback.current[attemptKey] = value;
+    try {
+      if (value === null) window.sessionStorage.removeItem(attemptKey);
+      else window.sessionStorage.setItem(attemptKey, value);
+    } catch {
+      /* La recuperación permanece disponible durante esta visita. */
+    }
     window.dispatchEvent(new Event("cobravoz-attempt"));
   }
   const purchasesSnapshot = useSyncExternalStore(
@@ -419,6 +453,10 @@ export function PublicMenu({
 
   async function pay() {
     if (submitting.current) return;
+    if (!attempt && lines.length > 40) {
+      setMessage("Puedes pedir hasta 40 productos diferentes por pedido.");
+      return;
+    }
     const phone = validPhone;
     if (!attempt && !phone) {
       setPhoneError("Escribe un WhatsApp de 10 dígitos.");
@@ -463,6 +501,8 @@ export function PublicMenu({
             "invalid_phone",
             "empty",
             "invalid",
+            "invalid_request",
+            "idempotency_conflict",
             "paused",
             "unavailable",
             "not_found",
