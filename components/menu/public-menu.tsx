@@ -519,12 +519,7 @@ export function PublicMenu({
 
   return (
     <div className={cn("flex flex-col", !edgeToEdge && "gap-5 py-2")}>
-      <header
-        className={cn(
-          "bg-[#102e2b] text-white",
-          reviewing && "hidden lg:block",
-        )}
-      >
+      <header className="bg-[#102e2b] text-white">
         <div className="relative z-30 bg-[#062d2b]">
           <div className="relative z-40 mx-auto flex min-h-16 max-w-[1440px] items-center gap-3 px-4 sm:px-6 lg:px-8">
             {logoUrl && !logoFailed ? (
@@ -656,7 +651,12 @@ export function PublicMenu({
             </div>
           ) : null}
         </div>
-        <div className="relative min-h-44 overflow-hidden px-5 py-8 sm:min-h-56 sm:px-10 sm:py-12 lg:min-h-64">
+        <div
+          className={cn(
+            "relative min-h-44 overflow-hidden px-5 py-8 sm:min-h-56 sm:px-10 sm:py-12 lg:min-h-64",
+            reviewing && "hidden",
+          )}
+        >
           {bannerUrl && !bannerFailed ? (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -876,7 +876,7 @@ export function PublicMenu({
 
       <aside
         className={cn(
-          "mx-auto w-full max-w-2xl flex-col gap-4 min-[960px]:max-lg:landscape:max-w-none lg:max-w-none",
+          "mx-auto w-full max-w-2xl flex-col gap-4 pb-8 min-[960px]:max-lg:landscape:max-w-[1440px] lg:max-w-[1440px]",
           edgeToEdge && "px-4 pt-5 sm:px-6 lg:px-8",
           reviewing ? "flex" : "hidden",
         )}
@@ -889,16 +889,17 @@ export function PublicMenu({
         <button
           type="button"
           onClick={() => setReviewing(false)}
-          className="inline-flex min-h-11 items-center justify-start gap-2 text-lg font-bold text-primary"
+          className="inline-flex min-h-11 cursor-pointer items-center justify-start gap-2 self-start rounded-md text-sm font-semibold text-primary transition-colors hover:text-teal-700 hover:underline active:text-[#103b36] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <ArrowLeft aria-hidden="true" className="size-5" />
           Volver al menú
         </button>
         <section id="pedido" className="flex flex-col gap-4">
-          <h2 className="text-[34px] leading-10 font-bold">
-            Confirmar tu pedido
+          <h2 className="flex items-center gap-2 text-2xl font-bold text-[#173b38]">
+            <ShoppingBag aria-hidden="true" className="size-6" />
+            Tu pedido
           </h2>
-          <p className="text-lg leading-6 font-bold text-foreground lg:hidden">
+          <p className="text-sm font-medium text-ink-500 lg:hidden">
             {`${merchantName} · ${/^sucursal\b/i.test(branch.name) ? branch.name : `Sucursal ${branch.name}`}`}
             {branch.address ? (
               <span className="block text-base font-semibold text-ink-500">
@@ -906,16 +907,21 @@ export function PublicMenu({
               </span>
             ) : null}
           </p>
+          {branch.ordersPaused ? (
+            <Notice tone="warning" label="Pedidos en pausa">
+              Por el momento esta sucursal no acepta pedidos nuevos.
+            </Notice>
+          ) : null}
           <div className="flex flex-col gap-4 min-[960px]:max-lg:landscape:grid min-[960px]:max-lg:landscape:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] min-[960px]:max-lg:landscape:items-start min-[960px]:max-lg:landscape:gap-6 lg:grid lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
-            <div className="flex min-w-0 flex-col gap-4">
+            <div className="flex min-w-0 flex-col gap-1">
               <div className="flex min-h-11 items-center justify-end gap-3 min-[960px]:max-lg:landscape:justify-between lg:justify-between">
-                <h3 className="hidden text-lg font-bold min-[960px]:max-lg:landscape:block lg:block">
+                <h3 className="mr-auto text-base font-bold text-[#173b38]">
                   Productos
                 </h3>
                 {lines.length > 0 ? (
                   <button
                     type="button"
-                    className="inline-flex min-h-11 items-center justify-end gap-2 self-end font-semibold text-status-error"
+                    className="inline-flex min-h-11 cursor-pointer items-center justify-end gap-2 self-end rounded-md text-sm font-semibold text-status-error transition-colors hover:underline active:text-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-status-error"
                     onClick={() => setConfirmClear(true)}
                   >
                     <Trash2 aria-hidden="true" className="size-5" />
@@ -924,48 +930,38 @@ export function PublicMenu({
                 ) : null}
               </div>
               {lines.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
+                <p className="rounded-xl border border-[#e7e1d7] bg-white/70 p-5 text-sm text-muted-foreground">
                   Todavía no agregas nada.
                 </p>
               ) : (
-                <ul className="divide-y divide-border overflow-hidden rounded-[12px] border border-border bg-surface px-[10px]">
+                <ul className="divide-y divide-[#ddd7ce] border-y border-[#ddd7ce]">
                   {lines.map((line) => (
                     <li
                       key={line.productId}
-                      className="flex min-w-0 items-center gap-2 py-3"
+                      className="flex min-w-0 items-start gap-2 py-3 sm:gap-4"
                     >
                       <OfferThumb
                         offer={line}
                         publicCode={publicCode}
                         preview={preview}
+                        className="size-14 rounded-lg object-cover sm:size-[72px]"
                       />
-                      <div className="min-w-0 flex-1 self-stretch pt-2 pr-12">
-                        <p className="break-words text-base leading-5 font-bold">
+                      <div className="min-w-0 flex-1 self-stretch pt-1">
+                        <p className="break-words text-lg leading-6 font-bold">
                           {line.name}
                         </p>
-                        <p className="mt-1 text-xs text-ink-500">
-                          Precio unitario
-                          <br />
-                          <span className="text-sm tabular-nums">
-                            {formatMxn(line.priceCents)}
-                          </span>
+                        <p className="mt-1 text-base font-semibold text-primary tabular-nums">
+                          {formatMxn(line.priceCents)}{" "}
+                          <span className="text-xs font-normal">c/u</span>
                         </p>
-                      </div>
-                      <div className="flex w-[104px] shrink-0 flex-col items-end justify-between self-stretch py-1">
-                        <div className="flex items-center justify-end">
-                          <p className="text-right text-sm font-bold tabular-nums">
-                            <span className="sr-only">Subtotal </span>
+                        {line.quantity > 1 ? (
+                          <p className="mt-1 text-xs text-ink-500">
+                            Subtotal:{" "}
                             {formatMxn(line.priceCents * line.quantity)}
                           </p>
-                          <button
-                            type="button"
-                            aria-label={`Eliminar ${line.name} del pedido`}
-                            className="flex size-11 shrink-0 items-center justify-center text-status-error"
-                            onClick={() => setQuantity(line.productId, 0)}
-                          >
-                            <Trash2 aria-hidden="true" className="size-5" />
-                          </button>
-                        </div>
+                        ) : null}
+                      </div>
+                      <div className="flex w-[104px] shrink-0 flex-col items-end justify-between self-stretch">
                         <QuantityControl
                           name={line.name}
                           cart
@@ -982,31 +978,45 @@ export function PublicMenu({
                             setQuantity(line.productId, line.quantity + 1)
                           }
                         />
+                        <button
+                          type="button"
+                          aria-label={`Eliminar ${line.name} del pedido`}
+                          className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-md px-2 text-sm font-semibold text-ink-500 transition-colors hover:bg-red-50 hover:text-status-error active:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                          onClick={() => setQuantity(line.productId, 0)}
+                        >
+                          <X aria-hidden="true" className="size-4" /> Eliminar
+                        </button>
                       </div>
                     </li>
                   ))}
                 </ul>
               )}
             </div>
-            <div className="flex min-w-0 flex-col gap-4 min-[960px]:max-lg:landscape:sticky min-[960px]:max-lg:landscape:top-6 lg:sticky lg:top-6">
-              <h3 className="hidden min-h-11 items-center text-lg font-bold min-[960px]:max-lg:landscape:flex lg:flex">
-                Resumen del pedido
-              </h3>
-              <div className="flex items-center justify-between gap-3 rounded-lg bg-financial p-4 text-on-financial">
-                <div>
-                  <p className="text-xl font-extrabold">Total</p>
-                  <p className="mt-1 text-base font-bold">
-                    {units} {units === 1 ? "producto" : "productos"}
-                  </p>
-                </div>
-                <span className="text-2xl font-extrabold tabular-nums">
+            <div className="flex min-w-0 flex-col gap-3 min-[960px]:max-lg:landscape:sticky min-[960px]:max-lg:landscape:top-6 min-[960px]:max-lg:landscape:rounded-xl min-[960px]:max-lg:landscape:border min-[960px]:max-lg:landscape:border-[#ded8ce] min-[960px]:max-lg:landscape:p-5 lg:sticky lg:top-6 lg:rounded-xl lg:border lg:border-[#ded8ce] lg:p-5">
+              <div className="flex items-center justify-between gap-3 border-b border-[#ddd7ce] pb-3">
+                <h3 className="text-lg font-bold text-[#173b38]">
+                  Resumen del pedido
+                </h3>
+                <span className="shrink-0 rounded-full bg-[#e6eee7] px-3 py-1 text-xs font-semibold text-[#315b50]">
+                  {units} {units === 1 ? "producto" : "productos"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-3 py-1 text-sm text-ink-500">
+                <span>Subtotal</span>
+                <span className="font-semibold text-foreground tabular-nums">
+                  {formatMxn(totalCents)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-3 rounded-lg bg-[#e1ebe3] px-4 py-3 text-[#173b38]">
+                <p className="text-base font-bold">Total</p>
+                <span className="text-xl font-extrabold tabular-nums sm:text-2xl">
                   {formatMxn(totalCents)}{" "}
-                  <span className="text-sm font-normal">MXN</span>
+                  <span className="text-xs font-semibold">MXN</span>
                 </span>
               </div>
               {!preview && !branch.ordersPaused ? (
                 <form
-                  className="flex flex-col gap-4"
+                  className="mt-1 flex flex-col gap-4 border-t border-[#ddd7ce] pt-4"
                   noValidate
                   onSubmit={(event) => {
                     event.preventDefault();
@@ -1044,7 +1054,7 @@ export function PublicMenu({
                   <Button
                     type="submit"
                     size="lg"
-                    className="text-lg font-extrabold"
+                    className="cursor-pointer bg-[#103b36] text-base font-bold hover:bg-[#1c514b] active:bg-[#062d2b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-auto disabled:cursor-not-allowed"
                     disabled={
                       busy || (!attempt && (lines.length === 0 || !validPhone))
                     }
@@ -1073,7 +1083,7 @@ export function PublicMenu({
           onClick={() => setReviewing(true)}
           disabled={units === 0}
           className={cn(
-            "fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mx-auto flex min-h-16 max-w-shell items-center justify-between gap-3 rounded-lg bg-financial px-4 py-2 text-left text-on-financial disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-20 lg:max-w-2xl lg:px-6",
+            "fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mx-auto flex min-h-16 max-w-shell cursor-pointer items-center justify-between gap-3 rounded-xl bg-[#103b36] px-4 py-2 text-left text-white shadow-lg transition-colors hover:bg-[#1c514b] active:bg-[#062d2b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60 lg:max-w-2xl lg:px-6",
             preview &&
               "bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-[max(0.75rem,env(safe-area-inset-bottom))]",
           )}
@@ -1082,16 +1092,17 @@ export function PublicMenu({
             <span className="block text-sm lg:text-base">
               {units} {units === 1 ? "producto" : "productos"}
             </span>
-            <span className="block text-lg font-bold tabular-nums lg:text-2xl">
+            <span className="block text-lg font-bold tabular-nums">
               {formatMxn(totalCents)}
             </span>
           </span>
-          <span className="font-bold lg:text-xl">Ver pedido →</span>
+          <span className="font-bold">Ver pedido →</span>
         </button>
       ) : null}
 
       <ConfirmDialog
         open={confirmClear}
+        buttonClassName="cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-auto disabled:cursor-not-allowed"
         title="¿Eliminar todos los productos?"
         description="Se vaciará tu pedido y volverás al menú."
         confirmLabel="Eliminar todos"
@@ -1105,6 +1116,7 @@ export function PublicMenu({
       />
       <ConfirmDialog
         open={pendingBranchId != null}
+        buttonClassName="cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-auto disabled:cursor-not-allowed"
         title="Cambiar de sucursal"
         description="Se vaciará el carrito. Los precios y las existencias serán los de la sucursal nueva."
         confirmLabel="Vaciar y cambiar"
@@ -1179,6 +1191,10 @@ function QuantityControl({
         className={cn(
           "flex size-11 items-center justify-center disabled:opacity-40",
           gridPreview && quantity === 0 && "hidden",
+          gridPreview &&
+            "cursor-pointer rounded-full transition-colors enabled:hover:bg-white/20 enabled:active:bg-white/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed",
+          cart &&
+            "cursor-pointer rounded-full transition-colors enabled:hover:bg-[#dce9e3] enabled:active:bg-[#c9ddd3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed",
         )}
       >
         <span
@@ -1186,6 +1202,7 @@ function QuantityControl({
           className={cn(
             "flex size-8 items-center justify-center rounded-[7px] border border-border-interactive text-xl font-bold",
             gridPreview && "border-0",
+            cart && "size-9 rounded-full text-xl font-medium",
           )}
         >
           {gridPreview && quantity === 1 ? (
@@ -1211,13 +1228,21 @@ function QuantityControl({
         aria-label={`Agregar ${name}${cart ? " al pedido" : ""}`}
         disabled={disabled}
         onClick={onIncrease}
-        className="flex size-11 items-center justify-center disabled:opacity-40"
+        className={cn(
+          "flex size-11 items-center justify-center disabled:opacity-40",
+          gridPreview &&
+            "cursor-pointer rounded-full transition-colors enabled:hover:bg-white/20 enabled:active:bg-white/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed",
+          cart &&
+            "cursor-pointer rounded-full transition-colors enabled:hover:bg-[#dce9e3] enabled:active:bg-[#c9ddd3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed",
+        )}
       >
         <span
           aria-hidden="true"
           className={cn(
             "flex size-8 items-center justify-center rounded-[7px] border border-border-interactive text-xl font-bold",
             gridPreview && "border-0",
+            cart &&
+              "size-9 rounded-full border-[#103b36] bg-[#103b36] text-xl text-white",
           )}
         >
           {gridPreview ? <Plus className="size-[26px]" /> : "+"}

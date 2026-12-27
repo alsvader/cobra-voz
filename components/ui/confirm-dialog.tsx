@@ -18,6 +18,8 @@ export type ConfirmDialogProps = {
   icon?: ComponentType<{ className?: string; strokeWidth?: number }>;
   /** `lg` sube título, texto y botones (tarea de cobro, G02). */
   scale?: "md" | "lg";
+  /** Estilos adicionales para ambas acciones, aplicados por la pantalla. */
+  buttonClassName?: string;
 };
 
 /**
@@ -36,6 +38,7 @@ export function ConfirmDialog({
   onCancel,
   icon: Icon,
   scale = "md",
+  buttonClassName,
 }: ConfirmDialogProps) {
   const large = scale === "lg";
   const ref = useRef<HTMLDialogElement>(null);
@@ -101,7 +104,11 @@ export function ConfirmDialog({
         <div className="flex w-full flex-col gap-3">
           <Button
             size={large ? "lg" : "md"}
-            className={cn("w-full", large && "text-lg font-bold")}
+            className={cn(
+              "w-full",
+              large && "text-lg font-bold",
+              buttonClassName,
+            )}
             onClick={onConfirm}
             disabled={busy}
           >
@@ -110,7 +117,11 @@ export function ConfirmDialog({
           <Button
             variant="outline"
             size={large ? "lg" : "md"}
-            className={cn("w-full", large && "text-lg font-bold")}
+            className={cn(
+              "w-full",
+              large && "text-lg font-bold",
+              buttonClassName,
+            )}
             onClick={onCancel}
             disabled={busy}
             ref={cancelRef}

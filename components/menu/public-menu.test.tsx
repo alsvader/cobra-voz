@@ -579,6 +579,70 @@ describe("menú público", () => {
     window.localStorage.removeItem(`cobravoz.pedido.${code}`);
   });
 
+  it("mantiene el resumen y explica la pausa al revisar un pedido", async () => {
+    const user = userEvent.setup();
+    render(
+      <PublicMenu
+        publicCode={"a".repeat(32)}
+        merchantName="Taquería"
+        title="Menú"
+        branches={[{ ...centro, ordersPaused: true }]}
+        branch={{ ...centro, ordersPaused: true }}
+        offers={offers}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
+    await user.click(
+      screen.getByRole("button", { name: /Ver pedido, 1 producto/ }),
+    );
+    const cart = screen.getByRole("complementary");
+    expect(
+      within(cart).getByText(
+        "Por el momento esta sucursal no acepta pedidos nuevos.",
+      ),
+    ).toBeVisible();
+    expect(
+      within(cart).getAllByText("$20.00", { selector: "span" })[0],
+    ).toBeVisible();
+    expect(
+      within(cart).queryByRole("button", { name: "Pagar con CoDi" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("mantiene los límites de existencias y recalcula el total en el carrito", async () => {
+    const user = userEvent.setup();
+    render(
+      <PublicMenu
+        publicCode={"a".repeat(32)}
+        merchantName="Taquería"
+        title="Menú"
+        branches={[centro]}
+        branch={centro}
+        offers={[{ ...offers[0], availableUnits: 2 }]}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
+    await user.click(
+      screen.getByRole("button", { name: /Ver pedido, 1 producto/ }),
+    );
+    const cart = screen.getByRole("complementary");
+    await user.click(
+      within(cart).getByRole("button", { name: "Agregar Taco al pedido" }),
+    );
+    expect(
+      within(cart).getByRole("button", { name: "Agregar Taco al pedido" }),
+    ).toBeDisabled();
+    expect(
+      within(cart).getAllByText("$40.00", { exact: false }).length,
+    ).toBeGreaterThan(0);
+    await user.click(
+      within(cart).getByRole("button", { name: "Quitar Taco del pedido" }),
+    );
+    expect(
+      within(cart).getByRole("button", { name: "Agregar Taco al pedido" }),
+    ).toBeEnabled();
+  });
+
   it("abre la revisión del pedido y permite volver al menú", async () => {
     const user = userEvent.setup();
     render(
@@ -597,7 +661,7 @@ describe("menú público", () => {
     await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
     await user.click(screen.getByRole("button", { name: /Ver pedido/ }));
     expect(
-      screen.getByRole("heading", { name: "Confirmar tu pedido" }),
+      screen.getByRole("heading", { name: "Tu pedido" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Pagar con CoDi" }),
@@ -645,7 +709,7 @@ describe("menú público", () => {
     view.unmount();
     const reloaded = render(<PublicMenu {...props} />);
     expect(
-      screen.getByRole("heading", { name: "Confirmar tu pedido" }),
+      screen.getByRole("heading", { name: "Tu pedido" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Eliminar Taco del pedido" }),
@@ -743,7 +807,7 @@ describe("menú público", () => {
     ).toHaveFocus();
     await user.click(within(dialog).getByRole("button", { name: "Cancelar" }));
     expect(
-      screen.getByRole("heading", { name: "Confirmar tu pedido" }),
+      screen.getByRole("heading", { name: "Tu pedido" }),
     ).toBeInTheDocument();
     expect(
       screen.getByText("Total").parentElement?.parentElement,
