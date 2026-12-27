@@ -14,6 +14,7 @@ import {
 import { getDb } from "@/adapters/db/client";
 import { ContextSwitches } from "@/components/home/context-switches";
 import { AdminContextHeader } from "@/components/merchant/admin-context-header";
+import { MenuBranding } from "@/components/settings/menu-branding";
 import { MerchantNameField } from "@/components/settings/merchant-name-field";
 import { VoiceAnnouncementsSwitch } from "@/components/settings/voice-announcements-switch";
 import { AppBar, AppRail, AppSidebar } from "@/components/shell/app-nav";
@@ -117,6 +118,11 @@ async function SettingsContent() {
               </dl>
             </div>
           </section>
+
+          <MenuBranding
+            hasLogo={!!profile?.menuLogoKey}
+            hasBanner={!!profile?.menuBannerKey}
+          />
 
           <section
             aria-labelledby="cuenta-pagos"

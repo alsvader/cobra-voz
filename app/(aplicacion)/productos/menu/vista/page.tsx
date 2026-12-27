@@ -68,6 +68,10 @@ async function Preview({ searchParams }: { searchParams: Search }) {
       <PublicMenu
         publicCode={desk.publicCode}
         merchantName={desk.merchantName}
+        logoUrl={desk.hasLogo ? "/api/configuracion/marca/logo" : undefined}
+        bannerUrl={
+          desk.hasBanner ? "/api/configuracion/marca/banner" : undefined
+        }
         title={labels.noun}
         branches={[preview.branch]}
         branch={preview.branch}

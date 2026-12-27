@@ -37,6 +37,8 @@ export const merchants = pgTable(
       .default(sql`replace(gen_random_uuid()::text, '-', '')`),
     /** WhatsApp del negocio. Respaldo si la sucursal no tiene el suyo. */
     whatsappPhone: text("whatsapp_phone"),
+    menuLogoKey: text("menu_logo_key"),
+    menuBannerKey: text("menu_banner_key"),
     ...timestamps,
   },
   (table) => [

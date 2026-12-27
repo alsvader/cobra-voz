@@ -51,6 +51,8 @@ export type PublicMenu =
   | {
       kind: "open";
       merchantName: string;
+      hasLogo: boolean;
+      hasBanner: boolean;
       catalogKind: CatalogKind;
       publicCode: string;
       branches: PublicBranch[];
@@ -69,6 +71,8 @@ export type MenuBranchDesk = {
 };
 
 export type MenuDesk = {
+  hasLogo: boolean;
+  hasBanner: boolean;
   publicCode: string;
   merchantName: string;
   whatsappPhone: string | null;
@@ -211,6 +215,8 @@ export async function getPublicMenu(
     .select({
       id: merchants.id,
       name: merchants.name,
+      logo: merchants.menuLogoKey,
+      banner: merchants.menuBannerKey,
       catalogKind: merchantPreferences.publicCatalogKind,
     })
     .from(merchants)
@@ -248,6 +254,8 @@ export async function getPublicMenu(
   return {
     kind: "open",
     merchantName: merchant.name,
+    hasLogo: !!merchant.logo,
+    hasBanner: !!merchant.banner,
     catalogKind,
     publicCode,
     branches: cards,
@@ -321,6 +329,8 @@ export async function getMenuDesk(
     .select({
       publicCode: merchants.publicCode,
       name: merchants.name,
+      logo: merchants.menuLogoKey,
+      banner: merchants.menuBannerKey,
       whatsappPhone: merchants.whatsappPhone,
       catalogKind: merchantPreferences.publicCatalogKind,
     })
@@ -349,6 +359,8 @@ export async function getMenuDesk(
 
   return {
     publicCode: merchant.publicCode,
+    hasLogo: !!merchant.logo,
+    hasBanner: !!merchant.banner,
     merchantName: merchant.name,
     whatsappPhone: merchant.whatsappPhone,
     catalogKind: asCatalogKind(merchant.catalogKind),

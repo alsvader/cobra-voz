@@ -9,12 +9,14 @@ export function ProductThumb({
   productId,
   hasPhoto,
   compact = false,
+  quietFallback = false,
   className,
   src,
 }: {
   productId?: string;
   hasPhoto: boolean;
   compact?: boolean;
+  quietFallback?: boolean;
   className?: string;
   /** URL autorizada de la foto cuando la vista no es de administración. */
   src?: string;
@@ -31,10 +33,16 @@ export function ProductThumb({
         aria-hidden="true"
         className={cn(
           size,
-          "flex items-center justify-center bg-surface-subtle text-ink-500",
+          quietFallback
+            ? "flex items-center justify-center bg-[#eee9df] text-[#a49d90]"
+            : "flex items-center justify-center bg-surface-subtle text-ink-500",
         )}
       >
-        <ImageOff className="size-5" />
+        {quietFallback ? (
+          <span className="text-xs font-medium tracking-wide">Sin foto</span>
+        ) : (
+          <ImageOff className="size-5" />
+        )}
       </span>
     );
   }

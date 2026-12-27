@@ -12,6 +12,8 @@ export type MerchantProfileDto = {
   name: string;
   receivingAccountLabel: string | null;
   timezone: string;
+  menuLogoKey?: string | null;
+  menuBannerKey?: string | null;
 };
 
 export async function getMerchantProfile(
@@ -23,6 +25,8 @@ export async function getMerchantProfile(
       name: merchants.name,
       receivingAccountLabel: merchants.receivingAccountLabel,
       timezone: merchants.timezone,
+      menuLogoKey: merchants.menuLogoKey,
+      menuBannerKey: merchants.menuBannerKey,
     })
     .from(merchants)
     .where(eq(merchants.id, merchantId))

@@ -59,6 +59,67 @@ describe("menú público", () => {
     window.sessionStorage.clear();
   });
 
+  it("muestra la marca configurada y conserva el nombre si fallan sus imágenes", () => {
+    const { container } = render(
+      <PublicMenu
+        publicCode={"a".repeat(32)}
+        merchantName="Taquería"
+        title="Menú"
+        branches={[centro]}
+        branch={centro}
+        offers={offers}
+        logoUrl="/logo"
+        bannerUrl="/banner"
+      />,
+    );
+    const logo = screen.getByAltText("Logo de Taquería");
+    const banner = container.querySelector('img[src="/banner"]');
+    expect(logo).toHaveAttribute("src", "/logo");
+    expect(banner).toBeInTheDocument();
+    fireEvent.error(logo);
+    fireEvent.error(banner!);
+    expect(
+      screen.getByRole("heading", { name: "Taquería" }),
+    ).toBeInTheDocument();
+    expect(
+      container.querySelector('img[src="/banner"]'),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByAltText("Logo de Taquería")).not.toBeInTheDocument();
+  });
+
+  it("permite navegar desde el menú móvil y protege el pedido al cambiar de sucursal", async () => {
+    const user = userEvent.setup();
+    render(
+      <PublicMenu
+        publicCode={"a".repeat(32)}
+        merchantName="Taquería"
+        title="Menú"
+        branches={[centro, plaza]}
+        branch={centro}
+        offers={offers}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
+    const toggle = screen.getByRole("button", { name: "Abrir menú" });
+    await user.click(toggle);
+    expect(
+      screen.getByRole("navigation", { name: "Navegación del menú" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Mis compras" }),
+    ).toBeInTheDocument();
+    expect(
+      within(
+        screen.getByRole("navigation", { name: "Navegación del menú" }),
+      ).getByRole("button", { name: "Tu pedido (1)" }),
+    ).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "Plaza" }));
+    expect(screen.getByRole("alertdialog")).toHaveTextContent(
+      "Cambiar de sucursal",
+    );
+    expect(push).not.toHaveBeenCalled();
+  });
+
   it("usa la ruta pública de la foto y muestra el marcador si falla", () => {
     const code = "a".repeat(32);
     const { container } = render(
@@ -78,7 +139,7 @@ describe("menú público", () => {
     );
     fireEvent.error(photo!);
     expect(container.querySelector("img")).not.toBeInTheDocument();
-    expect(container.querySelector(".lucide-image-off")).toBeInTheDocument();
+    expect(screen.getByText("Sin foto")).toBeInTheDocument();
   });
 
   it("la vista previa filtra y calcula el total sin ofrecer pago ni último pedido", async () => {
@@ -448,8 +509,8 @@ describe("menú público", () => {
       />,
     );
     expect(
-      screen.getByRole("button", { name: /Ver pedido, 0 productos/ }),
-    ).toBeDisabled();
+      screen.queryByRole("button", { name: /Ver pedido, 0 productos/ }),
+    ).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
     await user.click(screen.getByRole("button", { name: /Ver pedido/ }));
     expect(
@@ -472,8 +533,8 @@ describe("menú público", () => {
     expect(screen.getByText("Todavía no agregas nada.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Volver al menú" }));
     expect(
-      screen.getByRole("button", { name: /Ver pedido, 0 productos/ }),
-    ).toBeDisabled();
+      screen.queryByRole("button", { name: /Ver pedido, 0 productos/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("recupera la vista de confirmación al recargar y recuerda volver al menú", async () => {
@@ -585,8 +646,8 @@ describe("menú público", () => {
     ).toHaveTextContent("$40.00");
     next.rerender(<PublicMenu {...props} branch={plaza} />);
     expect(
-      screen.getByRole("button", { name: /Ver pedido, 0 productos/ }),
-    ).toBeDisabled();
+      screen.queryByRole("button", { name: /Ver pedido, 0 productos/ }),
+    ).not.toBeInTheDocument();
     next.rerender(<PublicMenu {...props} />);
     expect(
       screen.getByRole("button", { name: /Ver pedido, 2 productos/ }),
@@ -611,13 +672,13 @@ describe("menú público", () => {
       }),
     );
     expect(
-      screen.getByRole("button", { name: /Ver pedido, 0 productos/ }),
-    ).toBeDisabled();
+      screen.queryByRole("button", { name: /Ver pedido, 0 productos/ }),
+    ).not.toBeInTheDocument();
     next.unmount();
     render(<PublicMenu {...props} />);
     expect(
-      screen.getByRole("button", { name: /Ver pedido, 0 productos/ }),
-    ).toBeDisabled();
+      screen.queryByRole("button", { name: /Ver pedido, 0 productos/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("reconcilia una selección guardada con existencias y ofertas actuales", () => {

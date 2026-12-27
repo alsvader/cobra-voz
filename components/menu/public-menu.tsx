@@ -4,8 +4,10 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
-  ChevronRight,
   MapPin,
+  Menu,
+  X,
+  ShoppingBag,
   Plus,
   QrCode,
   Trash2,
@@ -53,6 +55,8 @@ function syncReviewUrl(reviewing: boolean) {
 export function PublicMenu({
   publicCode,
   merchantName,
+  logoUrl,
+  bannerUrl,
   title,
   branches,
   branch,
@@ -60,9 +64,12 @@ export function PublicMenu({
   preview = false,
   pilotFixedCent = false,
   initialReviewing = false,
+  edgeToEdge = false,
 }: {
   publicCode: string;
   merchantName: string;
+  logoUrl?: string;
+  bannerUrl?: string;
   title: string;
   branches: PublicBranch[];
   branch: PublicBranch;
@@ -71,7 +78,11 @@ export function PublicMenu({
   /** En el piloto real el enlace pide un centavo, no el total del pedido. */
   pilotFixedCent?: boolean;
   initialReviewing?: boolean;
+  edgeToEdge?: boolean;
 }) {
+  const [navigationOpen, setNavigationOpen] = useState(false);
+  const [logoFailed, setLogoFailed] = useState(false);
+  const [bannerFailed, setBannerFailed] = useState(false);
   const router = useRouter();
   const [category, setCategory] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -471,47 +482,195 @@ export function PublicMenu({
   if (initialReviewing && !hydrated) return <ConfirmSkeletonContent />;
 
   return (
-    <div className="flex flex-col gap-5 py-2">
+    <div className={cn("flex flex-col", !edgeToEdge && "gap-5 py-2")}>
       <header
-        className={cn("flex flex-col gap-2", reviewing && "hidden lg:flex")}
-      >
-        <div>
-          <h1 className="text-[34px] leading-10 font-bold tracking-tight text-foreground">
-            {merchantName}
-          </h1>
-        </div>
-        {others.length > 0 ? (
-          <label className="relative flex min-h-12 items-center gap-2 rounded-[10px] border border-border bg-surface px-3">
-            <MapPin
-              aria-hidden="true"
-              className="size-5 shrink-0 text-primary"
-            />
-            <span className="sr-only">Sucursal</span>
-            <select
-              className="min-h-11 w-full bg-transparent font-bold"
-              value={branch.id}
-              onChange={(event) => askBranch(event.target.value)}
-            >
-              {branches.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : (
-          <p className="flex items-center gap-2 font-semibold">
-            <MapPin aria-hidden="true" className="size-5 text-primary" />
-            {branch.name}
-          </p>
+        className={cn(
+          "overflow-hidden bg-[#102e2b] text-white",
+          reviewing && "hidden lg:block",
         )}
-        {branch.address ? (
-          <p className="text-sm text-muted-foreground">{branch.address}</p>
-        ) : null}
+      >
+        <div className="relative z-10 bg-[#062d2b]">
+          <div className="mx-auto flex min-h-16 max-w-[1440px] items-center gap-3 px-4 sm:px-6 lg:px-8">
+            {logoUrl && !logoFailed ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={logoUrl}
+                alt={`Logo de ${merchantName}`}
+                onError={() => setLogoFailed(true)}
+                className="max-h-12 max-w-36 object-contain object-left"
+              />
+            ) : (
+              <span className="text-lg font-bold">{merchantName}</span>
+            )}
+            <div className="ml-auto hidden items-center gap-5 md:flex">
+              {others.length > 0 ? (
+                <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
+                  <MapPin aria-hidden="true" className="size-4" />
+                  <span className="sr-only">Cambiar sucursal</span>
+                  <select
+                    aria-label="Cambiar sucursal"
+                    value={branch.id}
+                    onChange={(event) => askBranch(event.target.value)}
+                    className="max-w-48 bg-transparent text-white [&_option]:text-black"
+                  >
+                    {branches.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <span className="flex items-center gap-2 text-sm font-semibold">
+                  <MapPin aria-hidden="true" className="size-4" />
+                  {branch.name}
+                </span>
+              )}
+              {!preview && hasOrders ? (
+                <a
+                  href={`${publicMenuPath(publicCode)}/compras?sucursal=${encodeURIComponent(branch.id)}`}
+                  className="text-sm font-semibold hover:underline"
+                >
+                  Mis compras
+                </a>
+              ) : null}
+              <button
+                type="button"
+                disabled={units === 0}
+                onClick={() => setReviewing(true)}
+                className="flex min-h-11 items-center gap-2 rounded-full border border-white/40 px-4 text-sm font-semibold disabled:opacity-50"
+              >
+                <ShoppingBag aria-hidden="true" className="size-4" />
+                Tu pedido ({units})
+              </button>
+            </div>
+            <button
+              type="button"
+              aria-label={navigationOpen ? "Cerrar menú" : "Abrir menú"}
+              aria-expanded={navigationOpen}
+              aria-controls="menu-navegacion"
+              onClick={() => setNavigationOpen((open) => !open)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") setNavigationOpen(false);
+              }}
+              className="ml-auto flex size-11 items-center justify-center rounded-lg hover:bg-white/10 md:hidden"
+            >
+              {navigationOpen ? (
+                <X aria-hidden="true" />
+              ) : (
+                <Menu aria-hidden="true" />
+              )}
+            </button>
+          </div>
+          {navigationOpen ? (
+            <nav
+              id="menu-navegacion"
+              aria-label="Navegación del menú"
+              onKeyDown={(event) => {
+                if (event.key === "Escape") setNavigationOpen(false);
+              }}
+              className="border-t border-white/15 bg-[#062d2b] px-4 py-3 md:hidden"
+            >
+              <p className="px-2 py-2 text-xs font-bold uppercase tracking-wide text-white/70">
+                Sucursal
+              </p>
+              {branches.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-current={item.id === branch.id ? "true" : undefined}
+                  onClick={() => {
+                    setNavigationOpen(false);
+                    if (item.id !== branch.id) askBranch(item.id);
+                  }}
+                  className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left font-semibold hover:bg-white/10"
+                >
+                  <MapPin aria-hidden="true" className="size-4" />
+                  {item.name}
+                  {item.id === branch.id ? (
+                    <span className="ml-auto text-xs text-white/70">
+                      Actual
+                    </span>
+                  ) : null}
+                </button>
+              ))}
+              <button
+                type="button"
+                disabled={units === 0}
+                onClick={() => {
+                  setNavigationOpen(false);
+                  setReviewing(true);
+                }}
+                className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left font-semibold hover:bg-white/10 disabled:opacity-50"
+              >
+                <ShoppingBag aria-hidden="true" className="size-4" />
+                Tu pedido ({units})
+              </button>
+              {!preview ? (
+                <a
+                  href={`${publicMenuPath(publicCode)}/compras?sucursal=${encodeURIComponent(branch.id)}`}
+                  className="flex min-h-11 items-center rounded-lg px-2 font-semibold hover:bg-white/10"
+                >
+                  Mis compras
+                </a>
+              ) : null}
+            </nav>
+          ) : null}
+        </div>
+        <div className="relative min-h-44 overflow-hidden px-5 py-8 sm:min-h-56 sm:px-10 sm:py-12 lg:min-h-64">
+          {bannerUrl && !bannerFailed ? (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={bannerUrl}
+                alt=""
+                onError={() => setBannerFailed(true)}
+                className="absolute inset-0 size-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/55 to-black/20" />
+            </>
+          ) : null}
+          <div className="relative">
+            <h1 className="font-serif text-[34px] leading-tight font-semibold text-white sm:text-5xl">
+              {merchantName}
+            </h1>
+          </div>
+          {others.length > 0 ? (
+            <label className="relative mt-4 flex min-h-12 max-w-sm items-center gap-2 rounded-[10px] border border-white/25 bg-white/10 px-3">
+              <MapPin
+                aria-hidden="true"
+                className="size-5 shrink-0 text-white"
+              />
+              <span className="sr-only">Sucursal</span>
+              <select
+                className="min-h-11 w-full bg-transparent font-bold text-white [&_option]:text-black"
+                value={branch.id}
+                onChange={(event) => askBranch(event.target.value)}
+              >
+                {branches.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <p className="relative mt-3 flex items-center gap-2 font-semibold text-white/90">
+              <MapPin aria-hidden="true" className="size-5 text-white/80" />
+              {branch.name}
+            </p>
+          )}
+          {branch.address ? (
+            <p className="relative mt-1 text-sm text-white/75">
+              {branch.address}
+            </p>
+          ) : null}
+        </div>
       </header>
       <div
         className={cn(
-          "flex flex-col gap-5",
+          "mx-auto flex w-full max-w-[1440px] flex-col gap-5",
+          edgeToEdge ? "px-4 pt-5 sm:px-6 lg:px-8" : "",
           reviewing && "hidden",
           !preview && "pb-[calc(7rem+env(safe-area-inset-bottom))]",
           preview &&
@@ -547,18 +706,9 @@ export function PublicMenu({
           </Notice>
         ) : null}
 
-        {!preview && hasOrders ? (
-          <a
-            href={`${publicMenuPath(publicCode)}/compras?sucursal=${encodeURIComponent(branch.id)}`}
-            className="inline-flex min-h-11 items-center gap-1 self-start font-bold text-primary underline-offset-4 hover:underline"
-          >
-            <span>Mis compras</span>
-            <ChevronRight aria-hidden="true" className="size-5" />
-          </a>
-        ) : null}
-
         <h2 className="sr-only">{title}</h2>
         <CatalogSearch
+          className="w-full lg:mx-auto lg:max-w-xl"
           id="menu-search"
           label="Buscar producto"
           value={query}
@@ -602,7 +752,7 @@ export function PublicMenu({
           </div>
         ) : (
           <div ref={containerRef} className="flex flex-col gap-4">
-            <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
+            <ul className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-5">
               {shown.map((offer, index) => {
                 const quantity = quantities[offer.productId] ?? 0;
                 const stock = offer.soldOut
@@ -615,16 +765,16 @@ export function PublicMenu({
                     key={offer.productId}
                     data-row={index}
                     tabIndex={-1}
-                    className="relative flex min-w-0 flex-col rounded-[12px] border border-border bg-surface p-2 min-[360px]:p-[10px]"
+                    className="relative flex min-w-0 flex-col"
                   >
                     <OfferThumb
                       offer={offer}
                       publicCode={publicCode}
                       preview={preview}
-                      className="aspect-square h-auto w-full min-[360px]:h-auto min-[360px]:w-full"
+                      className="aspect-[4/3] h-auto w-full rounded-xl min-[360px]:h-auto min-[360px]:w-full"
                     />
-                    <div className="min-w-0 flex-1 self-stretch py-1">
-                      <p className="break-words text-lg leading-6 font-bold">
+                    <div className="min-w-0 flex-1 self-stretch pt-2 pr-12">
+                      <p className="break-words text-base leading-5 font-bold">
                         {offer.name}
                       </p>
                       {offer.description ? (
@@ -636,7 +786,7 @@ export function PublicMenu({
                         <p className="mt-1 text-xs text-ink-500">{stock}</p>
                       ) : null}
                     </div>
-                    <div className="flex shrink-0 flex-col items-start self-stretch py-1">
+                    <div className="flex shrink-0 flex-col items-start self-stretch pb-1 pr-12">
                       <p className="text-lg font-bold text-primary tabular-nums">
                         {formatMxn(offer.priceCents)}
                       </p>
@@ -682,6 +832,7 @@ export function PublicMenu({
       <aside
         className={cn(
           "mx-auto w-full max-w-2xl flex-col gap-4 min-[960px]:max-lg:landscape:max-w-none lg:max-w-none",
+          edgeToEdge && "px-4 pt-5 sm:px-6 lg:px-8",
           reviewing ? "flex" : "hidden",
         )}
       >
@@ -743,7 +894,7 @@ export function PublicMenu({
                         publicCode={publicCode}
                         preview={preview}
                       />
-                      <div className="min-w-0 flex-1 self-stretch py-1">
+                      <div className="min-w-0 flex-1 self-stretch pt-2 pr-12">
                         <p className="break-words text-base leading-5 font-bold">
                           {line.name}
                         </p>
@@ -870,7 +1021,7 @@ export function PublicMenu({
           Powered by <strong className="text-foreground">CobraVoz</strong>
         </p>
       </aside>
-      {!reviewing ? (
+      {!reviewing && units > 0 ? (
         <button
           type="button"
           aria-label={`Ver pedido, ${units} ${units === 1 ? "producto" : "productos"}, ${formatMxn(totalCents)}`}
@@ -936,6 +1087,7 @@ function OfferThumb({
   return (
     <ProductThumb
       className={className}
+      quietFallback
       productId={offer.productId}
       hasPhoto={offer.hasPhoto}
       src={
@@ -971,7 +1123,7 @@ function QuantityControl({
       className={cn(
         "flex items-center text-primary",
         gridPreview &&
-          "absolute top-3 right-3 rounded-full border border-primary bg-surface/75 shadow-sm",
+          "absolute right-0 bottom-0 rounded-full bg-[#103b36] text-white shadow-sm",
       )}
     >
       <button
@@ -1002,7 +1154,8 @@ function QuantityControl({
       </button>
       <span
         className={cn(
-          "w-4 text-center font-bold text-foreground tabular-nums",
+          "w-4 text-center font-bold tabular-nums",
+          gridPreview ? "text-white" : "text-foreground",
           gridPreview && quantity === 0 && "hidden",
         )}
       >

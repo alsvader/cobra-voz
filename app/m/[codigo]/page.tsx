@@ -54,7 +54,7 @@ function MenuSkeleton({ initialReviewing }: { initialReviewing: boolean }) {
   return (
     <AppShell
       frame="workspace"
-      className="[&_main]:px-3 [&_main]:py-2 md:[&_main]:px-6 md:[&_main]:py-6"
+      className="bg-[#f8f5ef] [&_main]:px-3 [&_main]:py-2 md:[&_main]:px-6 md:[&_main]:py-6"
     >
       <div className="mx-auto w-full max-w-6xl lg:max-w-7xl">
         <MenuPageSkeletonContent initialReviewing={initialReviewing} />
@@ -119,27 +119,29 @@ async function MenuContent({
   }
 
   return (
-    <AppShell
-      frame="workspace"
-      className="[&_main]:px-3 [&_main]:py-2 md:[&_main]:px-6 md:[&_main]:py-6"
-    >
-      <div className="mx-auto w-full max-w-6xl lg:max-w-7xl">
-        <PublicMenu
-          publicCode={menu.publicCode}
-          merchantName={menu.merchantName}
-          title={labels.noun}
-          branches={menu.branches}
-          branch={menu.branch}
-          offers={menu.offers}
-          initialReviewing={query.vista === "pedido"}
-          pilotFixedCent={
-            !isMockPeyAllowed({
-              NEXT_PUBLIC_APP_ENV: process.env.NEXT_PUBLIC_APP_ENV,
-              VERCEL_ENV: process.env.VERCEL_ENV,
-            })
-          }
-        />
-      </div>
+    <AppShell frame="workspace" className="bg-[#f8f5ef] [&_main]:p-0">
+      <PublicMenu
+        edgeToEdge
+        publicCode={menu.publicCode}
+        merchantName={menu.merchantName}
+        logoUrl={
+          menu.hasLogo ? `/api/m/${menu.publicCode}/marca/logo` : undefined
+        }
+        bannerUrl={
+          menu.hasBanner ? `/api/m/${menu.publicCode}/marca/banner` : undefined
+        }
+        title={labels.noun}
+        branches={menu.branches}
+        branch={menu.branch}
+        offers={menu.offers}
+        initialReviewing={query.vista === "pedido"}
+        pilotFixedCent={
+          !isMockPeyAllowed({
+            NEXT_PUBLIC_APP_ENV: process.env.NEXT_PUBLIC_APP_ENV,
+            VERCEL_ENV: process.env.VERCEL_ENV,
+          })
+        }
+      />
     </AppShell>
   );
 }
