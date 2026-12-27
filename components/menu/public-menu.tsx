@@ -10,6 +10,7 @@ import {
   ShoppingBag,
   Plus,
   QrCode,
+  ReceiptText,
   Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -81,6 +82,8 @@ export function PublicMenu({
   edgeToEdge?: boolean;
 }) {
   const [navigationOpen, setNavigationOpen] = useState(false);
+  const navigationRef = useRef<HTMLElement>(null);
+  const navigationToggleRef = useRef<HTMLButtonElement>(null);
   const [logoFailed, setLogoFailed] = useState(false);
   const [bannerFailed, setBannerFailed] = useState(false);
   const router = useRouter();
@@ -346,6 +349,39 @@ export function PublicMenu({
     if (hydrated && !preview) syncReviewUrl(reviewing);
   }, [hydrated, preview, reviewing]);
 
+  useEffect(() => {
+    if (!navigationOpen) return;
+    function onPointerDown(event: PointerEvent) {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (navigationRef.current?.contains(target)) return;
+      if (navigationToggleRef.current?.contains(target)) return;
+      setNavigationOpen(false);
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setNavigationOpen(false);
+      navigationToggleRef.current?.focus();
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [navigationOpen]);
+
+  useEffect(() => {
+    if (!navigationOpen || typeof window.matchMedia !== "function") return;
+    const desktop = window.matchMedia("(min-width: 768px)");
+    function closeOnDesktop() {
+      if (desktop.matches) setNavigationOpen(false);
+    }
+    closeOnDesktop();
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, [navigationOpen]);
+
   function setQuantity(productId: string, quantity: number) {
     const offer = offers.find((item) => item.productId === productId);
     if (!offer) return;
@@ -485,12 +521,12 @@ export function PublicMenu({
     <div className={cn("flex flex-col", !edgeToEdge && "gap-5 py-2")}>
       <header
         className={cn(
-          "overflow-hidden bg-[#102e2b] text-white",
+          "bg-[#102e2b] text-white",
           reviewing && "hidden lg:block",
         )}
       >
-        <div className="relative z-10 bg-[#062d2b]">
-          <div className="mx-auto flex min-h-16 max-w-[1440px] items-center gap-3 px-4 sm:px-6 lg:px-8">
+        <div className="relative z-30 bg-[#062d2b]">
+          <div className="relative z-40 mx-auto flex min-h-16 max-w-[1440px] items-center gap-3 px-4 sm:px-6 lg:px-8">
             {logoUrl && !logoFailed ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
@@ -529,8 +565,9 @@ export function PublicMenu({
               {!preview && hasOrders ? (
                 <a
                   href={`${publicMenuPath(publicCode)}/compras?sucursal=${encodeURIComponent(branch.id)}`}
-                  className="text-sm font-semibold hover:underline"
+                  className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-semibold transition-[background-color,border-color,scale] duration-150 ease-out-strong hover:bg-white/15 active:scale-[0.97] active:bg-white/25"
                 >
+                  <ReceiptText aria-hidden="true" className="size-4" />
                   Mis compras
                 </a>
               ) : null}
@@ -538,13 +575,14 @@ export function PublicMenu({
                 type="button"
                 disabled={units === 0}
                 onClick={() => setReviewing(true)}
-                className="flex min-h-11 items-center gap-2 rounded-full border border-white/40 px-4 text-sm font-semibold disabled:opacity-50"
+                className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-white/40 px-4 text-sm font-semibold transition-[background-color,border-color,scale] duration-150 ease-out-strong hover:border-white/80 hover:bg-white/15 active:scale-[0.97] active:bg-white/25 disabled:pointer-events-none disabled:opacity-50"
               >
                 <ShoppingBag aria-hidden="true" className="size-4" />
                 Tu pedido ({units})
               </button>
             </div>
             <button
+              ref={navigationToggleRef}
               type="button"
               aria-label={navigationOpen ? "Cerrar menú" : "Abrir menú"}
               aria-expanded={navigationOpen}
@@ -553,7 +591,7 @@ export function PublicMenu({
               onKeyDown={(event) => {
                 if (event.key === "Escape") setNavigationOpen(false);
               }}
-              className="ml-auto flex size-11 items-center justify-center rounded-lg hover:bg-white/10 md:hidden"
+              className="ml-auto flex size-11 cursor-pointer items-center justify-center rounded-lg transition-colors duration-150 ease-out-strong hover:bg-white/10 active:bg-white/15 md:hidden"
             >
               {navigationOpen ? (
                 <X aria-hidden="true" />
@@ -563,58 +601,59 @@ export function PublicMenu({
             </button>
           </div>
           {navigationOpen ? (
-            <nav
-              id="menu-navegacion"
-              aria-label="Navegación del menú"
-              onKeyDown={(event) => {
-                if (event.key === "Escape") setNavigationOpen(false);
-              }}
-              className="border-t border-white/15 bg-[#062d2b] px-4 py-3 md:hidden"
-            >
-              <p className="px-2 py-2 text-xs font-bold uppercase tracking-wide text-white/70">
-                Sucursal
-              </p>
-              {branches.map((item) => (
+            <div className="absolute inset-x-0 top-full z-40 md:hidden">
+              <nav
+                ref={navigationRef}
+                id="menu-navegacion"
+                aria-label="Navegación del menú"
+                className="menu-panel rounded-b-2xl border-t border-white/15 bg-[#062d2b] px-4 pt-2 pb-3 shadow-card"
+              >
+                <p className="px-2 py-2 text-xs font-bold uppercase tracking-wide text-white/70">
+                  Sucursal
+                </p>
+                {branches.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-current={item.id === branch.id ? "true" : undefined}
+                    onClick={() => {
+                      setNavigationOpen(false);
+                      if (item.id !== branch.id) askBranch(item.id);
+                    }}
+                    className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-lg px-2 text-left font-semibold transition-colors duration-150 ease-out-strong hover:bg-white/10 active:bg-white/15"
+                  >
+                    <MapPin aria-hidden="true" className="size-4" />
+                    {item.name}
+                    {item.id === branch.id ? (
+                      <span className="ml-auto text-xs text-white/70">
+                        Actual
+                      </span>
+                    ) : null}
+                  </button>
+                ))}
                 <button
-                  key={item.id}
                   type="button"
-                  aria-current={item.id === branch.id ? "true" : undefined}
+                  disabled={units === 0}
                   onClick={() => {
                     setNavigationOpen(false);
-                    if (item.id !== branch.id) askBranch(item.id);
+                    setReviewing(true);
                   }}
-                  className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left font-semibold hover:bg-white/10"
+                  className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-lg px-2 text-left font-semibold transition-colors duration-150 ease-out-strong hover:bg-white/10 active:bg-white/15 disabled:pointer-events-none disabled:opacity-50"
                 >
-                  <MapPin aria-hidden="true" className="size-4" />
-                  {item.name}
-                  {item.id === branch.id ? (
-                    <span className="ml-auto text-xs text-white/70">
-                      Actual
-                    </span>
-                  ) : null}
+                  <ShoppingBag aria-hidden="true" className="size-4" />
+                  Tu pedido ({units})
                 </button>
-              ))}
-              <button
-                type="button"
-                disabled={units === 0}
-                onClick={() => {
-                  setNavigationOpen(false);
-                  setReviewing(true);
-                }}
-                className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left font-semibold hover:bg-white/10 disabled:opacity-50"
-              >
-                <ShoppingBag aria-hidden="true" className="size-4" />
-                Tu pedido ({units})
-              </button>
-              {!preview ? (
-                <a
-                  href={`${publicMenuPath(publicCode)}/compras?sucursal=${encodeURIComponent(branch.id)}`}
-                  className="flex min-h-11 items-center rounded-lg px-2 font-semibold hover:bg-white/10"
-                >
-                  Mis compras
-                </a>
-              ) : null}
-            </nav>
+                {!preview ? (
+                  <a
+                    href={`${publicMenuPath(publicCode)}/compras?sucursal=${encodeURIComponent(branch.id)}`}
+                    className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2 font-semibold transition-colors duration-150 ease-out-strong hover:bg-white/10 active:bg-white/15"
+                  >
+                    <ReceiptText aria-hidden="true" className="size-4" />
+                    Mis compras
+                  </a>
+                ) : null}
+              </nav>
+            </div>
           ) : null}
         </div>
         <div className="relative min-h-44 overflow-hidden px-5 py-8 sm:min-h-56 sm:px-10 sm:py-12 lg:min-h-64">
@@ -667,6 +706,12 @@ export function PublicMenu({
           ) : null}
         </div>
       </header>
+      {navigationOpen ? (
+        <div
+          aria-hidden="true"
+          className="fixed inset-x-0 bottom-0 top-16 z-20 bg-black/40 md:hidden"
+        />
+      ) : null}
       <div
         className={cn(
           "mx-auto flex w-full max-w-[1440px] flex-col gap-5",

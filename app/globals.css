@@ -11,6 +11,10 @@
 
   /* 1.1 Primitivos */
   --color-white: #ffffff;
+  /* Se conserva el negro: lo usan los velos de diálogo, el degradado del
+     banner público y el scrim del menú móvil. Sin él, `bg-black/40` no
+     resuelve a ningún color porque la paleta por defecto está borrada. */
+  --color-black: #000000;
   --color-teal-700: #0e635f;
   --color-teal-600: #107b75;
   --color-teal-100: #e3f1ef;
@@ -172,6 +176,24 @@
       animation-iteration-count: 1 !important;
       scroll-behavior: auto !important;
       transition-duration: 0.01ms !important;
+    }
+  }
+
+  /* Panel de navegación del menú público móvil: entra desde su disparador,
+     sin mover el contenido de la página. */
+  .menu-panel {
+    animation: menu-panel-in 160ms var(--ease-out-strong);
+  }
+
+  @keyframes menu-panel-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.98);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
     }
   }
 }

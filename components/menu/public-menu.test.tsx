@@ -120,6 +120,89 @@ describe("menú público", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  it("el menú móvil se cierra al tocar fuera o con Escape, y no empuja el contenido", async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <PublicMenu
+        publicCode={"a".repeat(32)}
+        merchantName="Taquería"
+        title="Menú"
+        branches={[centro, plaza]}
+        branch={centro}
+        offers={offers}
+      />,
+    );
+    const toggle = screen.getByRole("button", { name: "Abrir menú" });
+    const nav = () =>
+      screen.queryByRole("navigation", { name: "Navegación del menú" });
+
+    await user.click(toggle);
+    expect(nav()).toBeInTheDocument();
+    // El panel flota: no forma parte del flujo del encabezado.
+    expect(nav()!.closest("[class*='absolute']")).not.toBeNull();
+
+    await user.click(screen.getByRole("heading", { name: "Menú" }));
+    expect(nav()).not.toBeInTheDocument();
+
+    await user.click(toggle);
+    expect(nav()).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(nav()).not.toBeInTheDocument();
+
+    // Un clic dentro del panel no lo cierra.
+    await user.click(toggle);
+    await user.click(within(nav()!).getByText("Sucursal"));
+    expect(nav()).toBeInTheDocument();
+
+    // Elegir la sucursal actual sí lo cierra sin pedir confirmación.
+    await user.click(within(nav()!).getByRole("button", { name: /^Centro/ }));
+    expect(nav()).not.toBeInTheDocument();
+    expect(container.querySelector("#menu-navegacion")).toBeNull();
+  });
+
+  it("el header de escritorio jerarquiza: Mis compras fantasma y Tu pedido con borde", async () => {
+    const code = "a".repeat(32);
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ orders: [{}] }),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+    render(
+      <PublicMenu
+        publicCode={code}
+        merchantName="Taquería"
+        title="Menú"
+        branches={[centro]}
+        branch={centro}
+        offers={offers}
+      />,
+    );
+    window.localStorage.setItem(
+      `cobravoz.pedidos.${code}`,
+      JSON.stringify([{ token: "b".repeat(32) }]),
+    );
+    fireEvent(window, new Event("cobravoz-orders"));
+    await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
+
+    const shared = [
+      "min-h-11",
+      "cursor-pointer",
+      "rounded-full",
+      "hover:bg-white/15",
+      "active:scale-[0.97]",
+      "active:bg-white/25",
+      "ease-out-strong",
+    ];
+    const pedido = screen.getByRole("button", { name: "Tu pedido (1)" });
+    const compras = await screen.findByRole("link", { name: "Mis compras" });
+
+    expect(pedido).toHaveClass(...shared, "border", "border-white/40");
+    expect(pedido).toHaveClass("hover:border-white/80");
+    expect(compras).toHaveClass(...shared);
+    expect(compras).not.toHaveClass("border", "border-white/40");
+  });
+
   it("usa la ruta pública de la foto y muestra el marcador si falla", () => {
     const code = "a".repeat(32);
     const { container } = render(
