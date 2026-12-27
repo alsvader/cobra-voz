@@ -52,13 +52,8 @@ async function MenuBoundary({
 
 function MenuSkeleton({ initialReviewing }: { initialReviewing: boolean }) {
   return (
-    <AppShell
-      frame="workspace"
-      className="bg-[#f8f5ef] [&_main]:px-3 [&_main]:py-2 md:[&_main]:px-6 md:[&_main]:py-6"
-    >
-      <div className="mx-auto w-full max-w-6xl lg:max-w-7xl">
-        <MenuPageSkeletonContent initialReviewing={initialReviewing} />
-      </div>
+    <AppShell frame="workspace" className="bg-[#f8f5ef] [&_main]:p-0">
+      <MenuPageSkeletonContent initialReviewing={initialReviewing} />
     </AppShell>
   );
 }

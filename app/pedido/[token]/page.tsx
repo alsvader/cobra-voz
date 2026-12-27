@@ -87,7 +87,7 @@ async function OrderContent({
 
 function OrderSkeleton() {
   return (
-    <AppShell className="md:max-lg:portrait:max-w-[720px] md:max-lg:portrait:[&_main]:px-6 min-[960px]:max-lg:landscape:max-w-[1008px] min-[960px]:max-lg:landscape:[&_main]:px-6 lg:max-w-[1328px] lg:[&_main]:px-6 lg:[&_main]:pt-6">
+    <AppShell frame="workspace" className="bg-[#f8f5ef] [&_main]:p-0">
       <TrackingSkeletonContent />
     </AppShell>
   );
