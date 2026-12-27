@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import {
   branches,
   charges,
@@ -205,7 +205,12 @@ describe("renameBranch", () => {
       const [principal] = await tx
         .select()
         .from(branches)
-        .where(eq(branches.merchantId, merchant.id));
+        .where(
+          and(
+            eq(branches.merchantId, merchant.id),
+            eq(branches.isInitial, true),
+          ),
+        );
 
       expect(
         await renameBranch(tx as never, merchant.id, principal.id, " norte "),
