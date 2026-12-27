@@ -188,9 +188,9 @@ export function ChargeTaskFrame({
             switchBranchFrom={switchBranchFrom}
             chargeParams={chargeParams}
           />
-          <div className="px-4 pb-6 min-[400px]:px-5 md:px-6 md:pb-8">
+          <main className="px-4 pb-6 min-[400px]:px-5 md:px-6 md:pb-8">
             {children}
-          </div>
+          </main>
         </div>
       </div>
     </div>

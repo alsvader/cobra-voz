@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 type RevealGroupProps = {
@@ -14,10 +14,6 @@ type RevealGroupProps = {
  */
 export function RevealGroup({ children, className }: RevealGroupProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const [reveal, setReveal] = useState<"idle" | "wait" | "in" | "shown">(
-    "idle",
-  );
-
   useEffect(() => {
     const node = ref.current;
     if (!node) return;
@@ -26,22 +22,22 @@ export function RevealGroup({ children, className }: RevealGroupProps) {
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce || typeof IntersectionObserver === "undefined") {
-      setReveal("shown");
+      node.dataset.reveal = "shown";
       return;
     }
 
     const rect = node.getBoundingClientRect();
     const inView = rect.top < window.innerHeight * 0.9 && rect.bottom > 40;
     if (inView) {
-      setReveal("shown");
+      node.dataset.reveal = "shown";
       return;
     }
 
-    setReveal("wait");
+    node.dataset.reveal = "wait";
     const observer = new IntersectionObserver(
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return;
-        setReveal("in");
+        node.dataset.reveal = "in";
         observer.disconnect();
       },
       { threshold: 0.18, rootMargin: "0px 0px -8% 0px" },
@@ -54,7 +50,7 @@ export function RevealGroup({ children, className }: RevealGroupProps) {
   return (
     <div
       ref={ref}
-      data-reveal={reveal}
+      data-reveal="idle"
       className={cn("landing-reveal", className)}
     >
       {children}

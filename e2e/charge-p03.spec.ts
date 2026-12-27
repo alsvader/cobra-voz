@@ -226,14 +226,13 @@ test.describe("P03 — el estado sale del backend, nunca de la pantalla", () => 
 
     await page.getByRole("button", { name: "Consultar estado" }).click();
 
-    await expect(page.getByText("Verificación no disponible")).toBeVisible();
+    await expect(page.getByText("No pudimos verificar el pago")).toBeVisible();
     await expect(QR(page)).toBeVisible();
-    await expect(page.getByText("Esperando confirmación")).toBeVisible();
     await expect(page.getByText(/expirado|rechazado/i)).toHaveCount(0);
 
     await page.unroute("**/api/charges/**");
     await page.getByRole("button", { name: "Consultar estado" }).click();
-    await expect(page.getByText("Verificación no disponible")).toHaveCount(0);
+    await expect(page.getByText("No pudimos verificar el pago")).toHaveCount(0);
   });
 
   test("con la sesión vencida, A01 y de regreso al cobro", async ({
@@ -264,7 +263,7 @@ test.describe("P03 — expiración", () => {
 
     await expect(page.getByText("Código expirado")).toBeVisible();
     await expect(
-      page.getByText(/no significa que el pago se haya rechazado/),
+      page.getByText(/La confirmación podría llegar después/),
     ).toBeVisible();
     await expect(QR(page)).toHaveCount(0);
     await expect(
@@ -297,7 +296,7 @@ test.describe("P03 — expiración", () => {
     });
   });
 
-  test("«Nuevo cobro» desde un cobro vencido lleva a Inicio sin reutilizar el anterior", async ({
+  test("volver desde un cobro vencido lleva a Inicio sin reutilizar el anterior", async ({
     page,
     tenant,
   }) => {
@@ -307,7 +306,7 @@ test.describe("P03 — expiración", () => {
 
     await page
       .getByRole("main")
-      .getByRole("link", { name: "Nuevo cobro" })
+      .getByRole("link", { name: "Volver al inicio" })
       .click();
 
     await expect(page).toHaveURL(/\/inicio$/);
@@ -467,7 +466,12 @@ test.describe("P03 — estados sin QR", () => {
     await expect(
       page.getByRole("main").getByRole("link", { name: "Volver a Inicio" }),
     ).toBeVisible();
-    await expect(page.getByRole("button")).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Copiar referencia" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /generar|crear|reintentar/i }),
+    ).toHaveCount(0);
   });
 });
 

@@ -57,7 +57,7 @@ authTest.describe("Layout móvil de pantallas con sesión", () => {
           ["/inicio", tenant.merchantName!],
           ["/ventas", "Total cobrado hoy"],
           ["/configuracion", tenant.merchantName!],
-          ["/cobro/confirmar", "Importe a cobrar"],
+          ["/cobro/confirmar", "Importe comercial"],
           // Importe máximo: la cifra no debe desbordar ni truncarse.
           ["/cobro/confirmar?centavos=99999999", "$999,999.99"],
         ] as const;

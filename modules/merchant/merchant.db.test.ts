@@ -30,6 +30,8 @@ describe("getMerchantProfile", () => {
       const profile = await getMerchantProfile(tx as never, merchant.id);
 
       expect(Object.keys(profile ?? {}).sort()).toEqual([
+        "menuBannerKey",
+        "menuLogoKey",
         "name",
         "receivingAccountLabel",
         "timezone",

@@ -736,7 +736,7 @@ describe("getCharge — alcance por comercio y cobros sin resolver", () => {
 
     const found = await getCharge({ db }, merchant.id, created.charge.id);
 
-    expect(found).toEqual(created.charge);
+    expect(found).toEqual({ ...created.charge, receivedCents: null });
   });
 
   it("un cobro de OTRO comercio no se puede leer", async () => {
@@ -806,8 +806,12 @@ describe("getCharge — alcance por comercio y cobros sin resolver", () => {
     const idempotencyKey = newKey();
     const [row] = await db
       .insert(charges)
-      .values({ merchantId: merchant.id,
-        branchId: await ensurePrincipalBranch(db, merchant.id), amountCents: 15000, idempotencyKey })
+      .values({
+        merchantId: merchant.id,
+        branchId: await ensurePrincipalBranch(db, merchant.id),
+        amountCents: 15000,
+        idempotencyKey,
+      })
       .returning();
     const later = new Date(row.createdAt.getTime() + STALE_CREATED_MS + 1000);
     const pey = createMockPeyAdapter();
