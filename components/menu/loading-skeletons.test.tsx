@@ -38,8 +38,8 @@ describe("carga del menú público", () => {
     expect(grid).toHaveClass(
       "md:grid-cols-3",
       "lg:grid-cols-4",
-      "lg:gap-x-6",
-      "lg:gap-y-6",
+      "lg:gap-x-8",
+      "lg:gap-y-10",
     );
     expect(container.querySelector(".fixed")).not.toBeInTheDocument();
     expect(screen.queryAllByRole("button")).toHaveLength(0);

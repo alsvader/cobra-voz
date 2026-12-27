@@ -816,7 +816,7 @@ export function PublicMenu({
           </div>
         ) : (
           <div ref={containerRef} className="flex flex-col gap-4">
-            <ul className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-6">
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-8 lg:gap-y-10">
               {shown.map((offer, index) => {
                 const quantity = quantities[offer.productId] ?? 0;
                 const stock = offer.soldOut
