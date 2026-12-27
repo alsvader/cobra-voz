@@ -41,7 +41,12 @@ describe("carga del menú público", () => {
     const { container } = render(<MenuSkeletonContent />);
     expect(screen.getByRole("status")).toHaveTextContent("Cargando menú");
     const grid = container.querySelector(".grid-cols-2");
-    expect(grid).toHaveClass("md:grid-cols-3", "lg:grid-cols-4");
+    expect(grid).toHaveClass(
+      "md:grid-cols-3",
+      "lg:grid-cols-4",
+      "lg:gap-x-6",
+      "lg:gap-y-6",
+    );
     expect(container.querySelector(".fixed")).not.toBeInTheDocument();
     expect(screen.queryAllByRole("button")).toHaveLength(0);
   });

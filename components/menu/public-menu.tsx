@@ -531,7 +531,7 @@ export function PublicMenu({
     <div className={cn("flex flex-col", !edgeToEdge && "gap-5 py-2")}>
       <header className="bg-[#102e2b] text-white">
         <div className="relative z-30 bg-[#062d2b]">
-          <div className="relative z-40 mx-auto flex min-h-16 max-w-[1440px] items-center gap-3 px-4 sm:px-6 lg:px-8">
+          <div className="relative z-40 mx-auto flex min-h-16 max-w-[1600px] items-center gap-3 px-4 sm:px-6 lg:px-6">
             {logoUrl && !logoFailed ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
@@ -747,8 +747,8 @@ export function PublicMenu({
       ) : null}
       <div
         className={cn(
-          "mx-auto flex w-full max-w-[1440px] flex-col gap-5",
-          edgeToEdge ? "px-4 pt-5 sm:px-6 lg:px-8" : "",
+          "mx-auto flex w-full max-w-[1600px] flex-col gap-5",
+          edgeToEdge ? "px-4 pt-5 sm:px-6 lg:px-6" : "",
           reviewing && "hidden",
           !preview && "pb-[calc(7rem+env(safe-area-inset-bottom))]",
           preview &&
@@ -830,7 +830,7 @@ export function PublicMenu({
           </div>
         ) : (
           <div ref={containerRef} className="flex flex-col gap-4">
-            <ul className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-5">
+            <ul className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-6">
               {shown.map((offer, index) => {
                 const quantity = quantities[offer.productId] ?? 0;
                 const stock = offer.soldOut
@@ -852,7 +852,7 @@ export function PublicMenu({
                       className="aspect-[4/3] h-auto w-full rounded-xl min-[360px]:h-auto min-[360px]:w-full"
                     />
                     <div className="min-w-0 flex-1 self-stretch pt-2 pr-12">
-                      <p className="break-words text-base leading-5 font-bold">
+                      <p className="break-words text-base leading-5 font-bold lg:text-lg lg:leading-6">
                         {offer.name}
                       </p>
                       {offer.description ? (
@@ -865,7 +865,7 @@ export function PublicMenu({
                       ) : null}
                     </div>
                     <div className="flex shrink-0 flex-col items-start self-stretch pb-1 pr-12">
-                      <p className="text-lg font-bold text-primary tabular-nums">
+                      <p className="text-lg font-bold text-primary tabular-nums lg:text-xl">
                         {formatMxn(offer.priceCents)}
                       </p>
                       <QuantityControl
@@ -909,8 +909,8 @@ export function PublicMenu({
 
       <aside
         className={cn(
-          "mx-auto w-full max-w-2xl flex-col gap-4 pb-8 min-[960px]:max-lg:landscape:max-w-[1440px] lg:max-w-[1440px]",
-          edgeToEdge && "px-4 pt-5 sm:px-6 lg:px-8",
+          "mx-auto w-full max-w-2xl flex-col gap-4 pb-8 min-[960px]:max-lg:landscape:max-w-[1600px] lg:max-w-[1600px]",
+          edgeToEdge && "px-4 pt-5 sm:px-6 lg:px-6",
           reviewing ? "flex" : "hidden",
         )}
       >

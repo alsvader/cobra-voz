@@ -12,10 +12,16 @@ function Status({ label }: { label: string }) {
 }
 
 /** Cabecera neutra común a las pantallas públicas; no presupone logo ni sucursal. */
-function BrandBarSkeleton() {
+function BrandBarSkeleton({ wide = false }: { wide?: boolean }) {
   return (
     <div aria-hidden="true" className="bg-[#062d2b]">
-      <div className="mx-auto flex min-h-16 max-w-[1440px] items-center gap-3 px-4 sm:px-6 lg:px-8">
+      <div
+        className={
+          wide
+            ? "mx-auto flex min-h-16 max-w-[1600px] items-center gap-3 px-4 sm:px-6 lg:px-6"
+            : "mx-auto flex min-h-16 max-w-[1440px] items-center gap-3 px-4 sm:px-6 lg:px-8"
+        }
+      >
         <Skeleton className="h-6 w-36 max-w-[45%] bg-white/20" />
         <div className="ml-auto hidden items-center gap-5 md:flex">
           <Skeleton className="h-5 w-24 bg-white/20" />
@@ -33,14 +39,14 @@ function ProductCardsSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-5"
+      className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-6"
     >
       {Array.from({ length: 8 }, (_, index) => (
         <div key={index} className="relative flex min-w-0 flex-col gap-2">
           <Skeleton className="aspect-[4/3] w-full rounded-xl" />
-          <Skeleton className="h-5 w-3/4" />
+          <Skeleton className="h-5 w-3/4 lg:h-6" />
           <div className="flex items-center justify-between">
-            <Skeleton className="h-5 w-16" />
+            <Skeleton className="h-5 w-16 lg:h-6" />
             <Skeleton className="size-10 rounded-full" />
           </div>
         </div>
@@ -53,7 +59,7 @@ export function MenuSkeletonContent() {
   return (
     <div className="flex min-h-full flex-col bg-[#f8f5ef]">
       <Status label="Cargando menú" />
-      <BrandBarSkeleton />
+      <BrandBarSkeleton wide />
       <div
         aria-hidden="true"
         className="flex min-h-44 flex-col justify-center gap-3 bg-[#102e2b] px-5 sm:min-h-56 sm:px-10 lg:min-h-64"
@@ -61,7 +67,7 @@ export function MenuSkeletonContent() {
         <Skeleton className="h-10 w-64 max-w-[80%] bg-white/20" />
         <Skeleton className="h-5 w-36 max-w-[70%] bg-white/20" />
       </div>
-      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-5 px-4 pt-5 pb-8 sm:px-6 lg:px-8">
+      <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-4 pt-5 pb-8 sm:px-6 lg:px-6">
         <div
           aria-hidden="true"
           className="relative h-12 w-full rounded-md border border-border-interactive bg-surface lg:mx-auto lg:max-w-xl"
@@ -126,8 +132,8 @@ export function ConfirmSkeletonContent() {
   return (
     <div className="flex min-h-full flex-col bg-[#f8f5ef]">
       <Status label="Cargando confirmación del pedido" />
-      <BrandBarSkeleton />
-      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 px-4 pt-5 pb-8 sm:px-6 lg:px-8">
+      <BrandBarSkeleton wide />
+      <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-4 px-4 pt-5 pb-8 sm:px-6 lg:px-6">
         <Skeleton className="my-3 h-5 w-36" />
         <Skeleton className="h-8 w-40" />
         <Skeleton className="h-4 w-56 max-w-full lg:hidden" />
