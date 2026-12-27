@@ -48,7 +48,7 @@ export function Purchases({
     return () => controller.abort();
   }, [publicCode, retry]);
   return (
-    <>
+    <div className="flex min-h-full flex-col">
       <PurchasesNavigation
         publicCode={publicCode}
         branchId={branchId}
@@ -57,7 +57,7 @@ export function Purchases({
         branches={header?.branches ?? []}
         branch={header?.branch ?? null}
       />
-      <div className="mx-auto flex w-full max-w-[1440px] flex-col px-4 py-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col px-4 py-4 sm:px-6 lg:px-8">
         <a
           href={publicMenuPath(publicCode, branchId)}
           className="inline-flex min-h-11 cursor-pointer items-center gap-2 self-start rounded-md text-sm font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
@@ -188,10 +188,10 @@ export function Purchases({
             })}
           </ul>
         )}
-        <p className="mt-10 text-center text-sm text-ink-500">
+        <p className="mt-auto pt-10 text-center text-sm text-ink-500">
           Powered by <strong className="text-foreground">CobraVoz</strong>
         </p>
       </div>
-    </>
+    </div>
   );
 }
