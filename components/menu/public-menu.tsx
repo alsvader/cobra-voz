@@ -1142,6 +1142,8 @@ export function PublicMenu({
 
       <ConfirmDialog
         open={confirmClear}
+        cartClear
+        icon={Trash2}
         buttonClassName="cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-auto disabled:cursor-not-allowed"
         title="¿Eliminar todos los productos?"
         description="Se vaciará tu pedido y volverás al menú."

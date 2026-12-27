@@ -20,6 +20,8 @@ export type ConfirmDialogProps = {
   scale?: "md" | "lg";
   /** Estilos adicionales para ambas acciones, aplicados por la pantalla. */
   buttonClassName?: string;
+  /** Presentación específica para vaciar el carrito público. */
+  cartClear?: boolean;
 };
 
 /**
@@ -39,6 +41,7 @@ export function ConfirmDialog({
   icon: Icon,
   scale = "md",
   buttonClassName,
+  cartClear = false,
 }: ConfirmDialogProps) {
   const large = scale === "lg";
   const ref = useRef<HTMLDialogElement>(null);
@@ -70,25 +73,42 @@ export function ConfirmDialog({
       }}
       className={cn(
         "m-auto w-[calc(100%-2rem)] rounded-xl border border-border bg-surface text-foreground shadow-card backdrop:bg-black/50",
-        large ? "max-w-md p-6" : "max-w-sm p-5",
+        cartClear
+          ? "max-w-md rounded-2xl border-[#e4dfd6] bg-[#f8f5ef] p-6 sm:p-8"
+          : large
+            ? "max-w-md p-6"
+            : "max-w-sm p-5",
       )}
     >
       <div
         className={cn(
           "flex flex-col gap-4",
-          large && "items-center text-center",
+          (large || cartClear) && "items-center text-center",
         )}
       >
         {Icon ? (
-          <Icon
-            aria-hidden="true"
-            className="size-14 text-primary"
-            strokeWidth={1.5}
-          />
+          cartClear ? (
+            <span className="flex size-14 items-center justify-center rounded-full bg-status-error-soft text-status-error">
+              <Icon aria-hidden="true" className="size-7" strokeWidth={1.75} />
+            </span>
+          ) : (
+            <Icon
+              aria-hidden="true"
+              className="size-14 text-primary"
+              strokeWidth={1.5}
+            />
+          )
         ) : null}
         <h2
           id={titleId}
-          className={cn("font-bold", large ? "text-2xl" : "text-xl")}
+          className={cn(
+            "font-bold",
+            cartClear
+              ? "text-2xl leading-tight text-[#173b38]"
+              : large
+                ? "text-2xl"
+                : "text-xl",
+          )}
         >
           {title}
         </h2>
@@ -96,14 +116,20 @@ export function ConfirmDialog({
           id={descriptionId}
           className={cn(
             "text-muted-foreground",
-            large ? "text-lg" : "text-base",
+            cartClear ? "text-base leading-6" : large ? "text-lg" : "text-base",
           )}
         >
           {description}
         </p>
-        <div className="flex w-full flex-col gap-3">
+        <div
+          className={cn(
+            "flex w-full flex-col gap-3",
+            cartClear && "mt-1 sm:flex-row-reverse",
+          )}
+        >
           <Button
             size={large ? "lg" : "md"}
+            variant={cartClear ? "destructive" : "primary"}
             className={cn(
               "w-full",
               large && "text-lg font-bold",
