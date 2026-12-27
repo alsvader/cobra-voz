@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -987,6 +988,59 @@ describe("menú público", () => {
     expect(
       screen.getByText("Mostrando 30 de 65 productos"),
     ).toBeInTheDocument();
+  });
+
+  it("carga más productos al acercarse al final sin mover el foco", () => {
+    const callbacks: IntersectionObserverCallback[] = [];
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: IntersectionObserverCallback) {
+          callbacks.push(callback);
+        }
+        observe() {}
+        disconnect() {
+          disconnect();
+        }
+      },
+    );
+    const many: PublicOffer[] = Array.from({ length: 65 }, (_, index) => ({
+      ...offers[0],
+      productId: String(index),
+      name: `Producto ${index + 1}`,
+    }));
+    render(
+      <PublicMenu
+        publicCode="abc"
+        merchantName="Tienda"
+        title="Catálogo"
+        branches={[centro]}
+        branch={centro}
+        offers={many}
+      />,
+    );
+    const search = screen.getByRole("searchbox", { name: "Buscar producto" });
+    search.focus();
+    const intersect = (callback: IntersectionObserverCallback) =>
+      callback(
+        [{ isIntersecting: true } as IntersectionObserverEntry],
+        {} as IntersectionObserver,
+      );
+    act(() => {
+      intersect(callbacks[0]);
+      intersect(callbacks[0]);
+    });
+    expect(
+      screen.getByText("Mostrando 60 de 65 productos"),
+    ).toBeInTheDocument();
+    expect(search).toHaveFocus();
+    act(() => intersect(callbacks[1]));
+    expect(
+      screen.getByText("Mostrando 65 de 65 productos"),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Mostrar más" })).toBeNull();
+    expect(disconnect).toHaveBeenCalled();
   });
 
   it("con el carrito vacío cambia de sucursal sin preguntar", async () => {

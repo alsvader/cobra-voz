@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -15,6 +15,9 @@ export function useShowMore<T>(items: T[]) {
   const [limit, setLimit] = useState(PAGE_SIZE);
   const containerRef = useRef<HTMLDivElement>(null);
   const focusRow = useRef<number | null>(null);
+  const showMoreAutomatically = useCallback(() => {
+    setLimit((current) => current + PAGE_SIZE);
+  }, []);
 
   useEffect(() => {
     if (focusRow.current == null) return;
@@ -31,6 +34,7 @@ export function useShowMore<T>(items: T[]) {
     shown: items.slice(0, limit),
     containerRef,
     reset: () => setLimit(PAGE_SIZE),
+    showMoreAutomatically,
     showMore: () => {
       focusRow.current = limit;
       setLimit(limit + PAGE_SIZE);

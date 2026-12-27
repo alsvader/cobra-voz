@@ -335,7 +335,32 @@ export function PublicMenu({
           .toLocaleLowerCase("es-MX")
           .includes(searchText)),
   );
-  const { shown, containerRef, reset, showMore } = useShowMore(visibleOffers);
+  const { shown, containerRef, reset, showMore, showMoreAutomatically } =
+    useShowMore(visibleOffers);
+  const loadMoreRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const sentinel = loadMoreRef.current;
+    if (
+      reviewing ||
+      !sentinel ||
+      shown.length >= visibleOffers.length ||
+      typeof IntersectionObserver === "undefined"
+    )
+      return;
+    let loaded = false;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!loaded && entries.some((entry) => entry.isIntersecting)) {
+          loaded = true;
+          observer.disconnect();
+          showMoreAutomatically();
+        }
+      },
+      { rootMargin: "0px 0px 200px 0px" },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [reviewing, shown.length, visibleOffers.length, showMoreAutomatically]);
   const others = branches.filter((item) => item.id !== branch.id);
   const trialCents =
     pilotFixedCent && totalCents > 0
@@ -888,7 +913,7 @@ export function PublicMenu({
                 );
               })}
             </ul>
-            <div className="[&_button]:scroll-mb-24">
+            <div ref={loadMoreRef} className="mt-10 [&_button]:scroll-mb-24">
               <ShowMoreFooter
                 shown={shown.length}
                 total={visibleOffers.length}
