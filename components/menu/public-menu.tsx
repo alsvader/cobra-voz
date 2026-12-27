@@ -672,7 +672,7 @@ export function PublicMenu({
         </div>
         <div
           className={cn(
-            "relative min-h-44 overflow-hidden px-5 py-8 sm:min-h-56 sm:px-10 sm:py-12 lg:min-h-64",
+            "relative min-h-44 overflow-hidden py-8 sm:min-h-56 sm:py-12 lg:min-h-64",
             reviewing && "hidden",
           )}
         >
@@ -688,41 +688,41 @@ export function PublicMenu({
               <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/55 to-black/20" />
             </>
           ) : null}
-          <div className="relative">
+          <div className="relative mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-6">
             <h1 className="font-serif text-[34px] leading-tight font-semibold text-white sm:text-5xl">
               {merchantName}
             </h1>
+            {others.length > 0 ? (
+              <label className="relative mt-4 flex min-h-12 max-w-sm items-center gap-2 rounded-[10px] border border-white/25 bg-white/10 px-3">
+                <MapPin
+                  aria-hidden="true"
+                  className="size-5 shrink-0 text-white"
+                />
+                <span className="sr-only">Sucursal</span>
+                <select
+                  className="min-h-11 w-full bg-transparent font-bold text-white [&_option]:text-black"
+                  value={branch.id}
+                  onChange={(event) => askBranch(event.target.value)}
+                >
+                  {branches.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <p className="relative mt-3 flex items-center gap-2 font-semibold text-white/90">
+                <MapPin aria-hidden="true" className="size-5 text-white/80" />
+                {branch.name}
+              </p>
+            )}
+            {branch.address ? (
+              <p className="relative mt-1 text-sm text-white/75">
+                {branch.address}
+              </p>
+            ) : null}
           </div>
-          {others.length > 0 ? (
-            <label className="relative mt-4 flex min-h-12 max-w-sm items-center gap-2 rounded-[10px] border border-white/25 bg-white/10 px-3">
-              <MapPin
-                aria-hidden="true"
-                className="size-5 shrink-0 text-white"
-              />
-              <span className="sr-only">Sucursal</span>
-              <select
-                className="min-h-11 w-full bg-transparent font-bold text-white [&_option]:text-black"
-                value={branch.id}
-                onChange={(event) => askBranch(event.target.value)}
-              >
-                {branches.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : (
-            <p className="relative mt-3 flex items-center gap-2 font-semibold text-white/90">
-              <MapPin aria-hidden="true" className="size-5 text-white/80" />
-              {branch.name}
-            </p>
-          )}
-          {branch.address ? (
-            <p className="relative mt-1 text-sm text-white/75">
-              {branch.address}
-            </p>
-          ) : null}
         </div>
       </header>
       {navigationOpen ? (
