@@ -37,7 +37,7 @@ async function Content({
     <AppShell frame="workspace" className="bg-[#f8f5ef] [&_main]:p-0">
       <Purchases
         publicCode={codigo}
-        branchId={query.sucursal}
+        branchId={menu.kind === "open" ? menu.branch.id : undefined}
         header={
           menu.kind === "open" || menu.kind === "choose"
             ? {

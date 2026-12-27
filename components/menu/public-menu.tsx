@@ -413,14 +413,7 @@ export function PublicMenu({
 
   function goToBranch(branchId: string) {
     setPendingBranchId(null);
-    setReviewing(false);
     clearCart();
-    const destinationKey = `cobravoz.carrito.${preview ? "preview." : ""}${publicCode}.${branchId}`;
-    try {
-      window.localStorage.removeItem(destinationKey);
-    } catch {
-      /* La navegación sigue disponible. */
-    }
     router.push(publicMenuPath(publicCode, branchId));
   }
 
@@ -494,7 +487,6 @@ export function PublicMenu({
         at: orderTimestamp(),
       });
       clearCart();
-      setReviewing(false);
       saveAttempt(null);
       if (body.paymentUrl) {
         window.location.assign(body.paymentUrl);

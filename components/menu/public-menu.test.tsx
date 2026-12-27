@@ -480,6 +480,10 @@ describe("menú público", () => {
 
   it("cambiar de sucursal con carrito pide confirmación y lo vacía", async () => {
     const user = userEvent.setup();
+    const code = "a".repeat(32);
+    const destinationKey = `cobravoz.carrito.${code}.${plaza.id}`;
+    const destinationCart = JSON.stringify({ [offers[0].productId]: 2 });
+    window.localStorage.setItem(destinationKey, destinationCart);
     render(
       <PublicMenu
         publicCode={"a".repeat(32)}
@@ -510,6 +514,43 @@ describe("menú público", () => {
     expect(push).toHaveBeenCalledWith(
       `/m/${"a".repeat(32)}?sucursal=${plaza.id}`,
     );
+    expect(window.localStorage.getItem(destinationKey)).toBe(destinationCart);
+    expect(
+      window.localStorage.getItem(`cobravoz.carrito.${code}.${centro.id}`),
+    ).toBeNull();
+  });
+
+  it("al cambiar desde Tu pedido no agrega una entrada intermedia al historial", async () => {
+    const user = userEvent.setup();
+    const code = "a".repeat(32);
+    window.history.replaceState(null, "", `/m/${code}?sucursal=${centro.id}`);
+    render(
+      <PublicMenu
+        publicCode={code}
+        merchantName="Taquería"
+        title="Menú"
+        branches={[centro, plaza]}
+        branch={centro}
+        offers={offers}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
+    await user.click(screen.getByRole("button", { name: /Ver pedido/ }));
+    const historyPush = vi.spyOn(window.history, "pushState");
+    await user.selectOptions(
+      screen.getByLabelText("Cambiar sucursal"),
+      plaza.id,
+    );
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "Vaciar y cambiar",
+      }),
+    );
+    expect(historyPush).not.toHaveBeenCalled();
+    expect(new URL(window.location.href).searchParams.get("vista")).toBe(
+      "pedido",
+    );
+    expect(push).toHaveBeenCalledWith(`/m/${code}?sucursal=${plaza.id}`);
   });
 
   it("no abre el pago si el WhatsApp no tiene 10 dígitos", async () => {
@@ -583,6 +624,43 @@ describe("menú público", () => {
     expect(
       screen.queryByRole("button", { name: "Recuperar intento" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("al completar el pedido navega sin agregar una vista intermedia al historial", async () => {
+    const user = userEvent.setup();
+    const code = "b".repeat(32);
+    window.history.replaceState(null, "", `/m/${code}?sucursal=${centro.id}`);
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue({
+          ok: true,
+          json: async () => ({ accessToken: "e".repeat(32), paymentUrl: null }),
+        }),
+    );
+    render(
+      <PublicMenu
+        publicCode={code}
+        merchantName="Taquería"
+        title="Menú"
+        branches={[centro]}
+        branch={centro}
+        offers={offers}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
+    await user.click(screen.getByRole("button", { name: /Ver pedido/ }));
+    await user.type(screen.getByLabelText("WhatsApp"), "5512345678");
+    const historyPush = vi.spyOn(window.history, "pushState");
+    await user.click(screen.getByRole("button", { name: "Pagar con CoDi" }));
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith(`/pedido/${"e".repeat(32)}`),
+    );
+    expect(historyPush).not.toHaveBeenCalled();
+    expect(
+      window.localStorage.getItem(`cobravoz.carrito.${code}.${centro.id}`),
+    ).toBeNull();
   });
 
   it("recupera con los mismos datos un intento cuyo resultado se desconoce", async () => {
@@ -1094,6 +1172,9 @@ describe("menú público", () => {
 
   it("con el carrito vacío cambia de sucursal sin preguntar", async () => {
     const user = userEvent.setup();
+    const destinationKey = `cobravoz.carrito.abc.${plaza.id}`;
+    const destinationCart = JSON.stringify({ [offers[0].productId]: 2 });
+    window.localStorage.setItem(destinationKey, destinationCart);
     render(
       <PublicMenu
         publicCode="abc"
@@ -1107,5 +1188,6 @@ describe("menú público", () => {
     await user.selectOptions(screen.getByLabelText("Sucursal"), plaza.id);
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(push).toHaveBeenCalledWith("/m/abc?sucursal=" + plaza.id);
+    expect(window.localStorage.getItem(destinationKey)).toBe(destinationCart);
   });
 });

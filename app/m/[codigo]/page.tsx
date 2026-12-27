@@ -95,7 +95,7 @@ async function MenuContent({
             {menu.branches.map((branch) => (
               <li key={branch.id}>
                 <Link
-                  href={publicMenuPath(menu.publicCode, branch.id)}
+                  href={`${publicMenuPath(menu.publicCode, branch.id)}${query.vista === "pedido" ? "&vista=pedido" : ""}`}
                   className="flex flex-col gap-1 rounded-lg border border-border bg-surface px-4 py-3"
                 >
                   <span className="font-semibold">{branch.name}</span>
