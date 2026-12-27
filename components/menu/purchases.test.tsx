@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Purchases } from "./purchases";
 
@@ -90,6 +96,60 @@ describe("Mis compras", () => {
     expect(window.localStorage.getItem(key)).toBe(
       JSON.stringify({ producto: 2 }),
     );
+  });
+
+  it("muestra una salida al menú cuando no hay compras en el navegador", async () => {
+    window.localStorage.removeItem(storageKey);
+    render(<Purchases publicCode={code} branchId="centro" />);
+    expect(
+      await screen.findByText(
+        "Aún no hay compras guardadas en este navegador.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ir al menú" })).toHaveAttribute(
+      "href",
+      `/m/${code}?sucursal=centro`,
+    );
+  });
+
+  it("anuncia la carga mientras espera el historial", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise(() => {})),
+    );
+    render(<Purchases publicCode={code} />);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Cargando tus compras",
+    );
+    expect(
+      screen.queryByText("Aún no hay compras guardadas en este navegador."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("muestra un marcador neutro si una foto deja de estar disponible", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({
+          orders: [
+            {
+              ...purchase(tokens[0]),
+              lines: [{ name: "Café", quantity: 2, photoUrl: "/foto" }],
+            },
+          ],
+        }),
+      })),
+    );
+    const { container } = render(<Purchases publicCode={code} />);
+    await waitFor(() =>
+      expect(container.querySelector('img[src="/foto"]')).toBeInTheDocument(),
+    );
+    const photo = container.querySelector(
+      'img[src="/foto"]',
+    ) as HTMLImageElement;
+    fireEvent.error(photo);
+    expect(screen.getAllByText("Sin foto").length).toBeGreaterThan(0);
   });
 
   it("muestra más de ocho compras mediante lotes y las ordena por fecha", async () => {

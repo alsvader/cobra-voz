@@ -178,13 +178,16 @@ export function MenuPageSkeletonContent({
 
 export function PurchaseRowsSkeleton({ status = true }: { status?: boolean }) {
   return (
-    <div className="mt-3 flex flex-col gap-3">
+    <div className="flex flex-col">
       {status ? <Status label="Cargando tus compras" /> : null}
-      <div aria-hidden="true" className="flex flex-col gap-3">
+      <div
+        aria-hidden="true"
+        className="divide-y divide-[#ddd7ce] border-b border-[#ddd7ce]"
+      >
         {Array.from({ length: 4 }, (_, index) => (
           <div
             key={index}
-            className="flex min-h-24 items-center gap-3 rounded-[12px] border border-border bg-surface p-[10px]"
+            className="flex min-h-24 items-center gap-3 py-4 sm:px-2"
           >
             <Skeleton className="size-14 shrink-0" />
             <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -202,16 +205,23 @@ export function PurchaseRowsSkeleton({ status = true }: { status?: boolean }) {
 
 export function PurchasesSkeletonContent() {
   return (
-    <div className="flex flex-col py-4">
+    <div className="flex min-h-full flex-col bg-[#f8f5ef]">
       <Status label="Cargando compras" />
-      <HeaderSkeleton className="mb-5 hidden md:max-lg:portrait:flex min-[960px]:max-lg:landscape:flex lg:flex" />
-      <Skeleton className="my-3 h-5 w-36" />
-      <Skeleton className="mt-5 h-10 w-56" />
-      <div className="mt-7 flex justify-between">
-        <Skeleton className="h-4 w-36" />
-        <Skeleton className="h-4 w-16" />
+      <div
+        aria-hidden="true"
+        className="flex min-h-16 items-center bg-[#062d2b] px-4 sm:px-6 lg:px-8"
+      >
+        <Skeleton className="h-6 w-32" />
       </div>
-      <PurchaseRowsSkeleton status={false} />
+      <div className="mx-auto flex w-full max-w-[1440px] flex-col px-4 py-4 sm:px-6 lg:px-8">
+        <Skeleton className="my-3 h-5 w-36" />
+        <Skeleton className="mt-3 h-8 w-44" />
+        <div className="mt-7 flex justify-between border-b border-[#ddd7ce] pb-3">
+          <Skeleton className="h-5 w-36" />
+          <Skeleton className="h-5 w-16" />
+        </div>
+        <PurchaseRowsSkeleton status={false} />
+      </div>
     </div>
   );
 }

@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { ArrowLeft, ChevronRight, MapPin } from "lucide-react";
+import { ArrowLeft, ChevronRight } from "lucide-react";
 import { PurchasesNavigation } from "@/components/menu/purchases-navigation";
 import { ProductThumb } from "@/components/catalog/catalog-parts";
 import { PurchaseRowsSkeleton } from "@/components/menu/loading-skeletons";
@@ -25,7 +24,6 @@ export function Purchases({
     branch: PublicBranch | null;
   } | null;
 }) {
-  const router = useRouter();
   const [orders, setOrders] = useState<Purchase[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [retry, setRetry] = useState(0);
@@ -59,77 +57,26 @@ export function Purchases({
         branches={header?.branches ?? []}
         branch={header?.branch ?? null}
       />
-      <div className="mx-auto flex w-full max-w-[1328px] flex-col px-4 py-4 sm:px-6 lg:px-8">
-        {header ? (
-          <header className="mb-5 hidden flex-col gap-2 md:max-lg:portrait:flex min-[960px]:max-lg:landscape:flex lg:flex">
-            <h2 className="text-[34px] leading-10 font-bold tracking-tight text-foreground">
-              {header.merchantName}
-            </h2>
-            {header.branches.length > 1 ? (
-              <label className="relative flex min-h-12 items-center gap-2 rounded-[10px] border border-border bg-surface px-3">
-                <MapPin
-                  aria-hidden="true"
-                  className="size-5 shrink-0 text-primary"
-                />
-                <span className="sr-only">Sucursal</span>
-                <select
-                  className="min-h-11 w-full bg-transparent font-bold"
-                  value={header.branch?.id ?? ""}
-                  onChange={(event) => {
-                    if (event.target.value)
-                      router.push(
-                        `${publicMenuPath(publicCode)}/compras?sucursal=${encodeURIComponent(event.target.value)}`,
-                      );
-                  }}
-                >
-                  {!header.branch ? (
-                    <option value="">Elegir sucursal</option>
-                  ) : null}
-                  {header.branches.map((branch) => (
-                    <option key={branch.id} value={branch.id}>
-                      {branch.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : header.branch ? (
-              <p className="flex items-center gap-2 font-semibold">
-                <MapPin aria-hidden="true" className="size-5 text-primary" />
-                {header.branch.name}
-              </p>
-            ) : null}
-            {header.branch?.address ? (
-              <p className="text-sm text-muted-foreground">
-                {header.branch.address}
-              </p>
-            ) : null}
-          </header>
-        ) : null}
+      <div className="mx-auto flex w-full max-w-[1440px] flex-col px-4 py-4 sm:px-6 lg:px-8">
         <a
           href={publicMenuPath(publicCode, branchId)}
-          className="inline-flex min-h-11 items-center gap-2 self-start text-base font-bold text-primary"
+          className="inline-flex min-h-11 cursor-pointer items-center gap-2 self-start rounded-md text-sm font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <ArrowLeft aria-hidden="true" className="size-5" />
           Volver al menú
         </a>
-        <h1 className="mt-5 text-[34px] leading-10 font-extrabold tracking-tight">
+        <h1 className="mt-3 text-2xl font-bold text-[#173b38] sm:text-[28px]">
           Mis compras
         </h1>
-        {orders[0]?.merchantName ? (
-          <p
-            className={
-              header
-                ? "mt-3 text-lg leading-6 font-bold text-foreground md:max-lg:portrait:hidden min-[960px]:max-lg:landscape:hidden lg:hidden"
-                : "mt-3 text-lg leading-6 font-bold text-foreground"
-            }
-          >
-            {orders[0].merchantName}
-          </p>
+        {!header && orders[0]?.merchantName ? (
+          <p className="mt-2 text-sm text-ink-500">{orders[0].merchantName}</p>
         ) : null}
-        <div className="mt-7 flex items-center justify-between gap-3">
-          <h2 className="font-bold text-ink-500">Pedidos realizados</h2>
+        <div className="mt-7 flex items-center justify-between gap-3 border-b border-[#ddd7ce] pb-3">
+          <h2 className="text-base font-bold text-[#173b38]">
+            Pedidos realizados
+          </h2>
           {state === "ready" ? (
-            <span className="text-sm font-semibold text-ink-500">
+            <span className="text-base font-semibold text-ink-500">
               {orders.length} {orders.length === 1 ? "pedido" : "pedidos"}
             </span>
           ) : null}
@@ -137,10 +84,16 @@ export function Purchases({
         {state === "loading" ? (
           <PurchaseRowsSkeleton />
         ) : state === "error" ? (
-          <div className="mt-5">
-            <p>No pudimos cargar tus compras.</p>
+          <div
+            role="alert"
+            className="flex min-h-48 flex-col items-center justify-center gap-3 px-4 py-8 text-center"
+          >
+            <p className="text-base text-ink-500">
+              No pudimos cargar tus compras.
+            </p>
             <button
-              className="mt-3 min-h-11 font-bold text-primary underline"
+              type="button"
+              className="min-h-11 cursor-pointer rounded-md px-2 font-semibold text-primary underline underline-offset-4 hover:text-teal-700 active:text-[#103b36] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               onClick={() => {
                 setState("loading");
                 setRetry((n) => n + 1);
@@ -150,11 +103,19 @@ export function Purchases({
             </button>
           </div>
         ) : !orders.length ? (
-          <p className="mt-5 text-ink-500">
-            Aún no hay compras guardadas en este navegador.
-          </p>
+          <div className="flex min-h-48 flex-col items-center justify-center gap-3 px-4 py-8 text-center">
+            <p className="max-w-sm text-base text-ink-500">
+              Aún no hay compras guardadas en este navegador.
+            </p>
+            <a
+              href={publicMenuPath(publicCode, branchId)}
+              className="inline-flex min-h-11 items-center rounded-md px-2 font-semibold text-primary underline underline-offset-4 hover:text-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              Ir al menú
+            </a>
+          </div>
         ) : (
-          <ul className="mt-3 flex flex-col gap-3">
+          <ul className="divide-y divide-[#ddd7ce] border-b border-[#ddd7ce]">
             {orders.map((order) => {
               const first = order.lines[0];
               const quantity = order.lines.reduce(
@@ -179,28 +140,40 @@ export function Purchases({
                 <li key={order.token}>
                   <a
                     href={`${orderPath(order.token)}?desde=compras${branchId ? `&sucursal=${encodeURIComponent(branchId)}` : ""}`}
-                    className="flex min-h-24 min-w-0 items-center gap-2 rounded-[12px] border border-border bg-surface p-2 min-[360px]:gap-3 min-[360px]:p-[10px]"
+                    className="flex min-h-24 min-w-0 items-center gap-3 rounded-lg py-4 transition-colors hover:bg-[#edeae3] active:bg-[#e7e3db] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:px-2"
                   >
                     <ProductThumb
                       hasPhoto={!!first?.photoUrl}
                       src={first?.photoUrl ?? undefined}
+                      quietFallback
+                      className="size-14 rounded-lg sm:size-[72px]"
                     />
                     <span className="min-w-0 flex-1">
-                      <span className="block break-words text-base font-extrabold">
+                      <span className="block break-words text-base leading-5 font-bold text-[#173b38] sm:text-lg sm:leading-6">
                         {names || "Pedido"}
                       </span>
                       <span className="mt-1 block text-sm text-ink-500">
                         {dateLabel ? `${dateLabel} · ` : ""}
-                        {formatMxn(order.totalCents)}
-                      </span>
-                      <span className="block text-sm text-ink-500">
                         {quantity} {quantity === 1 ? "producto" : "productos"}
                         {order.lines.length > 2
                           ? ` · y ${order.lines.length - 2} más`
                           : ""}
                       </span>
+                      <span className="mt-1 block text-lg font-bold text-[#103b36] tabular-nums sm:hidden">
+                        {formatMxn(order.totalCents)}
+                      </span>
                       {order.reference ? (
-                        <span className="block text-xs text-ink-500">
+                        <span className="mt-1 block break-words text-sm font-medium text-ink-500 sm:hidden">
+                          Pedido {order.reference}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="hidden shrink-0 text-right sm:block">
+                      <span className="block text-xl font-bold text-[#103b36] tabular-nums">
+                        {formatMxn(order.totalCents)}
+                      </span>
+                      {order.reference ? (
+                        <span className="mt-1 block text-base font-medium text-ink-500">
                           Pedido {order.reference}
                         </span>
                       ) : null}
