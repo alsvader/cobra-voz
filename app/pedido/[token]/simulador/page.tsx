@@ -7,7 +7,6 @@ import { getPeyAdapter } from "@/adapters/pey";
 import { LocalPaymentSimulator } from "@/components/menu/local-payment-simulator";
 import { AppShell } from "@/components/ui/app-shell";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatMxn } from "@/modules/charges/amount";
 import { isLocalMenuSimulatorAllowed } from "@/modules/menu/local-payment-guard";
 import { getLocalMockMenuOrder } from "@/modules/menu/local-payment";
 import { getTrackedOrder } from "@/modules/menu/tracking";
@@ -46,27 +45,19 @@ async function Content({ params }: { params: Promise<{ token: string }> }) {
   ]);
   if (!mock || !order) notFound();
   return (
-    <AppShell>
-      <div className="flex flex-col gap-5 py-6">
-        <header>
-          <p className="text-sm font-bold text-primary">Solo localhost</p>
-          <h1 className="text-2xl font-bold">Simulador de pago</h1>
-          <p className="mt-2 text-ink-500">
-            {order.merchantName} · {order.branchName}
-          </p>
-          <p className="font-semibold">
-            {order.reference ?? "Pedido de prueba"} ·{" "}
-            {formatMxn(order.totalCents)} MXN
-          </p>
-        </header>
-        <LocalPaymentSimulator
-          token={token}
-          paymentStatus={order.paymentStatus}
-          fulfillment={order.fulfillment}
-          catalogKind={order.catalogKind}
-          canPay={mock.canPay}
-        />
-      </div>
+    <AppShell frame="workspace" className="bg-[#f8f5ef] [&_main]:p-0">
+      <LocalPaymentSimulator
+        token={token}
+        merchantName={order.merchantName}
+        branchName={order.branchName}
+        logoUrl={order.logoUrl}
+        reference={order.reference}
+        totalCents={order.totalCents}
+        paymentStatus={order.paymentStatus}
+        fulfillment={order.fulfillment}
+        catalogKind={order.catalogKind}
+        canPay={mock.canPay}
+      />
     </AppShell>
   );
 }
