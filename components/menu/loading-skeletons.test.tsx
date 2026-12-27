@@ -24,15 +24,9 @@ describe("carga del menú público", () => {
     expect(markup).not.toContain("Cargando menú");
   });
 
-  it("selecciona la confirmación guardada solo para la sucursal correspondiente", () => {
+  it("ignora una vista antigua guardada cuando se abre el menú", () => {
     window.sessionStorage.setItem(`cobravoz.vista.confirmar.${code}`, "centro");
     window.history.replaceState(null, "", `/m/${code}?sucursal=centro`);
-    const view = render(<MenuPageSkeletonContent />);
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Cargando confirmación del pedido",
-    );
-    view.unmount();
-    window.history.replaceState(null, "", `/m/${code}?sucursal=otra`);
     render(<MenuPageSkeletonContent />);
     expect(screen.getByRole("status")).toHaveTextContent("Cargando menú");
   });

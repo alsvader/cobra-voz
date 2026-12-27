@@ -1,6 +1,5 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 
 function Status({ label }: { label: string }) {
@@ -169,33 +168,16 @@ export function ConfirmSkeletonContent() {
   );
 }
 
-function reviewStoredForCurrentPage() {
-  if (typeof window === "undefined") return false;
-  try {
-    const match = /^\/m\/([0-9a-f]{32})\/?$/.exec(window.location.pathname);
-    if (!match) return false;
-    const savedBranch = window.sessionStorage.getItem(
-      `cobravoz.vista.confirmar.${match[1]}`,
-    );
-    const branch = new URLSearchParams(window.location.search).get("sucursal");
-    return !!savedBranch && (!branch || savedBranch === branch);
-  } catch {
-    return false;
-  }
-}
-
-/** El servidor no conoce sessionStorage; la vista se determina al hidratar. */
 export function MenuPageSkeletonContent({
   initialReviewing = false,
 }: {
   initialReviewing?: boolean;
 }) {
-  const reviewing = useSyncExternalStore(
-    () => () => {},
-    () => initialReviewing || reviewStoredForCurrentPage(),
-    () => initialReviewing,
+  return initialReviewing ? (
+    <ConfirmSkeletonContent />
+  ) : (
+    <MenuSkeletonContent />
   );
-  return reviewing ? <ConfirmSkeletonContent /> : <MenuSkeletonContent />;
 }
 
 export function PurchaseRowsSkeleton({ status = true }: { status?: boolean }) {

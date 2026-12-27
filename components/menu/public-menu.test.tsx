@@ -56,6 +56,7 @@ describe("menú público", () => {
   afterEach(() => vi.unstubAllGlobals());
   beforeEach(() => {
     push.mockReset();
+    window.history.replaceState(null, "", "/");
     window.localStorage.clear();
     window.sessionStorage.clear();
   });
@@ -711,6 +712,7 @@ describe("menú público", () => {
   it("abre el carrito desde un enlace directo aunque no hubiera vista guardada", async () => {
     const user = userEvent.setup();
     const code = "a".repeat(32);
+    window.history.replaceState(null, "", `/m/${code}?vista=pedido`);
     window.localStorage.setItem(
       `cobravoz.carrito.${code}.${centro.id}`,
       JSON.stringify({ [offers[0].productId]: 1 }),
@@ -790,11 +792,6 @@ describe("menú público", () => {
     await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
     await user.click(screen.getByRole("button", { name: /Ver pedido/ }));
     await user.type(screen.getByLabelText("WhatsApp"), "5512345678");
-    expect(
-      window.sessionStorage.getItem(
-        `cobravoz.vista.confirmar.${props.publicCode}`,
-      ),
-    ).toBe(centro.id);
     expect(new URL(window.location.href).searchParams.get("vista")).toBe(
       "pedido",
     );
@@ -814,11 +811,6 @@ describe("menú público", () => {
     expect(window.sessionStorage.getItem(phoneKey)).toBe("5512345678");
     expect(window.localStorage.getItem(phoneKey)).toBeNull();
     await user.click(screen.getByRole("button", { name: "Volver al menú" }));
-    expect(
-      window.sessionStorage.getItem(
-        `cobravoz.vista.confirmar.${props.publicCode}`,
-      ),
-    ).toBeNull();
     expect(new URL(window.location.href).searchParams.has("vista")).toBe(false);
     reloaded.unmount();
     render(<PublicMenu {...props} />);
@@ -830,6 +822,63 @@ describe("menú público", () => {
       screen.getByRole("button", { name: "Eliminar Taco del pedido" }),
     );
     expect(window.sessionStorage.getItem(phoneKey)).toBeNull();
+  });
+
+  it("vuelve de compras al menú aunque exista una vista antigua guardada y conserva el carrito", async () => {
+    const code = "d".repeat(32);
+    const base = `/m/${code}?sucursal=${centro.id}`;
+    window.history.replaceState(null, "", `${base}&vista=pedido`);
+    window.sessionStorage.setItem(
+      `cobravoz.carrito.${code}.${centro.id}.confirmar`,
+      "1",
+    );
+    window.sessionStorage.setItem(
+      `cobravoz.vista.confirmar.${code}`,
+      centro.id,
+    );
+    window.localStorage.setItem(
+      `cobravoz.carrito.${code}.${centro.id}`,
+      JSON.stringify({ [offers[0].productId]: 1 }),
+    );
+    const props = {
+      publicCode: code,
+      merchantName: "Taquería",
+      title: "Menú",
+      branches: [centro],
+      branch: centro,
+      offers,
+    };
+    const view = render(<PublicMenu {...props} initialReviewing />);
+    expect(screen.getByRole("heading", { name: "Tu pedido" })).toBeVisible();
+    view.unmount();
+    window.history.replaceState(
+      null,
+      "",
+      `/m/${code}/compras?sucursal=${centro.id}`,
+    );
+    window.history.replaceState(null, "", base);
+    render(<PublicMenu {...props} />);
+    expect(
+      screen.getByRole("button", { name: /Ver pedido, 1 producto/ }),
+    ).toBeVisible();
+    expect(screen.getByRole("complementary", { hidden: true })).toHaveClass(
+      "hidden",
+    );
+    act(() => {
+      window.history.replaceState(null, "", `${base}&vista=pedido`);
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    expect(screen.getByRole("heading", { name: "Tu pedido" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Eliminar Taco del pedido" }),
+    ).toBeVisible();
+    act(() => {
+      window.history.replaceState(null, "", base);
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    expect(
+      screen.getByRole("button", { name: /Ver pedido, 1 producto/ }),
+    ).toBeVisible();
   });
 
   it("elimina todas las unidades de un producto y conserva los demás", async () => {

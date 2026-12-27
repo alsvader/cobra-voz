@@ -50,8 +50,10 @@ function syncReviewUrl(reviewing: boolean) {
   const url = new URL(window.location.href);
   if (reviewing) url.searchParams.set("vista", "pedido");
   else url.searchParams.delete("vista");
-  if (url.href !== window.location.href)
-    window.history.replaceState(window.history.state, "", url);
+  if (url.href !== window.location.href) {
+    window.history.pushState(null, "", url);
+    window.dispatchEvent(new Event("cobravoz-review"));
+  }
 }
 
 export function PublicMenu({
@@ -131,49 +133,28 @@ export function PublicMenu({
     }
     window.dispatchEvent(new Event("cobravoz-phone"));
   }
-  const reviewKey = `${cartKey}.confirmar`;
-  const reviewFallback = useRef<Record<string, boolean>>({});
-  const initialReviewApplied = useRef(false);
+  const [previewReviewing, setPreviewReviewing] = useState(false);
   const hydrated = useSyncExternalStore(
     subscribeHydration,
     () => true,
     () => false,
   );
-  const reviewing = useSyncExternalStore(
+  const urlReviewing = useSyncExternalStore(
     (onChange) => {
-      window.addEventListener("storage", onChange);
+      window.addEventListener("popstate", onChange);
       window.addEventListener("cobravoz-review", onChange);
       return () => {
-        window.removeEventListener("storage", onChange);
+        window.removeEventListener("popstate", onChange);
         window.removeEventListener("cobravoz-review", onChange);
       };
     },
-    () => {
-      try {
-        return window.sessionStorage.getItem(reviewKey) === "1";
-      } catch {
-        return reviewFallback.current[reviewKey] ?? false;
-      }
-    },
+    () => new URLSearchParams(window.location.search).get("vista") === "pedido",
     () => initialReviewing,
   );
+  const reviewing = preview ? previewReviewing : urlReviewing;
   function setReviewing(value: boolean) {
-    reviewFallback.current[reviewKey] = value;
-    try {
-      const loadingKey = `cobravoz.vista.confirmar.${publicCode}`;
-      if (value) {
-        window.sessionStorage.setItem(reviewKey, "1");
-        if (!preview) window.sessionStorage.setItem(loadingKey, branch.id);
-      } else {
-        window.sessionStorage.removeItem(reviewKey);
-        if (!preview && window.sessionStorage.getItem(loadingKey) === branch.id)
-          window.sessionStorage.removeItem(loadingKey);
-      }
-    } catch {
-      /* La vista sigue disponible en memoria si se bloquea el almacenamiento. */
-    }
-    if (!preview) syncReviewUrl(value);
-    window.dispatchEvent(new Event("cobravoz-review"));
+    if (preview) setPreviewReviewing(value);
+    else syncReviewUrl(value);
   }
   const cartFallback = useRef<Record<string, string>>({});
   const cartSnapshot = useSyncExternalStore(
@@ -368,21 +349,9 @@ export function PublicMenu({
       : null;
 
   useEffect(() => {
-    if (!hydrated || !initialReviewing || initialReviewApplied.current) return;
-    initialReviewApplied.current = true;
-    setReviewing(true);
-    // Solo se aplica al abrir un enlace directo, no al volver del carrito.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hydrated, initialReviewing]);
-
-  useEffect(() => {
     if (!reviewing) return;
     document.getElementById("pedido")?.closest("main")?.scrollTo?.({ top: 0 });
   }, [reviewing]);
-
-  useEffect(() => {
-    if (hydrated && !preview) syncReviewUrl(reviewing);
-  }, [hydrated, preview, reviewing]);
 
   useEffect(() => {
     if (!navigationOpen) return;
