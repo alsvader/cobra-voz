@@ -32,6 +32,7 @@ const ERRORS: Record<string, string> = {
   invalid_phone: "Escribe un WhatsApp de 10 dígitos, o déjalo vacío.",
   invalid_address: "La dirección necesita entre 2 y 160 caracteres.",
   invalid_kind: "Elige menú o catálogo.",
+  invalid_order_settings: "Revisa el anticipo y el costo de entrega.",
   not_found: "No encontramos esa sucursal.",
 };
 
@@ -146,6 +147,20 @@ async function Desk({ searchParams }: { searchParams: Search }) {
               defaultValue={desk.whatsappPhone ?? ""}
               hint="10 dígitos. Se usa si la sucursal no tiene el suyo."
               labelClassName="font-bold"
+            />
+            <TextField
+              label="Anticipo sugerido (%)"
+              name="suggestedDepositPercent"
+              inputMode="numeric"
+              defaultValue={String(desk.suggestedDepositPercent)}
+              hint="Porcentaje informativo entre 0 y 100."
+            />
+            <TextField
+              label="Costo de entrega a domicilio (MXN)"
+              name="deliveryFee"
+              inputMode="decimal"
+              defaultValue={(desk.deliveryFeeCents / 100).toFixed(2)}
+              hint="Se suma al elegir entrega a domicilio."
             />
             <Button
               type="submit"

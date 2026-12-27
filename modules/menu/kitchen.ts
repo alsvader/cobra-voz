@@ -1,4 +1,15 @@
-import { and, asc, eq, gte, inArray, lt, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { Database } from "@/adapters/db/create-db";
 import {
   branchOffers,
@@ -6,12 +17,15 @@ import {
   charges,
   merchantPreferences,
   merchants,
+  menuManualPayments,
+  paymentIncidents,
   saleLines,
   saleOrders,
 } from "@/adapters/db/schema";
 import { chargeReference } from "@/modules/charges/reference";
 import { businessDayRange } from "@/modules/sales/business-day";
 import type { CatalogKind } from "./labels";
+import { releaseHeldReservation } from "@/modules/register/reservation";
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
@@ -31,11 +45,22 @@ export type KitchenCard = {
   waitingMinutes: number;
   fulfillment: Exclude<
     (typeof saleOrders.$inferSelect)["fulfillmentStatus"],
-    "pending"
+    never
   >;
   customerWhatsapp: string;
   accessToken: string;
   paymentConfirmed: boolean;
+  paymentMethod: string;
+  totalCents: number;
+  paidCents: number;
+  deliveryMethod: string;
+  deliveryAddress: string | null;
+  payments: Array<{
+    id: string;
+    amountCents: number;
+    method: string;
+    createdAt: string;
+  }>;
 };
 
 /**
@@ -47,6 +72,64 @@ export async function openMenuComanda(
   chargeId: string,
   now: Date,
 ): Promise<boolean> {
+  const [order] = await tx
+    .select()
+    .from(saleOrders)
+    .where(
+      and(
+        eq(saleOrders.chargeId, chargeId),
+        eq(saleOrders.origin, "menu"),
+        isNull(saleOrders.cancelledAt),
+        eq(saleOrders.fulfillmentStatus, "pending"),
+      ),
+    )
+    .for("update")
+    .limit(1);
+  if (!order) return false;
+  // Compatibilidad con pedidos CoDi creados sin apartado antes de restaurar el flujo.
+  if (order.reservationStatus === "none") {
+    try {
+      await tx.transaction(async (savepoint) => {
+        const lines = await savepoint
+          .select()
+          .from(saleLines)
+          .where(
+            and(
+              eq(saleLines.saleOrderId, order.id),
+              eq(saleLines.trackStock, true),
+            ),
+          );
+        for (const line of lines) {
+          const [updated] = await savepoint
+            .update(branchOffers)
+            .set({
+              quantityOnHand: sql`${branchOffers.quantityOnHand} - ${line.quantity}`,
+              updatedAt: now,
+            })
+            .where(
+              and(
+                eq(branchOffers.merchantId, order.merchantId),
+                eq(branchOffers.branchId, order.branchId),
+                eq(branchOffers.productId, line.productId),
+                sql`${branchOffers.quantityOnHand} - ${branchOffers.quantityReserved} >= ${line.quantity}`,
+              ),
+            )
+            .returning({ id: branchOffers.id });
+          if (!updated) throw new Error("menu_stock_unavailable");
+        }
+        if (lines.length > 0) {
+          await savepoint
+            .update(saleOrders)
+            .set({ reservationStatus: "consumed" })
+            .where(eq(saleOrders.id, order.id));
+        }
+      });
+    } catch (error) {
+      if (error instanceof Error && error.message === "menu_stock_unavailable")
+        return false;
+      throw error;
+    }
+  }
   const [opened] = await tx
     .update(saleOrders)
     .set({
@@ -58,6 +141,7 @@ export async function openMenuComanda(
       and(
         eq(saleOrders.chargeId, chargeId),
         eq(saleOrders.origin, "menu"),
+        isNull(saleOrders.cancelledAt),
         eq(saleOrders.fulfillmentStatus, "pending"),
       ),
     )
@@ -87,6 +171,11 @@ export async function listKitchen(
       customerWhatsapp: saleOrders.customerWhatsapp,
       accessToken: saleOrders.publicAccessToken,
       chargeStatus: charges.status,
+      paymentMethod: saleOrders.paymentMethod,
+      totalCents: saleOrders.totalCents,
+      createdAt: saleOrders.createdAt,
+      deliveryMethod: saleOrders.deliveryMethod,
+      deliveryAddress: saleOrders.deliveryAddress,
     })
     .from(saleOrders)
     .innerJoin(branches, eq(branches.id, saleOrders.branchId))
@@ -96,7 +185,16 @@ export async function listKitchen(
         eq(saleOrders.merchantId, merchantId),
         eq(saleOrders.branchId, branchId),
         eq(saleOrders.origin, "menu"),
+        isNull(saleOrders.cancelledAt),
         or(
+          and(
+            eq(saleOrders.fulfillmentStatus, "pending"),
+            or(
+              inArray(saleOrders.paymentMethod, ["cash", "transfer"]),
+              eq(charges.status, "paid"),
+              sql`exists (select 1 from ${paymentIncidents} where ${paymentIncidents.chargeId} = ${saleOrders.chargeId} and ${paymentIncidents.type} = 'review_payment' and ${paymentIncidents.status} in ('open', 'investigating'))`,
+            ),
+          ),
           inArray(saleOrders.fulfillmentStatus, [
             "confirmed",
             "preparing",
@@ -104,8 +202,16 @@ export async function listKitchen(
           ]),
           and(
             eq(saleOrders.fulfillmentStatus, "delivered"),
-            gte(saleOrders.deliveredAt, day.start),
-            lt(saleOrders.deliveredAt, day.end),
+            or(
+              and(
+                gte(saleOrders.deliveredAt, day.start),
+                lt(saleOrders.deliveredAt, day.end),
+              ),
+              and(
+                inArray(saleOrders.paymentMethod, ["cash", "transfer"]),
+                sql`(select coalesce(sum(${menuManualPayments.amountCents}), 0) from ${menuManualPayments} where ${menuManualPayments.saleOrderId} = ${saleOrders.id}) < ${saleOrders.totalCents}`,
+              ),
+            ),
           ),
         ),
       ),
@@ -113,6 +219,22 @@ export async function listKitchen(
     .orderBy(asc(saleOrders.confirmedAt), asc(saleOrders.id));
 
   if (orders.length === 0) return [];
+  const manual = await db
+    .select({
+      orderId: menuManualPayments.saleOrderId,
+      id: menuManualPayments.id,
+      amount: menuManualPayments.amountCents,
+      method: menuManualPayments.method,
+      createdAt: menuManualPayments.createdAt,
+    })
+    .from(menuManualPayments)
+    .where(
+      inArray(
+        menuManualPayments.saleOrderId,
+        orders.map((order) => order.id),
+      ),
+    )
+    .orderBy(asc(menuManualPayments.createdAt));
   const lines = await db
     .select({
       saleOrderId: saleLines.saleOrderId,
@@ -130,32 +252,48 @@ export async function listKitchen(
     .orderBy(asc(saleLines.position));
 
   return orders.flatMap((order) => {
-    if (
-      !order.chargeId ||
-      !order.confirmedAt ||
-      !order.customerWhatsapp ||
-      !order.accessToken ||
-      order.fulfillment === "pending"
-    ) {
+    if (!order.customerWhatsapp || !order.accessToken) {
       return [];
     }
+    const payments = manual.filter((p) => p.orderId === order.id);
+    const paidCents = payments.reduce(
+      (sum, payment) => sum + payment.amount,
+      0,
+    );
     return [
       {
         id: order.id,
-        reference: chargeReference(order.chargeId),
+        reference: chargeReference(order.chargeId ?? order.id),
         branchName: order.branchName,
         lines: lines
           .filter((line) => line.saleOrderId === order.id)
           .map((line) => ({ name: line.name, quantity: line.quantity })),
-        confirmedAt: order.confirmedAt.toISOString(),
+        confirmedAt: (order.confirmedAt ?? order.createdAt).toISOString(),
         waitingMinutes: Math.max(
           0,
-          Math.floor((now.getTime() - order.confirmedAt.getTime()) / 60000),
+          Math.floor(
+            (now.getTime() - (order.confirmedAt ?? order.createdAt).getTime()) /
+              60000,
+          ),
         ),
         fulfillment: order.fulfillment,
         customerWhatsapp: order.customerWhatsapp,
         accessToken: order.accessToken,
-        paymentConfirmed: order.chargeStatus === "paid",
+        paymentConfirmed:
+          order.paymentMethod === "codi"
+            ? order.chargeStatus === "paid"
+            : paidCents >= order.totalCents,
+        paymentMethod: order.paymentMethod,
+        totalCents: order.totalCents,
+        paidCents,
+        payments: payments.map((payment) => ({
+          id: payment.id,
+          amountCents: payment.amount,
+          method: payment.method,
+          createdAt: payment.createdAt.toISOString(),
+        })),
+        deliveryMethod: order.deliveryMethod,
+        deliveryAddress: order.deliveryAddress,
       },
     ];
   });
@@ -185,6 +323,7 @@ export async function advanceKitchenOrder(
         eq(saleOrders.merchantId, input.merchantId),
         eq(saleOrders.branchId, input.branchId),
         eq(saleOrders.origin, "menu"),
+        isNull(saleOrders.cancelledAt),
       ),
     )
     .limit(1);
@@ -201,6 +340,7 @@ export async function advanceKitchenOrder(
       and(
         eq(saleOrders.id, input.orderId),
         eq(saleOrders.fulfillmentStatus, order.fulfillment),
+        isNull(saleOrders.cancelledAt),
       ),
     )
     .returning({ fulfillment: saleOrders.fulfillmentStatus });
@@ -262,20 +402,76 @@ export async function acceptReviewedMenuOrder(
             eq(saleOrders.merchantId, input.merchantId),
             eq(saleOrders.branchId, input.branchId),
             eq(saleOrders.origin, "menu"),
+            isNull(saleOrders.cancelledAt),
             eq(saleOrders.fulfillmentStatus, "pending"),
-            eq(saleOrders.reservationStatus, "released"),
+            or(
+              eq(saleOrders.reservationStatus, "released"),
+              eq(saleOrders.reservationStatus, "none"),
+            ),
           ),
         )
         .for("update")
         .limit(1);
       if (!order) return { ok: false, error: "not_found" };
+      if (
+        order.paymentMethod === "codi" &&
+        order.reservationStatus !== "released"
+      ) {
+        const [charge] = order.chargeId
+          ? await tx
+              .select({ status: charges.status })
+              .from(charges)
+              .where(eq(charges.id, order.chargeId))
+              .limit(1)
+          : [];
+        if (!charge || !["paid", "incident"].includes(charge.status))
+          return { ok: false, error: "not_found" };
+      }
+      if (
+        order.paymentMethod === "codi" &&
+        order.reservationStatus === "released"
+      ) {
+        const [incident] = order.chargeId
+          ? await tx
+              .select({ id: paymentIncidents.id })
+              .from(paymentIncidents)
+              .where(
+                and(
+                  eq(paymentIncidents.chargeId, order.chargeId),
+                  eq(paymentIncidents.type, "review_payment"),
+                  inArray(paymentIncidents.status, ["open", "investigating"]),
+                ),
+              )
+              .limit(1)
+          : [];
+        if (!incident) return { ok: false, error: "not_found" };
+      }
 
       const lines = await tx
         .select()
         .from(saleLines)
-        .where(eq(saleLines.saleOrderId, order.id));
+        .where(eq(saleLines.saleOrderId, order.id))
+        .orderBy(asc(saleLines.productId));
       for (const line of lines) {
-        if (!line.trackStock) continue;
+        const [offer] = await tx
+          .select({ trackStock: branchOffers.trackStock })
+          .from(branchOffers)
+          .where(
+            and(
+              eq(branchOffers.merchantId, order.merchantId),
+              eq(branchOffers.branchId, order.branchId),
+              eq(branchOffers.productId, line.productId),
+            ),
+          )
+          .for("update")
+          .limit(1);
+        if (!offer) throw new Error("stock");
+        if (offer.trackStock !== line.trackStock)
+          await tx
+            .update(saleLines)
+            .set({ trackStock: offer.trackStock })
+            .where(eq(saleLines.id, line.id));
+        if (!offer.trackStock) continue;
         const [updated] = await tx
           .update(branchOffers)
           .set({
@@ -287,6 +483,7 @@ export async function acceptReviewedMenuOrder(
               eq(branchOffers.merchantId, order.merchantId),
               eq(branchOffers.branchId, order.branchId),
               eq(branchOffers.productId, line.productId),
+              isNotNull(branchOffers.quantityOnHand),
               sql`${branchOffers.quantityOnHand} - ${branchOffers.quantityReserved} >= ${line.quantity}`,
             ),
           )
@@ -299,6 +496,9 @@ export async function acceptReviewedMenuOrder(
         .set({
           fulfillmentStatus: "confirmed",
           confirmedAt: now,
+          ...(order.reservationStatus === "none"
+            ? { reservationStatus: "consumed" as const }
+            : {}),
           updatedAt: now,
         })
         .where(eq(saleOrders.id, order.id));
@@ -322,4 +522,76 @@ export async function kitchenCatalogKind(
     .where(eq(merchantPreferences.merchantId, merchantId))
     .limit(1);
   return prefs?.kind === "catalog" ? "catalog" : "menu";
+}
+
+/** Cancela una sola vez y devuelve las existencias descontadas al confirmar. */
+export async function cancelMenuOrder(
+  db: Database,
+  input: { merchantId: string; branchId: string; orderId: string },
+) {
+  return db.transaction(async (tx) => {
+    const [order] = await tx
+      .select()
+      .from(saleOrders)
+      .where(
+        and(
+          eq(saleOrders.id, input.orderId),
+          eq(saleOrders.merchantId, input.merchantId),
+          eq(saleOrders.branchId, input.branchId),
+          eq(saleOrders.origin, "menu"),
+          isNull(saleOrders.cancelledAt),
+        ),
+      )
+      .for("update")
+      .limit(1);
+    if (!order || order.fulfillmentStatus === "delivered")
+      return { ok: false } as const;
+    if (order.reservationStatus === "held" && order.chargeId)
+      await releaseHeldReservation(tx, order.chargeId);
+    if (
+      order.reservationStatus === "consumed" ||
+      (order.paymentMethod === "codi" &&
+        order.reservationStatus === "released" &&
+        order.confirmedAt != null)
+    ) {
+      const lines = await tx
+        .select()
+        .from(saleLines)
+        .where(
+          and(
+            eq(saleLines.saleOrderId, order.id),
+            eq(saleLines.trackStock, true),
+          ),
+        );
+      for (const line of lines) {
+        const [restored] = await tx
+          .update(branchOffers)
+          .set({
+            quantityOnHand: sql`${branchOffers.quantityOnHand} + ${line.quantity}`,
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(branchOffers.merchantId, order.merchantId),
+              eq(branchOffers.branchId, order.branchId),
+              eq(branchOffers.productId, line.productId),
+              isNotNull(branchOffers.quantityOnHand),
+            ),
+          )
+          .returning({ id: branchOffers.id });
+        if (!restored) throw new Error("stock_restore_failed");
+      }
+    }
+    await tx
+      .update(saleOrders)
+      .set({
+        cancelledAt: new Date(),
+        updatedAt: new Date(),
+        ...(order.reservationStatus === "consumed"
+          ? { reservationStatus: "released" as const }
+          : {}),
+      })
+      .where(eq(saleOrders.id, order.id));
+    return { ok: true } as const;
+  });
 }

@@ -80,7 +80,10 @@ export async function reviewSaleReservation(
 }
 
 /** Apartados vencidos. Lo llama la pasada de conciliación. */
-export async function reviewDueReservations(deps: Deps): Promise<number> {
+export async function reviewDueReservations(
+  deps: Deps,
+  options: { merchantId?: string } = {},
+): Promise<number> {
   const now = (deps.now ?? (() => new Date()))();
   const orphans = await deps.db
     .select({ id: saleOrders.id })
@@ -88,6 +91,9 @@ export async function reviewDueReservations(deps: Deps): Promise<number> {
     .where(
       and(
         eq(saleOrders.reservationStatus, "held"),
+        options.merchantId
+          ? eq(saleOrders.merchantId, options.merchantId)
+          : undefined,
         lte(saleOrders.reservationExpiresAt, now),
         isNull(saleOrders.chargeId),
         or(
@@ -151,6 +157,9 @@ export async function reviewDueReservations(deps: Deps): Promise<number> {
     .where(
       and(
         eq(saleOrders.reservationStatus, "held"),
+        options.merchantId
+          ? eq(saleOrders.merchantId, options.merchantId)
+          : undefined,
         lte(saleOrders.reservationExpiresAt, now),
         isNull(saleOrders.chargeId),
         eq(saleOrders.atomicChargeLink, false),
@@ -172,6 +181,9 @@ export async function reviewDueReservations(deps: Deps): Promise<number> {
     .where(
       and(
         eq(saleOrders.reservationStatus, "held"),
+        options.merchantId
+          ? eq(saleOrders.merchantId, options.merchantId)
+          : undefined,
         lte(saleOrders.reservationExpiresAt, now),
         isNotNull(saleOrders.chargeId),
       ),

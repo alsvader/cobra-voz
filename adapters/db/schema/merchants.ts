@@ -4,6 +4,7 @@ import {
   check,
   foreignKey,
   index,
+  integer,
   pgTable,
   text,
   unique,
@@ -142,18 +143,35 @@ export const merchantUsers = pgTable(
 ).enableRLS();
 
 /** 1:1 con el comercio. */
-export const merchantPreferences = pgTable("merchant_preferences", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  merchantId: uuid("merchant_id")
-    .notNull()
-    .unique("merchant_preferences_merchant_id_key")
-    .references(() => merchants.id, { onDelete: "restrict" }),
-  voiceAnnouncementsEnabled: boolean("voice_announcements_enabled")
-    .notNull()
-    .default(true),
-  /** `menu` habla de comandas; `catalog` habla de pedidos. */
-  publicCatalogKind: publicCatalogKind("public_catalog_kind")
-    .notNull()
-    .default("menu"),
-  ...timestamps,
-}).enableRLS();
+export const merchantPreferences = pgTable(
+  "merchant_preferences",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    merchantId: uuid("merchant_id")
+      .notNull()
+      .unique("merchant_preferences_merchant_id_key")
+      .references(() => merchants.id, { onDelete: "restrict" }),
+    voiceAnnouncementsEnabled: boolean("voice_announcements_enabled")
+      .notNull()
+      .default(true),
+    /** `menu` habla de comandas; `catalog` habla de pedidos. */
+    publicCatalogKind: publicCatalogKind("public_catalog_kind")
+      .notNull()
+      .default("menu"),
+    suggestedDepositPercent: integer("suggested_deposit_percent")
+      .notNull()
+      .default(0),
+    deliveryFeeCents: integer("delivery_fee_cents").notNull().default(0),
+    ...timestamps,
+  },
+  (table) => [
+    check(
+      "merchant_preferences_deposit_percent",
+      sql`${table.suggestedDepositPercent} between 0 and 100`,
+    ),
+    check(
+      "merchant_preferences_delivery_fee",
+      sql`${table.deliveryFeeCents} between 0 and 999999999`,
+    ),
+  ],
+).enableRLS();

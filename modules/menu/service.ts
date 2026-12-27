@@ -17,7 +17,11 @@ const ADDRESS_MIN = 2;
 const ADDRESS_MAX = 160;
 
 export type MenuError =
-  "not_found" | "invalid_phone" | "invalid_address" | "invalid_kind";
+  | "not_found"
+  | "invalid_phone"
+  | "invalid_address"
+  | "invalid_kind"
+  | "invalid_order_settings";
 
 export type PublicBranch = {
   id: string;
@@ -58,6 +62,8 @@ export type PublicMenu =
       branches: PublicBranch[];
       branch: PublicBranch;
       offers: PublicOffer[];
+      suggestedDepositPercent?: number;
+      deliveryFeeCents?: number;
     };
 
 export type MenuBranchDesk = {
@@ -77,6 +83,8 @@ export type MenuDesk = {
   merchantName: string;
   whatsappPhone: string | null;
   catalogKind: CatalogKind;
+  suggestedDepositPercent: number;
+  deliveryFeeCents: number;
   branches: MenuBranchDesk[];
 };
 
@@ -218,6 +226,8 @@ export async function getPublicMenu(
       logo: merchants.menuLogoKey,
       banner: merchants.menuBannerKey,
       catalogKind: merchantPreferences.publicCatalogKind,
+      suggestedDepositPercent: merchantPreferences.suggestedDepositPercent,
+      deliveryFeeCents: merchantPreferences.deliveryFeeCents,
     })
     .from(merchants)
     .leftJoin(
@@ -261,6 +271,8 @@ export async function getPublicMenu(
     branches: cards,
     branch: selected,
     offers: await publicOffers(db, merchant.id, selected.id),
+    suggestedDepositPercent: merchant.suggestedDepositPercent ?? 0,
+    deliveryFeeCents: merchant.deliveryFeeCents ?? 0,
   };
 }
 
@@ -333,6 +345,8 @@ export async function getMenuDesk(
       banner: merchants.menuBannerKey,
       whatsappPhone: merchants.whatsappPhone,
       catalogKind: merchantPreferences.publicCatalogKind,
+      suggestedDepositPercent: merchantPreferences.suggestedDepositPercent,
+      deliveryFeeCents: merchantPreferences.deliveryFeeCents,
     })
     .from(merchants)
     .leftJoin(
@@ -364,6 +378,8 @@ export async function getMenuDesk(
     merchantName: merchant.name,
     whatsappPhone: merchant.whatsappPhone,
     catalogKind: asCatalogKind(merchant.catalogKind),
+    suggestedDepositPercent: merchant.suggestedDepositPercent ?? 0,
+    deliveryFeeCents: merchant.deliveryFeeCents ?? 0,
     branches: rows.map((row) => ({
       id: row.id,
       name: row.name,
@@ -379,13 +395,29 @@ export async function getMenuDesk(
 export async function saveMenuBusiness(
   db: Database,
   merchantId: string,
-  input: { whatsappPhone: string; catalogKind: string },
+  input: {
+    whatsappPhone: string;
+    catalogKind: string;
+    suggestedDepositPercent?: string;
+    deliveryFee?: string;
+  },
 ): Promise<{ ok: true } | { ok: false; error: MenuError }> {
   if (input.catalogKind !== "menu" && input.catalogKind !== "catalog") {
     return { ok: false, error: "invalid_kind" };
   }
   const phone = parseMenuPhone(input.whatsappPhone);
   if (!phone.ok) return phone;
+  const percent = input.suggestedDepositPercent ?? "0";
+  const fee = input.deliveryFee ?? "0";
+  if (
+    !/^(?:100|[0-9]{1,2})$/.test(percent) ||
+    !/^\d{1,7}(?:\.\d{1,2})?$/.test(fee)
+  )
+    return { ok: false, error: "invalid_order_settings" };
+  const [whole, fraction = ""] = fee.split(".");
+  const deliveryFeeCents =
+    Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+  const suggestedDepositPercent = Number(percent);
 
   const [merchant] = await db
     .update(merchants)
@@ -396,10 +428,20 @@ export async function saveMenuBusiness(
 
   await db
     .insert(merchantPreferences)
-    .values({ merchantId, publicCatalogKind: input.catalogKind })
+    .values({
+      merchantId,
+      publicCatalogKind: input.catalogKind,
+      suggestedDepositPercent,
+      deliveryFeeCents,
+    })
     .onConflictDoUpdate({
       target: merchantPreferences.merchantId,
-      set: { publicCatalogKind: input.catalogKind, updatedAt: new Date() },
+      set: {
+        publicCatalogKind: input.catalogKind,
+        suggestedDepositPercent,
+        deliveryFeeCents,
+        updatedAt: new Date(),
+      },
     });
   return { ok: true };
 }

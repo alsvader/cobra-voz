@@ -129,6 +129,8 @@ async function MenuContent({
         branches={menu.branches}
         branch={menu.branch}
         offers={menu.offers}
+        suggestedDepositPercent={menu.suggestedDepositPercent}
+        deliveryFeeCents={menu.deliveryFeeCents}
         initialReviewing={query.vista === "pedido"}
         pilotFixedCent={
           !isMockPeyAllowed({

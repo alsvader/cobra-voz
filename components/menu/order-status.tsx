@@ -161,8 +161,15 @@ export function OrderStatus({
           order.fulfillment,
         );
   const paid = order.paymentStatus === "paid";
+  const paymentLabel =
+    order.paymentMethod &&
+    order.paymentMethod !== "codi" &&
+    !paid &&
+    (order.receivedCents ?? 0) > 0
+      ? "Pago parcial"
+      : PAYMENT[order.paymentStatus];
   const share =
-    paid && order.businessWhatsapp && order.reference
+    order.businessWhatsapp && order.reference
       ? whatsAppLink(
           order.businessWhatsapp,
           customerShareText({
@@ -171,8 +178,19 @@ export function OrderStatus({
             lines: order.lines,
             totalCents: order.totalCents,
             receivedCents: order.receivedCents,
-            statusLabel: PAYMENT[order.paymentStatus],
+            statusLabel: paymentLabel,
             trackingUrl,
+            paymentMethod: order.paymentMethod,
+            ...(order.deliveryMethod
+              ? {
+                  delivery: {
+                    method: order.deliveryMethod,
+                    address: order.deliveryAddress,
+                    feeCents: order.deliveryFeeCents ?? 0,
+                    suggestedDepositCents: order.suggestedDepositCents ?? 0,
+                  },
+                }
+              : {}),
           }),
         )
       : null;
@@ -192,15 +210,21 @@ export function OrderStatus({
   const closed =
     order.paymentStatus === "expired" ||
     order.paymentStatus === "locally_closed";
-  const description = paid
-    ? "Tu pago fue confirmado por el banco."
-    : waiting
-      ? "Esperamos la confirmación de tu banco."
-      : closed
-        ? "Este enlace de pago ya no está vigente. Conserva este seguimiento para consultar cualquier actualización."
-        : order.paymentStatus === "incident"
-          ? "Estamos revisando el estado de este pago."
-          : "Consulta este seguimiento para conocer el estado de tu pago.";
+  const description = order.cancelledAt
+    ? "El negocio canceló este pedido. Contacta al negocio si hay pagos pendientes de devolver."
+    : order.paymentMethod && order.paymentMethod !== "codi"
+      ? paid
+        ? "El negocio registró el pago completo."
+        : "El negocio registrará los pagos recibidos."
+      : paid
+        ? "Tu pago fue confirmado por el banco."
+        : waiting
+          ? "Esperamos la confirmación de tu banco."
+          : closed
+            ? "Este enlace de pago ya no está vigente. Conserva este seguimiento para consultar cualquier actualización."
+            : order.paymentStatus === "incident"
+              ? "Estamos revisando el estado de este pago."
+              : "Consulta este seguimiento para conocer el estado de tu pago.";
 
   return (
     <div className="flex min-h-full flex-col bg-[#f8f5ef] text-[#173b38]">
@@ -406,6 +430,11 @@ export function OrderStatus({
         <h1 className="text-2xl font-bold">
           {order.reference ? `Pedido #${order.reference}` : "Pedido guardado"}
         </h1>
+        {order.cancelledAt ? (
+          <p role="status" className="font-bold">
+            Pedido cancelado
+          </p>
+        ) : null}
         <p className="text-sm font-medium text-ink-500 lg:hidden">
           {order.merchantName} · {order.branchName}
           {order.address ? (
@@ -432,9 +461,7 @@ export function OrderStatus({
                 <Clock aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
               )}
               <div>
-                <p className="text-lg font-bold">
-                  {PAYMENT[order.paymentStatus]}
-                </p>
+                <p className="text-lg font-bold">{paymentLabel}</p>
                 <p className="mt-1 text-base leading-6">{description}</p>
               </div>
             </div>
@@ -450,7 +477,9 @@ export function OrderStatus({
                 {formatMxn(order.totalCents)} MXN
               </strong>
             </div>
-            {order.catalogKind === "menu" && current >= 0 ? (
+            {order.catalogKind === "menu" &&
+            current >= 0 &&
+            !order.cancelledAt ? (
               <div>
                 <h3 className="mb-3 text-lg font-bold">Progreso del pedido</h3>
                 <ol
@@ -527,6 +556,26 @@ export function OrderStatus({
                 {formatMxn(order.totalCents)} MXN
               </strong>
             </div>
+            {order.deliveryMethod ? (
+              <div className="text-sm">
+                <p>
+                  {order.deliveryMethod === "delivery"
+                    ? `Entrega a domicilio: ${order.deliveryAddress ?? ""}`
+                    : "Pasar a recoger"}
+                </p>
+                <p>Entrega: {formatMxn(order.deliveryFeeCents ?? 0)}</p>
+                <p>
+                  Anticipo sugerido:{" "}
+                  {formatMxn(order.suggestedDepositCents ?? 0)}
+                </p>
+                {order.paymentMethod !== "codi" ? (
+                  <p>
+                    Pagado: {formatMxn(order.receivedCents ?? 0)} · Falta:{" "}
+                    {formatMxn(order.totalCents - (order.receivedCents ?? 0))}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
           </section>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -547,6 +596,11 @@ export function OrderStatus({
             >
               Enviar pedido por WhatsApp
             </a>
+          ) : !order.businessWhatsapp ? (
+            <p className="text-sm text-muted-foreground">
+              El negocio no tiene un número de WhatsApp configurado para recibir
+              el pedido.
+            </p>
           ) : null}
           {simulatorUrl && paid ? (
             <a

@@ -4,6 +4,7 @@ import type { Database } from "@/adapters/db/create-db";
 import {
   branchOffers,
   branches,
+  merchantPreferences,
   products,
   saleLines,
   saleOrders,
@@ -17,6 +18,7 @@ import { normalizeMxPhone } from "@/modules/charges/phone";
 import { getPublicConfig } from "@/lib/config/public-env";
 import { orderPath } from "@/lib/routes";
 import { RESERVATION_MS } from "./reservation";
+import { menuOrderAmounts } from "@/modules/menu/order-amounts";
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
@@ -66,6 +68,10 @@ export async function checkoutRegisterSale(
     mode?: "caja" | "menu";
     whatsapp?: string;
     appUrl?: string;
+    deliveryMethod?: "pickup" | "delivery";
+    deliveryAddress?: string | null;
+    expectedDeliveryFeeCents?: number;
+    expectedDepositPercent?: number;
   },
 ): Promise<
   | {
@@ -90,6 +96,16 @@ export async function checkoutRegisterSale(
   if (mode === "menu" && !whatsapp) {
     return { ok: false, error: "invalid_phone" };
   }
+  const deliveryMethod = input.deliveryMethod ?? "pickup";
+  const deliveryAddress =
+    deliveryMethod === "delivery" ? (input.deliveryAddress ?? "").trim() : null;
+  if (
+    deliveryMethod === "delivery" &&
+    (!deliveryAddress ||
+      deliveryAddress.length < 2 ||
+      deliveryAddress.length > 500)
+  )
+    return { ok: false, error: "invalid" };
   const lines = mergeLines(input.lines);
   if (!lines) return { ok: false, error: "empty" };
 
@@ -106,6 +122,8 @@ export async function checkoutRegisterSale(
       if (existing?.reservationStatus === "released")
         stop({ ok: false, error: "stale", stale: [] });
       if (existing && mode === "menu") {
+        if (existing.origin !== "menu" || existing.paymentMethod !== "codi")
+          stop({ ok: false, error: "idempotency_conflict" });
         const original = await tx
           .select({
             productId: saleLines.productId,
@@ -130,6 +148,8 @@ export async function checkoutRegisterSale(
         if (
           mode === "menu" &&
           (existing.customerWhatsapp !== whatsapp ||
+            existing.deliveryMethod !== deliveryMethod ||
+            existing.deliveryAddress !== deliveryAddress ||
             existing.branchId !== input.branchId)
         ) {
           stop({ ok: false, error: "invalid" });
@@ -144,6 +164,8 @@ export async function checkoutRegisterSale(
         if (
           mode === "menu" &&
           (existing.customerWhatsapp !== whatsapp ||
+            existing.deliveryMethod !== deliveryMethod ||
+            existing.deliveryAddress !== deliveryAddress ||
             existing.branchId !== input.branchId)
         ) {
           stop({ ok: false, error: "invalid" });
@@ -186,6 +208,33 @@ export async function checkoutRegisterSale(
       if (!priced.ok) stop(priced);
 
       const tracks = priced.lines.some((line) => line.trackStock);
+      const [preferences] =
+        mode === "menu"
+          ? await tx
+              .select({
+                fee: merchantPreferences.deliveryFeeCents,
+                percent: merchantPreferences.suggestedDepositPercent,
+              })
+              .from(merchantPreferences)
+              .where(eq(merchantPreferences.merchantId, input.merchantId))
+              .limit(1)
+          : [];
+      const amounts = menuOrderAmounts({
+        subtotalCents: priced.totalCents,
+        deliveryFeeCents: preferences?.fee ?? 0,
+        suggestedDepositPercent: preferences?.percent ?? 0,
+        delivery: mode === "menu" && deliveryMethod === "delivery",
+      });
+      if (
+        mode === "menu" &&
+        ((input.expectedDeliveryFeeCents !== undefined &&
+          input.expectedDeliveryFeeCents !== (preferences?.fee ?? 0)) ||
+          (input.expectedDepositPercent !== undefined &&
+            input.expectedDepositPercent !== (preferences?.percent ?? 0)))
+      )
+        stop({ ok: false, error: "stale", stale: [] });
+      if (amounts.totalCents > 2147483647)
+        stop({ ok: false, error: "invalid" });
       const accessToken =
         mode === "menu" ? randomBytes(16).toString("hex") : null;
       const [sale] = await tx
@@ -195,7 +244,11 @@ export async function checkoutRegisterSale(
           branchId: input.branchId,
           origin: mode,
           atomicChargeLink: true,
-          totalCents: priced.totalCents,
+          totalCents: amounts.totalCents,
+          deliveryMethod: mode === "menu" ? deliveryMethod : "pickup",
+          deliveryAddress: mode === "menu" ? deliveryAddress : null,
+          deliveryFeeCents: amounts.deliveryFeeCents,
+          suggestedDepositCents: amounts.suggestedDepositCents,
           reservationStatus: tracks ? "held" : "none",
           reservationExpiresAt: tracks
             ? new Date(now.getTime() + RESERVATION_MS)
@@ -348,7 +401,7 @@ function pilotMeasure(
   return { cartStartedAt, priceCorrections };
 }
 
-function mergeLines(lines: CheckoutLine[]): CheckoutLine[] | null {
+export function mergeLines(lines: CheckoutLine[]): CheckoutLine[] | null {
   const byProduct = new Map<string, CheckoutLine>();
   for (const line of lines) {
     if (
@@ -377,9 +430,13 @@ async function lockSale(tx: Tx, merchantId: string, idempotencyKey: string) {
       id: saleOrders.id,
       chargeId: saleOrders.chargeId,
       branchId: saleOrders.branchId,
+      origin: saleOrders.origin,
+      paymentMethod: saleOrders.paymentMethod,
       reservationStatus: saleOrders.reservationStatus,
       customerWhatsapp: saleOrders.customerWhatsapp,
       publicAccessToken: saleOrders.publicAccessToken,
+      deliveryMethod: saleOrders.deliveryMethod,
+      deliveryAddress: saleOrders.deliveryAddress,
     })
     .from(saleOrders)
     .where(
@@ -408,7 +465,7 @@ type Priced =
     }
   | { ok: false; error: "stale"; stale: StaleLine[] };
 
-async function priceLines(
+export async function priceLines(
   tx: Tx,
   merchantId: string,
   branchId: string,

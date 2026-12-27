@@ -34,6 +34,10 @@ export async function saveMenuBusinessAction(formData: FormData) {
   const result = await saveMenuBusiness(getDb(), context.merchantId, {
     whatsappPhone: String(formData.get("whatsappPhone") ?? ""),
     catalogKind: String(formData.get("catalogKind") ?? ""),
+    suggestedDepositPercent: String(
+      formData.get("suggestedDepositPercent") ?? "0",
+    ),
+    deliveryFee: String(formData.get("deliveryFee") ?? "0"),
   });
   if (!result.ok) back(result.error);
   back();

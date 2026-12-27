@@ -7,11 +7,18 @@ import { idempotencyKeySchema } from "@/modules/charges/schemas";
 import { checkoutRegisterSale } from "@/modules/register/checkout";
 import { errorJson, privateJson } from "@/lib/security/responses";
 import { selectMenuPaymentUrl } from "@/modules/menu/local-payment-guard";
+import { createManualMenuOrder } from "@/modules/menu/manual-checkout";
+import { chargeReference } from "@/modules/charges/reference";
 
 const bodySchema = z.strictObject({
   branchId: z.uuid(),
   idempotencyKey: idempotencyKeySchema,
   whatsapp: z.string().max(20),
+  paymentMethod: z.enum(["codi", "cash", "transfer"]).optional(),
+  deliveryMethod: z.enum(["pickup", "delivery"]).optional(),
+  deliveryAddress: z.string().max(500).nullable().optional(),
+  expectedDeliveryFeeCents: z.number().int().min(0).max(999999999).optional(),
+  expectedDepositPercent: z.number().int().min(0).max(100).optional(),
   lines: z
     .array(
       z.strictObject({
@@ -27,7 +34,7 @@ const bodySchema = z.strictObject({
 const MESSAGES = {
   invalid_phone: "Escribe un WhatsApp de 10 dígitos.",
   paused: "Esta sucursal no acepta pedidos nuevos por ahora.",
-  stale: "Algunos productos cambiaron. Revisa el total.",
+  stale: "Los productos o las condiciones cambiaron. Revisa el total.",
   empty: "Agrega al menos un producto.",
   invalid: "No pudimos guardar el pedido.",
   unavailable: "El menú no está disponible.",
@@ -57,6 +64,45 @@ export async function POST(request: Request, { params }: RouteContext) {
     return errorJson(404, "not_found", "El menú no está disponible.");
   }
 
+  if (
+    parsed.data.paymentMethod === "cash" ||
+    parsed.data.paymentMethod === "transfer"
+  ) {
+    const result = await createManualMenuOrder(db, {
+      merchantId: merchant.id,
+      branchId: parsed.data.branchId,
+      idempotencyKey: parsed.data.idempotencyKey,
+      whatsapp: parsed.data.whatsapp,
+      lines: parsed.data.lines,
+      paymentMethod: parsed.data.paymentMethod,
+      deliveryMethod: parsed.data.deliveryMethod ?? "pickup",
+      deliveryAddress: parsed.data.deliveryAddress ?? null,
+      expectedDeliveryFeeCents: parsed.data.expectedDeliveryFeeCents,
+      expectedDepositPercent: parsed.data.expectedDepositPercent,
+    });
+    if (!result.ok)
+      return privateJson(
+        {
+          error: {
+            code: result.error,
+            message: MESSAGES[result.error] ?? "No pudimos guardar el pedido.",
+          },
+          stale: result.error === "stale" ? result.stale : undefined,
+        },
+        { status: result.error === "stale" ? 409 : 400 },
+      );
+    return privateJson(
+      {
+        accessToken: result.accessToken,
+        reference: chargeReference(result.id),
+        totalCents: result.totalCents,
+        paymentUrl: null,
+        replayed: result.replayed,
+      },
+      { status: result.replayed ? 200 : 201 },
+    );
+  }
+
   let pey;
   try {
     pey = getPeyAdapter();
@@ -81,6 +127,10 @@ export async function POST(request: Request, { params }: RouteContext) {
         lines: parsed.data.lines,
         mode: "menu",
         whatsapp: parsed.data.whatsapp,
+        deliveryMethod: parsed.data.deliveryMethod,
+        deliveryAddress: parsed.data.deliveryAddress,
+        expectedDeliveryFeeCents: parsed.data.expectedDeliveryFeeCents,
+        expectedDepositPercent: parsed.data.expectedDepositPercent,
       },
     );
     if (!result.ok) {

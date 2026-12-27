@@ -34,4 +34,39 @@ describe("avisos de WhatsApp", () => {
     expect(decodeURIComponent(href)).toContain("está listo");
     expect(decodeURIComponent(href)).toContain("/pedido/abc");
   });
+
+  it("avisa entrega a domicilio sin pedir que lo recojan", () => {
+    expect(
+      readyNoticeText({
+        reference: "CV-123",
+        branchName: "Centro",
+        trackingUrl: "https://cobravoz.test/pedido/abc",
+        deliveryMethod: "delivery",
+      }),
+    ).toContain("listo para entrega a domicilio");
+  });
+
+  it("incluye entrega, anticipo y método cuando se proporcionan", () => {
+    const text = customerShareText({
+      reference: "CV-123",
+      branchName: "Centro",
+      lines: [{ name: "Baguette", quantity: 2, lineTotalCents: 100000 }],
+      totalCents: 108000,
+      receivedCents: null,
+      statusLabel: "Pendiente",
+      trackingUrl: "https://cobravoz.test/pedido/abc",
+      paymentMethod: "transfer",
+      delivery: {
+        method: "delivery",
+        address: "Calle 1",
+        feeCents: 8000,
+        suggestedDepositCents: 54000,
+      },
+    });
+    expect(text).toContain("2 Baguette — $1,000.00");
+    expect(text).toContain("Dirección: Calle 1");
+    expect(text).toContain("Entrega: $80.00");
+    expect(text).toContain("Anticipo sugerido: $540.00");
+    expect(text).toContain("Método de pago: Transferencia");
+  });
 });

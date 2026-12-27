@@ -97,6 +97,41 @@ function linesOf(
 }
 
 describe("venta en caja", () => {
+  it("la revisión acotada no modifica apartados de otro comercio", () =>
+    withRollback(db, async (tx) => {
+      const first = await counted(tx);
+      const second = await counted(tx);
+      const start = new Date("2026-12-08T18:00:00.000Z");
+      const pey = createMockPeyAdapter({ now: () => start });
+      const saleA = await sellOne(tx, first, pey, start);
+      const saleB = await sellOne(tx, second, pey, start);
+      await tx
+        .update(saleOrders)
+        .set({ chargeId: null, idempotencyKey: key() })
+        .where(eq(saleOrders.chargeId, saleA.charge.id));
+      await tx
+        .update(saleOrders)
+        .set({ chargeId: null, idempotencyKey: key() })
+        .where(eq(saleOrders.chargeId, saleB.charge.id));
+      await reviewDueReservations(
+        {
+          db: tx as never,
+          pey,
+          now: () => new Date(start.getTime() + 11 * 60_000),
+        },
+        { merchantId: first.merchant.id },
+      );
+      const [a] = await tx
+        .select()
+        .from(saleOrders)
+        .where(eq(saleOrders.merchantId, first.merchant.id));
+      const [b] = await tx
+        .select()
+        .from(saleOrders)
+        .where(eq(saleOrders.merchantId, second.merchant.id));
+      expect(a.reservationStatus).toBe("released");
+      expect(b.reservationStatus).toBe("held");
+    }));
   it("no libera la reserva mientras el proveedor está creando el cobro", async () => {
     const setup = await counted(db as never);
     const start = new Date();
@@ -118,11 +153,14 @@ describe("venta en caja", () => {
     const checkout = sellOne(db as never, setup, pey, start);
     try {
       await started;
-      await reviewDueReservations({
-        db,
-        pey,
-        now: () => new Date(start.getTime() + 11 * 60 * 1000),
-      });
+      await reviewDueReservations(
+        {
+          db,
+          pey,
+          now: () => new Date(start.getTime() + 11 * 60 * 1000),
+        },
+        { merchantId: setup.merchant.id },
+      );
       const [sale] = await db
         .select()
         .from(saleOrders)
@@ -172,8 +210,8 @@ describe("venta en caja", () => {
         .returning();
       const later = new Date(start.getTime() + 11 * 60 * 1000);
       const deps = { db: tx as never, pey, now: () => later };
-      await reviewDueReservations(deps);
-      await reviewDueReservations(deps);
+      await reviewDueReservations(deps, { merchantId: setup.merchant.id });
+      await reviewDueReservations(deps, { merchantId: setup.merchant.id });
       const [recovered] = await tx
         .select()
         .from(saleOrders)
@@ -213,11 +251,14 @@ describe("venta en caja", () => {
         .update(charges)
         .set({ status: "qr_uncertain", creationResult: "uncertain" })
         .where(eq(charges.id, sold.charge.id));
-      await reviewDueReservations({
-        db: tx as never,
-        pey,
-        now: () => new Date(start.getTime() + 11 * 60 * 1000),
-      });
+      await reviewDueReservations(
+        {
+          db: tx as never,
+          pey,
+          now: () => new Date(start.getTime() + 11 * 60 * 1000),
+        },
+        { merchantId: setup.merchant.id },
+      );
       const [recovered] = await tx
         .select()
         .from(saleOrders)
@@ -237,11 +278,14 @@ describe("venta en caja", () => {
         .set({ chargeId: null, atomicChargeLink: false, idempotencyKey: key() })
         .where(eq(saleOrders.chargeId, sold.charge.id))
         .returning();
-      await reviewDueReservations({
-        db: tx as never,
-        pey,
-        now: () => new Date(start.getTime() + 11 * 60 * 1000),
-      });
+      await reviewDueReservations(
+        {
+          db: tx as never,
+          pey,
+          now: () => new Date(start.getTime() + 11 * 60 * 1000),
+        },
+        { merchantId: setup.merchant.id },
+      );
       const [recovered] = await tx
         .select()
         .from(saleOrders)

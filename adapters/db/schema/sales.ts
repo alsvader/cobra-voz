@@ -15,6 +15,7 @@ import { fulfillmentStatus, reservationStatus, saleOrigin } from "./enums";
 import { branches, merchants } from "./merchants";
 import { charges } from "./billing";
 import { products } from "./catalog";
+import { authUsers } from "drizzle-orm/supabase";
 
 /**
  * Pedido aceptado al iniciar el cobro. El borrador del carrito no se guarda.
@@ -36,6 +37,13 @@ export const saleOrders = pgTable(
     atomicChargeLink: boolean("atomic_charge_link").notNull().default(false),
     origin: saleOrigin("origin").notNull().default("caja"),
     totalCents: integer("total_cents").notNull(),
+    paymentMethod: text("payment_method").notNull().default("codi"),
+    deliveryMethod: text("delivery_method").notNull().default("pickup"),
+    deliveryAddress: text("delivery_address"),
+    deliveryFeeCents: integer("delivery_fee_cents").notNull().default(0),
+    suggestedDepositCents: integer("suggested_deposit_cents")
+      .notNull()
+      .default(0),
     reservationStatus: reservationStatus("reservation_status")
       .notNull()
       .default("none"),
@@ -57,6 +65,7 @@ export const saleOrders = pgTable(
     preparingAt: timestamptz("preparing_at"),
     readyAt: timestamptz("ready_at"),
     deliveredAt: timestamptz("delivered_at"),
+    cancelledAt: timestamptz("cancelled_at"),
     ...timestamps,
   },
   (table) => [
@@ -72,6 +81,26 @@ export const saleOrders = pgTable(
       name: "sale_orders_branch_merchant_fkey",
     }).onDelete("restrict"),
     check("sale_orders_total_positive", sql`${table.totalCents} > 0`),
+    check(
+      "sale_orders_payment_method",
+      sql`${table.paymentMethod} in ('codi', 'cash', 'transfer')`,
+    ),
+    check(
+      "sale_orders_delivery_method",
+      sql`${table.deliveryMethod} in ('pickup', 'delivery')`,
+    ),
+    check(
+      "sale_orders_delivery_address",
+      sql`${table.deliveryMethod} <> 'delivery' or (${table.deliveryAddress} is not null and length(btrim(${table.deliveryAddress})) between 2 and 500)`,
+    ),
+    check(
+      "sale_orders_delivery_fee",
+      sql`${table.deliveryFeeCents} >= 0 and ${table.deliveryFeeCents} <= ${table.totalCents}`,
+    ),
+    check(
+      "sale_orders_deposit",
+      sql`${table.suggestedDepositCents} >= 0 and ${table.suggestedDepositCents} <= ${table.totalCents}`,
+    ),
     check(
       "sale_orders_held_has_expiry",
       sql`${table.reservationStatus} <> 'held' OR ${table.reservationExpiresAt} IS NOT NULL`,
@@ -124,6 +153,35 @@ export const saleOrders = pgTable(
         and ${table.readyAt} is not null
         and ${table.deliveredAt} is not null
       )`,
+    ),
+  ],
+).enableRLS();
+
+/** Abonos registrados por el comercio; distintos de pagos conciliados de CoDi. */
+export const menuManualPayments = pgTable(
+  "menu_manual_payments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    saleOrderId: uuid("sale_order_id")
+      .notNull()
+      .references(() => saleOrders.id, { onDelete: "restrict" }),
+    amountCents: integer("amount_cents").notNull(),
+    method: text("method").notNull(),
+    recordedBy: uuid("recorded_by").references(() => authUsers.id, {
+      onDelete: "set null",
+    }),
+    idempotencyKey: text("idempotency_key").notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    unique("menu_manual_payments_order_key").on(
+      table.saleOrderId,
+      table.idempotencyKey,
+    ),
+    check("menu_manual_payments_amount", sql`${table.amountCents} > 0`),
+    check(
+      "menu_manual_payments_method",
+      sql`${table.method} in ('cash', 'transfer')`,
     ),
   ],
 ).enableRLS();

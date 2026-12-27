@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shouldPollOrder } from "./order-poll";
+import { shouldPollOrder } from "@/modules/menu/order-poll";
 
 describe("actualización del seguimiento", () => {
   it("mantiene la actualización hasta que se entregue un pedido pagado", () => {

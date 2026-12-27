@@ -7,6 +7,7 @@ import {
   codiNotifications,
   codiQrs,
   merchants,
+  menuManualPayments,
   paymentLinks,
   payments,
   saleLines,
@@ -39,6 +40,8 @@ const PAGE_LIMIT = 20;
 const RECENT_LIMIT = 5;
 /** Ventas muestra diez filas y cambia de página; no alarga la lista. */
 export const SALES_PAGE_SIZE = 10;
+/** Los abonos manuales se paginan igual: sin cola invisible. */
+export const MANUAL_PAYMENTS_PAGE_SIZE = 50;
 
 type SalesDeps = { db: Database; now?: () => Date };
 
@@ -143,9 +146,63 @@ export async function getDailySummary(
       ),
     );
 
+  const [manual] = await deps.db
+    .select({
+      totalCents: sql<number>`coalesce(sum(${menuManualPayments.amountCents}), 0)::int`,
+      count: sql<number>`count(*)::int`,
+    })
+    .from(menuManualPayments)
+    .innerJoin(saleOrders, eq(saleOrders.id, menuManualPayments.saleOrderId))
+    .where(
+      and(
+        eq(saleOrders.merchantId, merchantId),
+        branchId ? eq(saleOrders.branchId, branchId) : undefined,
+        gte(menuManualPayments.createdAt, day.start),
+        lt(menuManualPayments.createdAt, day.end),
+      ),
+    );
   return {
-    totalCents: asInt(row?.totalCents),
-    count: asInt(row?.count),
+    totalCents: asInt(row?.totalCents) + asInt(manual?.totalCents),
+    count: asInt(row?.count) + asInt(manual?.count),
+  };
+}
+
+export async function listRecentManualPayments(
+  deps: SalesDeps,
+  merchantId: string,
+  branchId?: string,
+  page = 1,
+) {
+  const safePage =
+    Number.isSafeInteger(page) && page > 0 ? Math.min(page, 1_000_000) : 1;
+  const filter = and(
+    eq(saleOrders.merchantId, merchantId),
+    branchId ? eq(saleOrders.branchId, branchId) : undefined,
+  );
+  const rows = await deps.db
+    .select({
+      id: menuManualPayments.id,
+      orderId: saleOrders.id,
+      method: menuManualPayments.method,
+      amountCents: menuManualPayments.amountCents,
+      createdAt: menuManualPayments.createdAt,
+    })
+    .from(menuManualPayments)
+    .innerJoin(saleOrders, eq(saleOrders.id, menuManualPayments.saleOrderId))
+    .where(filter)
+    .orderBy(desc(menuManualPayments.createdAt), desc(menuManualPayments.id))
+    .limit(MANUAL_PAYMENTS_PAGE_SIZE + 1)
+    .offset((safePage - 1) * MANUAL_PAYMENTS_PAGE_SIZE);
+  const [counted] = await deps.db
+    .select({ total: sql<number>`count(*)::int` })
+    .from(menuManualPayments)
+    .innerJoin(saleOrders, eq(saleOrders.id, menuManualPayments.saleOrderId))
+    .where(filter);
+  return {
+    payments: rows.slice(0, MANUAL_PAYMENTS_PAGE_SIZE),
+    page: safePage,
+    hasNext: rows.length > MANUAL_PAYMENTS_PAGE_SIZE,
+    total: asInt(counted?.total),
   };
 }
 

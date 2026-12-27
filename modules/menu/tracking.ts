@@ -1,10 +1,11 @@
-import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Database } from "@/adapters/db/create-db";
 import {
   branches,
   charges,
   merchantPreferences,
   merchants,
+  menuManualPayments,
   paymentLinks,
   payments,
   products,
@@ -39,6 +40,12 @@ export type TrackedOrder = {
     photoUrl: string | null;
   }>;
   totalCents: number;
+  paymentMethod?: "codi" | "cash" | "transfer";
+  deliveryMethod?: "pickup" | "delivery";
+  deliveryAddress?: string | null;
+  deliveryFeeCents?: number;
+  cancelledAt?: string | null;
+  suggestedDepositCents?: number;
   receivedCents: number | null;
   paymentStatus: ChargeStatus | "missing";
   paymentUrl: string | null;
@@ -61,6 +68,12 @@ export async function getTrackedOrder(
       createdAt: saleOrders.createdAt,
       merchantId: saleOrders.merchantId,
       totalCents: saleOrders.totalCents,
+      paymentMethod: saleOrders.paymentMethod,
+      deliveryMethod: saleOrders.deliveryMethod,
+      deliveryAddress: saleOrders.deliveryAddress,
+      deliveryFeeCents: saleOrders.deliveryFeeCents,
+      cancelledAt: saleOrders.cancelledAt,
+      suggestedDepositCents: saleOrders.suggestedDepositCents,
       fulfillment: saleOrders.fulfillmentStatus,
       chargeId: saleOrders.chargeId,
       merchantName: merchants.name,
@@ -129,6 +142,15 @@ export async function getTrackedOrder(
     .orderBy(asc(branches.name), asc(branches.id));
 
   let receivedCents: number | null = null;
+  if (order.paymentMethod !== "codi") {
+    const [manual] = await db
+      .select({
+        amount: sql<number>`coalesce(sum(${menuManualPayments.amountCents}), 0)::int`,
+      })
+      .from(menuManualPayments)
+      .where(eq(menuManualPayments.saleOrderId, order.id));
+    receivedCents = manual?.amount ?? 0;
+  }
   if (order.paidPaymentId) {
     const [payment] = await db
       .select({
@@ -141,11 +163,14 @@ export async function getTrackedOrder(
     if (payment?.status === "reconciled") receivedCents = payment.amountCents;
   }
 
-  const paymentStatus = order.chargeStatus ?? "missing";
+  const paymentStatus =
+    order.paymentMethod !== "codi" && receivedCents === order.totalCents
+      ? "paid"
+      : (order.chargeStatus ?? "missing");
   return {
     accessToken,
     createdAt: order.createdAt.toISOString(),
-    reference: order.chargeId ? chargeReference(order.chargeId) : null,
+    reference: chargeReference(order.chargeId ?? order.id),
     merchantName: order.merchantName,
     logoUrl: order.logoKey ? `/api/pedido/${accessToken}/marca/logo` : null,
     bannerUrl: order.bannerKey
@@ -162,10 +187,18 @@ export async function getTrackedOrder(
         : null,
     })),
     totalCents: order.totalCents,
+    paymentMethod: order.paymentMethod as "codi" | "cash" | "transfer",
+    deliveryMethod: order.deliveryMethod as "pickup" | "delivery",
+    deliveryAddress: order.deliveryAddress,
+    deliveryFeeCents: order.deliveryFeeCents,
+    cancelledAt: order.cancelledAt?.toISOString() ?? null,
+    suggestedDepositCents: order.suggestedDepositCents,
     receivedCents,
     paymentStatus,
     paymentUrl:
-      paymentStatus === "waiting_payment" ? (order.paymentUrl ?? null) : null,
+      paymentStatus === "waiting_payment" && !order.cancelledAt
+        ? (order.paymentUrl ?? null)
+        : null,
     fulfillment: order.fulfillment,
     businessWhatsapp: order.branchWhatsapp ?? order.merchantWhatsapp,
     menuPath: publicMenuPath(order.publicCode, order.branchId),

@@ -147,6 +147,7 @@ export async function salePaymentNeedsReview(
   const [sale] = await tx
     .select({
       status: saleOrders.reservationStatus,
+      cancelledAt: saleOrders.cancelledAt,
     })
     .from(saleOrders)
     .where(eq(saleOrders.chargeId, chargeId))
@@ -160,5 +161,9 @@ export async function salePaymentNeedsReview(
     .for("update")
     .limit(1);
 
-  return row?.status === "paid" || sale.status === "released";
+  return (
+    row?.status === "paid" ||
+    sale.status === "released" ||
+    sale.cancelledAt != null
+  );
 }

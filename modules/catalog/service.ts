@@ -1,9 +1,11 @@
-import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Database } from "@/adapters/db/create-db";
 import {
   branchOffers,
   productCategories,
   products,
+  saleLines,
+  saleOrders,
   stockAdjustments,
 } from "@/adapters/db/schema";
 import { branches } from "@/adapters/db/schema/merchants";
@@ -50,6 +52,7 @@ export type CatalogError =
   | "offer_in_use"
   | "stock_not_tracked"
   | "stock_remaining"
+  | "stock_in_orders"
   | "invalid_adjustment"
   | "insufficient_stock";
 
@@ -586,36 +589,61 @@ export async function unassignProductFromBranch(
   productId: string,
   branchId: string,
 ): Promise<{ ok: true } | { ok: false; error: CatalogError }> {
-  const [offer] = await db
-    .select()
-    .from(branchOffers)
-    .where(
-      and(
-        eq(branchOffers.merchantId, merchantId),
-        eq(branchOffers.productId, productId),
-        eq(branchOffers.branchId, branchId),
-      ),
-    )
-    .limit(1);
-  if (!offer) return { ok: false, error: "offer_missing" };
-  if (offer.quantityReserved > 0) return { ok: false, error: "offer_in_use" };
+  return db.transaction(async (tx) => {
+    const [offer] = await tx
+      .select()
+      .from(branchOffers)
+      .where(
+        and(
+          eq(branchOffers.merchantId, merchantId),
+          eq(branchOffers.productId, productId),
+          eq(branchOffers.branchId, branchId),
+        ),
+      )
+      .for("update")
+      .limit(1);
+    if (!offer) return { ok: false, error: "offer_missing" };
+    if (offer.quantityReserved > 0) return { ok: false, error: "offer_in_use" };
 
-  const [adjustment] = await db
-    .select({ id: stockAdjustments.id })
-    .from(stockAdjustments)
-    .where(eq(stockAdjustments.branchOfferId, offer.id))
-    .limit(1);
-  if (adjustment) return { ok: false, error: "offer_in_use" };
+    const [adjustment] = await tx
+      .select({ id: stockAdjustments.id })
+      .from(stockAdjustments)
+      .where(eq(stockAdjustments.branchOfferId, offer.id))
+      .limit(1);
+    if (adjustment) return { ok: false, error: "offer_in_use" };
 
-  await db
-    .delete(branchOffers)
-    .where(
-      and(
-        eq(branchOffers.id, offer.id),
-        eq(branchOffers.merchantId, merchantId),
-      ),
-    );
-  return { ok: true };
+    const [activeOrder] = await tx
+      .select({ id: saleOrders.id })
+      .from(saleOrders)
+      .innerJoin(saleLines, eq(saleLines.saleOrderId, saleOrders.id))
+      .where(
+        and(
+          eq(saleOrders.merchantId, merchantId),
+          eq(saleOrders.branchId, branchId),
+          eq(saleOrders.origin, "menu"),
+          isNull(saleOrders.cancelledAt),
+          inArray(saleOrders.fulfillmentStatus, [
+            "confirmed",
+            "preparing",
+            "ready",
+          ]),
+          eq(saleLines.productId, productId),
+          eq(saleLines.trackStock, true),
+        ),
+      )
+      .limit(1);
+    if (activeOrder) return { ok: false, error: "offer_in_use" };
+
+    await tx
+      .delete(branchOffers)
+      .where(
+        and(
+          eq(branchOffers.id, offer.id),
+          eq(branchOffers.merchantId, merchantId),
+        ),
+      );
+    return { ok: true };
+  });
 }
 
 export type OfferPatch = {
@@ -653,6 +681,7 @@ export async function updateBranchOffer(
           eq(branchOffers.branchId, branchId),
         ),
       )
+      .for("update")
       .limit(1);
     if (!offer) return { ok: false, error: "offer_missing" };
 
@@ -664,6 +693,27 @@ export async function updateBranchOffer(
       if ((offer.quantityOnHand ?? 0) !== 0 || offer.quantityReserved !== 0) {
         return { ok: false, error: "stock_remaining" };
       }
+      const [activeOrder] = await tx
+        .select({ id: saleOrders.id })
+        .from(saleOrders)
+        .innerJoin(saleLines, eq(saleLines.saleOrderId, saleOrders.id))
+        .where(
+          and(
+            eq(saleOrders.merchantId, merchantId),
+            eq(saleOrders.branchId, branchId),
+            eq(saleOrders.origin, "menu"),
+            isNull(saleOrders.cancelledAt),
+            inArray(saleOrders.fulfillmentStatus, [
+              "confirmed",
+              "preparing",
+              "ready",
+            ]),
+            eq(saleLines.productId, productId),
+            eq(saleLines.trackStock, true),
+          ),
+        )
+        .limit(1);
+      if (activeOrder) return { ok: false, error: "stock_in_orders" };
       quantityOnHand = null;
     }
 

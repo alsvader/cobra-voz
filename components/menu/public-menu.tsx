@@ -69,6 +69,8 @@ export function PublicMenu({
   pilotFixedCent = false,
   initialReviewing = false,
   edgeToEdge = false,
+  suggestedDepositPercent = 0,
+  deliveryFeeCents = 0,
 }: {
   publicCode: string;
   merchantName: string;
@@ -83,6 +85,8 @@ export function PublicMenu({
   pilotFixedCent?: boolean;
   initialReviewing?: boolean;
   edgeToEdge?: boolean;
+  suggestedDepositPercent?: number;
+  deliveryFeeCents?: number;
 }) {
   const [navigationOpen, setNavigationOpen] = useState(false);
   const navigationRef = useRef<HTMLElement>(null);
@@ -97,6 +101,13 @@ export function PublicMenu({
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<
+    "codi" | "cash" | "transfer"
+  >("codi");
+  const [deliveryMethod, setDeliveryMethod] = useState<"pickup" | "delivery">(
+    "pickup",
+  );
+  const [deliveryAddress, setDeliveryAddress] = useState("");
   const submitting = useRef(false);
   const [idempotencyKey, setIdempotencyKey] = useState<string | null>(null);
   const cartKey = `cobravoz.carrito.${preview ? "preview." : ""}${publicCode}.${branch.id}`;
@@ -462,6 +473,14 @@ export function PublicMenu({
       setPhoneError("Escribe un WhatsApp de 10 dígitos.");
       return;
     }
+    if (
+      !attempt &&
+      deliveryMethod === "delivery" &&
+      deliveryAddress.trim().length < 2
+    ) {
+      setMessage("Escribe la dirección de entrega.");
+      return;
+    }
     const key = idempotencyKey ?? newIdempotencyKey();
     setIdempotencyKey(key);
     const payload =
@@ -470,6 +489,12 @@ export function PublicMenu({
         branchId: branch.id,
         idempotencyKey: key,
         whatsapp: phone,
+        paymentMethod,
+        deliveryMethod,
+        deliveryAddress:
+          deliveryMethod === "delivery" ? deliveryAddress.trim() : null,
+        expectedDeliveryFeeCents: deliveryFeeCents,
+        expectedDepositPercent: suggestedDepositPercent,
         lines: lines.map((line) => ({
           productId: line.productId,
           quantity: line.quantity,
@@ -510,6 +535,7 @@ export function PublicMenu({
           ].includes(body.error?.code ?? "")
         )
           saveAttempt(null);
+        if (body.error?.code === "stale") router.refresh();
         const stale = body.stale?.map((line) => line.name).join(", ");
         setMessage(
           stale
@@ -1069,7 +1095,10 @@ export function PublicMenu({
               <div className="flex items-center justify-between gap-3 rounded-lg bg-[#e1ebe3] px-4 py-3 text-[#173b38]">
                 <p className="text-base font-bold">Total</p>
                 <span className="text-xl font-extrabold tabular-nums sm:text-2xl">
-                  {formatMxn(totalCents)}{" "}
+                  {formatMxn(
+                    totalCents +
+                      (deliveryMethod === "delivery" ? deliveryFeeCents : 0),
+                  )}{" "}
                   <span className="text-xs font-semibold">MXN</span>
                 </span>
               </div>
@@ -1102,6 +1131,73 @@ export function PublicMenu({
                         setPhoneError("Escribe un WhatsApp de 10 dígitos.");
                     }}
                   />
+                  <label className="flex flex-col gap-2 font-bold">
+                    Modalidad de entrega
+                    <select
+                      className="h-12 rounded-md border border-border bg-surface px-3"
+                      value={deliveryMethod}
+                      disabled={!!attempt}
+                      onChange={(event) => {
+                        setDeliveryMethod(
+                          event.target.value as "pickup" | "delivery",
+                        );
+                        setIdempotencyKey(null);
+                      }}
+                    >
+                      <option value="pickup">Pasar a recoger</option>
+                      <option value="delivery">Entrega a domicilio</option>
+                    </select>
+                  </label>
+                  {deliveryMethod === "delivery" ? (
+                    <>
+                      <TextField
+                        label="Dirección de entrega"
+                        name="deliveryAddress"
+                        value={deliveryAddress}
+                        maxLength={500}
+                        required
+                        onChange={(event) => {
+                          setDeliveryAddress(event.target.value);
+                          setIdempotencyKey(null);
+                        }}
+                      />
+                      <p>Entrega: {formatMxn(deliveryFeeCents)}</p>
+                    </>
+                  ) : null}
+                  <label className="flex flex-col gap-2 font-bold">
+                    Método de pago
+                    <select
+                      className="h-12 rounded-md border border-border bg-surface px-3"
+                      value={paymentMethod}
+                      disabled={!!attempt}
+                      onChange={(event) => {
+                        setPaymentMethod(
+                          event.target.value as "codi" | "cash" | "transfer",
+                        );
+                        setIdempotencyKey(null);
+                      }}
+                    >
+                      <option value="codi">CoDi</option>
+                      <option value="cash">Efectivo</option>
+                      <option value="transfer">Transferencia</option>
+                    </select>
+                  </label>
+                  {suggestedDepositPercent > 0 ? (
+                    <p>
+                      Anticipo sugerido ({suggestedDepositPercent}%):{" "}
+                      {formatMxn(
+                        Math.round(
+                          ((totalCents +
+                            (deliveryMethod === "delivery"
+                              ? deliveryFeeCents
+                              : 0)) *
+                            suggestedDepositPercent) /
+                            100,
+                        ),
+                      )}
+                      . Es una referencia.
+                    </p>
+                  ) : null}
                   {trialCents != null ? (
                     <p className="rounded-[10px] bg-[#FEF3C7] px-4 py-3 text-sm font-bold text-[#854D0E]">{`Importe de prueba: ${formatMxn(trialCents)} MXN`}</p>
                   ) : null}
@@ -1130,7 +1226,9 @@ export function PublicMenu({
                       ? "Abriendo el pago…"
                       : attempt
                         ? "Recuperar intento"
-                        : "Pagar con CoDi"}
+                        : paymentMethod === "codi"
+                          ? "Pagar con CoDi"
+                          : "Registrar pedido"}
                   </Button>
                 </form>
               ) : null}

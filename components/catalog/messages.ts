@@ -16,9 +16,11 @@ export const CATALOG_ERRORS: Record<string, string> = {
   branch_not_found: "Esa sucursal no es de este negocio.",
   offer_missing: "Este producto no está asignado a esa sucursal.",
   offer_in_use:
-    "Esta sucursal ya tiene ajustes o unidades apartadas. Márcalo agotado en lugar de quitarlo.",
+    "Esta sucursal tiene ajustes, unidades apartadas o pedidos activos. Márcalo agotado en lugar de quitarlo.",
   stock_not_tracked: "Activa el conteo antes de ajustar la cantidad.",
   stock_remaining: "Deja la cantidad en cero antes de dejar de contar.",
+  stock_in_orders:
+    "Este producto está en pedidos confirmados. Entrégalos o cancélalos antes de desactivar el conteo.",
   invalid_adjustment: STOCK_REASON_MESSAGE,
   insufficient_stock: "La cantidad no puede quedar por debajo de lo apartado.",
   photo_rejected: "Usa una imagen JPG, PNG o WebP de hasta 4 MB.",

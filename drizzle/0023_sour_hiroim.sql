@@ -1,0 +1,2 @@
+ALTER TABLE "merchant_preferences" ADD COLUMN "suggested_deposit_percent" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "merchant_preferences" ADD COLUMN "delivery_fee_cents" integer DEFAULT 0 NOT NULL;

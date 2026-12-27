@@ -1,0 +1,4 @@
+ALTER TABLE "menu_manual_payments" ADD COLUMN "recorded_by" uuid;--> statement-breakpoint
+ALTER TABLE "menu_manual_payments" ADD CONSTRAINT "menu_manual_payments_recorded_by_users_id_fk" FOREIGN KEY ("recorded_by") REFERENCES "auth"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "merchant_preferences" ADD CONSTRAINT "merchant_preferences_deposit_percent" CHECK ("merchant_preferences"."suggested_deposit_percent" between 0 and 100);--> statement-breakpoint
+ALTER TABLE "merchant_preferences" ADD CONSTRAINT "merchant_preferences_delivery_fee" CHECK ("merchant_preferences"."delivery_fee_cents" between 0 and 999999999);
