@@ -1,0 +1,243 @@
+import { eq, inArray } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+import { createDb } from "../adapters/db/create-db";
+import {
+  branchOffers,
+  branches,
+  menuManualPayments,
+  merchants,
+  productCategories,
+  products,
+  saleLines,
+  saleOrders,
+  stockAdjustments,
+} from "../adapters/db/schema";
+import {
+  createProduct,
+  assignProductToBranch,
+  updateBranchOffer,
+  adjustOfferStock,
+} from "../modules/catalog/service";
+import { releaseHeldReservation } from "../modules/register/reservation";
+import { createManualMenuOrder } from "../modules/menu/manual-checkout";
+import { recordManualMenuPayment } from "../modules/menu/manual-payments";
+import { expect, signIn, test } from "./support/fixtures";
+import { assertLocalDatabase } from "../scripts/db/local-guard";
+
+test("pedido a domicilio con abonos manuales", async ({ page, tenant }) => {
+  test.setTimeout(60_000);
+  const url = process.env.DATABASE_URL!;
+  assertLocalDatabase(url);
+  const { db, close } = createDb(url, { max: 1 });
+  const merchantId = tenant.merchantId!;
+  try {
+    const [branch] = await db
+      .select()
+      .from(branches)
+      .where(eq(branches.merchantId, merchantId));
+    const [merchant] = await db
+      .update(merchants)
+      .set({ whatsappPhone: "5511111111" })
+      .where(eq(merchants.id, merchantId))
+      .returning();
+    await db
+      .update(branches)
+      .set({ menuPublishedAt: new Date(), address: "Calle Centro" })
+      .where(eq(branches.id, branch.id));
+    const product = await createProduct(db, merchantId, {
+      name: "Baguette",
+      category: "Comida",
+      description: null,
+      basePriceCents: 100000,
+      kind: "item",
+    });
+    if (!product.ok) throw new Error(product.error);
+    await assignProductToBranch(db, merchantId, product.productId, branch.id);
+    await updateBranchOffer(db, merchantId, product.productId, branch.id, {
+      availability: "available",
+      priceCentsOverride: null,
+      trackStock: false,
+      visiblePublicly: true,
+    });
+    await signIn(page, tenant);
+    await page.goto("/productos/menu");
+    await page.getByLabel("Anticipo sugerido (%)").fill("50");
+    await page.getByLabel("Costo de entrega a domicilio (MXN)").fill("80");
+    await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          response.request().method() === "POST" &&
+          response.url().includes("/productos/menu"),
+      ),
+      page.getByRole("button", { name: "Guardar negocio" }).click(),
+    ]);
+    await page.reload();
+    await expect(page.getByLabel("Anticipo sugerido (%)")).toHaveValue("50");
+    await page.goto(`/m/${merchant.publicCode}`);
+    await page.getByRole("button", { name: "Agregar Baguette" }).click();
+    await page.getByRole("button", { name: /Ver pedido, 1 producto/ }).click();
+    await page.getByLabel("WhatsApp").fill("5512345678");
+    await page.getByLabel("Modalidad de entrega").selectOption("delivery");
+    await page.getByLabel("Dirección de entrega").fill("Calle 42");
+    await page.getByLabel("Método de pago").selectOption("transfer");
+    await expect(
+      page.getByText(/Anticipo sugerido \(50%\): \$540.00/),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Registrar pedido" }).click();
+    await expect(page).toHaveURL(/\/pedido\//);
+    await expect(
+      page.getByRole("link", { name: "Enviar pedido por WhatsApp" }),
+    ).toHaveAttribute("href", /wa\.me/);
+    await page.goto("/comandas");
+    await page.getByRole("button", { name: /Por confirmar/ }).click();
+    const ticket = page.locator("article:visible");
+    await expect(
+      ticket.getByText(/Entrega a domicilio: Calle 42/),
+    ).toBeVisible();
+    await ticket.getByLabel("Importe recibido").fill("540");
+    await ticket.getByLabel("Método recibido").selectOption("transfer");
+    await ticket.getByRole("button", { name: "Registrar pago" }).click();
+    await expect(ticket.getByText(/Falta: \$540.00/)).toBeVisible();
+    await ticket.getByRole("button", { name: "Confirmar pedido" }).click();
+    await page.getByRole("button", { name: /Confirmadas/ }).click();
+    await expect(ticket.getByText(/Falta: \$540.00/)).toBeVisible();
+    await ticket.getByLabel("Importe recibido").fill("540");
+    await ticket.getByLabel("Método recibido").selectOption("cash");
+    await ticket.getByRole("button", { name: "Registrar pago" }).click();
+    await expect(ticket.getByText(/Falta: \$0.00/)).toBeVisible();
+    await ticket.getByText("Ver abonos").click();
+    await expect(ticket.getByText(/\$540.00 · Efectivo/)).toBeVisible();
+    const historicalOrder = await createManualMenuOrder(db, {
+      merchantId,
+      branchId: branch.id,
+      idempotencyKey: randomUUID(),
+      whatsapp: "5512345678",
+      lines: [
+        { productId: product.productId, quantity: 1, unitPriceCents: 100000 },
+      ],
+      paymentMethod: "cash",
+      deliveryMethod: "pickup",
+      deliveryAddress: null,
+    });
+    if (!historicalOrder.ok)
+      throw new Error("No se pudo crear pedido de prueba");
+    for (let i = 0; i < 51; i++) {
+      const result = await recordManualMenuPayment(db, {
+        merchantId,
+        branchId: branch.id,
+        userId: tenant.userId,
+        orderId: historicalOrder.id,
+        idempotencyKey: randomUUID(),
+        amountCents: 1,
+        method: "cash",
+      });
+      if (!result.ok) throw new Error("No se pudo crear abono de prueba");
+    }
+    await page.goto("/ventas");
+    await page.getByRole("link", { name: "Abonos más antiguos" }).click();
+    await expect(page.getByLabel("Abonos manuales")).toContainText("$540.00");
+    await expect(
+      page.getByRole("link", { name: "Abonos más recientes" }),
+    ).toBeVisible();
+    await page.goto(`/m/${merchant.publicCode}`);
+    await page.getByRole("button", { name: "Agregar Baguette" }).click();
+    await page.getByRole("button", { name: /Ver pedido, 1 producto/ }).click();
+    await page.getByLabel("WhatsApp").fill("5512345678");
+    await page.getByRole("button", { name: "Pagar con CoDi" }).click();
+    await expect(page).toHaveURL(/\/simulador/);
+    await page.getByRole("button", { name: "Simular pago" }).click();
+    await expect(page.getByText("Pago de prueba confirmado")).toBeVisible();
+    await expect(page.getByText(/Estado del pedido:/)).toContainText(
+      "Confirmado",
+    );
+    const codiOrder = (
+      await db
+        .select()
+        .from(saleOrders)
+        .where(eq(saleOrders.merchantId, merchantId))
+    ).find((order) => order.paymentMethod === "codi");
+    expect(codiOrder?.fulfillmentStatus).toBe("confirmed");
+    await updateBranchOffer(db, merchantId, product.productId, branch.id, {
+      availability: "available",
+      priceCentsOverride: null,
+      trackStock: true,
+      visiblePublicly: true,
+    });
+    await adjustOfferStock(db, {
+      merchantId,
+      branchId: branch.id,
+      productId: product.productId,
+      delta: 1,
+      reason: "Inventario de prueba",
+      userId: tenant.userId,
+    });
+    await page.goto(`/m/${merchant.publicCode}`);
+    await page.getByRole("button", { name: "Agregar Baguette" }).click();
+    await page.getByRole("button", { name: /Ver pedido, 1 producto/ }).click();
+    await page.getByLabel("WhatsApp").fill("5512345678");
+    await page.getByRole("button", { name: "Pagar con CoDi" }).click();
+    await expect(page).toHaveURL(/\/simulador/);
+    const token = new URL(page.url()).pathname.split("/")[2];
+    const [lateOrder] = await db
+      .select()
+      .from(saleOrders)
+      .where(eq(saleOrders.publicAccessToken, token));
+    if (!lateOrder?.chargeId) throw new Error("No se encontró el cobro");
+    await db.transaction((tx) =>
+      releaseHeldReservation(tx, lateOrder.chargeId!),
+    );
+    await page.getByRole("button", { name: "Simular pago" }).click();
+    await expect(
+      page.getByText(/No se pudo aplicar la simulación/),
+    ).toBeVisible();
+    await page.goto("/comandas");
+    await page.getByRole("button", { name: /Por confirmar/ }).click();
+    const lateTicket = page
+      .locator("article:visible")
+      .filter({
+        hasText: `CV-${lateOrder.chargeId.slice(0, 8).toUpperCase()}`,
+      });
+    await expect(lateTicket.getByText("Pago en revisión")).toBeVisible();
+    await lateTicket.getByRole("button", { name: "Confirmar pedido" }).click();
+    await page.getByRole("button", { name: /Confirmadas/ }).click();
+    const lateReference = `CV-${lateOrder.chargeId.slice(0, 8).toUpperCase()}`;
+    const confirmedLate = page
+      .locator("article:visible")
+      .filter({ hasText: lateReference });
+    await expect(confirmedLate).toBeVisible();
+    page.once("dialog", (dialog) => dialog.accept());
+    await confirmedLate
+      .getByRole("button", { name: "Cancelar pedido" })
+      .click();
+    await expect(confirmedLate).toHaveCount(0);
+    const [restored] = await db
+      .select()
+      .from(branchOffers)
+      .where(eq(branchOffers.productId, product.productId));
+    expect(restored.quantityOnHand).toBe(1);
+  } finally {
+    const orders = await db
+      .select({ id: saleOrders.id })
+      .from(saleOrders)
+      .where(eq(saleOrders.merchantId, merchantId));
+    const ids = orders.map((order) => order.id);
+    if (ids.length) {
+      await db
+        .delete(menuManualPayments)
+        .where(inArray(menuManualPayments.saleOrderId, ids));
+      await db.delete(saleLines).where(inArray(saleLines.saleOrderId, ids));
+      await db.delete(saleOrders).where(inArray(saleOrders.id, ids));
+    }
+    await db
+      .delete(stockAdjustments)
+      .where(eq(stockAdjustments.merchantId, merchantId));
+    await db
+      .delete(branchOffers)
+      .where(eq(branchOffers.merchantId, merchantId));
+    await db.delete(products).where(eq(products.merchantId, merchantId));
+    await db
+      .delete(productCategories)
+      .where(eq(productCategories.merchantId, merchantId));
+    await close();
+  }
+});

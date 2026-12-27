@@ -4,6 +4,7 @@ import { getDb } from "@/adapters/db/client";
 import { AppNav } from "@/components/sales/app-nav";
 import { DailySummary } from "@/components/sales/daily-summary";
 import { MovementHistory } from "@/components/sales/movement-history";
+import { ManualPaymentHistory } from "@/components/sales/manual-payment-history";
 import { MovementPeriodFilter } from "@/components/sales/movement-period-filter";
 import { MovementStatusFilter } from "@/components/sales/movement-status-filter";
 import { RefreshOnShow } from "@/components/sales/refresh-on-show";
@@ -29,6 +30,8 @@ import {
   getDailySummary,
   getMerchantTimeZone,
   listMovements,
+  listRecentManualPayments,
+  MANUAL_PAYMENTS_PAGE_SIZE,
   SALES_PAGE_SIZE,
 } from "@/modules/sales/service";
 import { ROUTES } from "@/lib/routes";
@@ -44,6 +47,7 @@ type Search = Promise<{
   corte?: string;
   pagina?: string;
   alcance?: string;
+  abonosPagina?: string;
 }>;
 
 export default function VentasPage({ searchParams }: { searchParams: Search }) {
@@ -78,18 +82,25 @@ async function SalesContent({ searchParams }: { searchParams: Search }) {
   const scope =
     enabledBranchCount < 2 ? "sucursal" : parseSalesScope(params.alcance);
   const branchFilter = scope === "negocio" ? undefined : activeBranch.id;
-  const [memberships, summary, page, timeZone] = await Promise.all([
-    listMerchantsForUser(db, userId, { includeDisabled: true }),
-    getDailySummary({ db, now: () => now }, merchantId, branchFilter),
-    listMovements({ db, now: () => now }, merchantId, {
-      branchId: branchFilter,
-      status,
-      period,
-      cut,
-      page: requestedPage,
-    }),
-    getMerchantTimeZone({ db }, merchantId),
-  ]);
+  const [memberships, summary, page, timeZone, manualPayments] =
+    await Promise.all([
+      listMerchantsForUser(db, userId, { includeDisabled: true }),
+      getDailySummary({ db, now: () => now }, merchantId, branchFilter),
+      listMovements({ db, now: () => now }, merchantId, {
+        branchId: branchFilter,
+        status,
+        period,
+        cut,
+        page: requestedPage,
+      }),
+      getMerchantTimeZone({ db }, merchantId),
+      listRecentManualPayments(
+        { db },
+        merchantId,
+        branchFilter,
+        parseSalesPage(params.abonosPagina),
+      ),
+    ]);
   const history = page.ok
     ? page
     : {
@@ -98,6 +109,14 @@ async function SalesContent({ searchParams }: { searchParams: Search }) {
         pageSize: SALES_PAGE_SIZE,
         total: 0,
       };
+  function manualPageHref(targetPage: number) {
+    const search = new URLSearchParams();
+    for (const [key, value] of Object.entries(params))
+      if (value && key !== "abonosPagina") search.set(key, value);
+    if (targetPage > 1) search.set("abonosPagina", String(targetPage));
+    const query = search.toString();
+    return query ? `${ROUTES.sales}?${query}` : ROUTES.sales;
+  }
 
   return (
     <div className="flex flex-col gap-6 py-4">
@@ -123,6 +142,19 @@ async function SalesContent({ searchParams }: { searchParams: Search }) {
         totalCents={summary.totalCents}
         count={summary.count}
       />
+      {manualPayments.payments.length ||
+      manualPayments.page > 1 ||
+      manualPayments.total > 0 ? (
+        <ManualPaymentHistory
+          payments={manualPayments.payments}
+          page={manualPayments.page}
+          pageSize={MANUAL_PAYMENTS_PAGE_SIZE}
+          total={manualPayments.total}
+          hasNext={manualPayments.hasNext}
+          timeZone={timeZone}
+          pageHref={manualPageHref}
+        />
+      ) : null}
       <section aria-label="Movimientos" className="flex flex-col gap-3">
         <h2 className="text-base font-semibold text-foreground">Movimientos</h2>
         <BranchScopeLink
