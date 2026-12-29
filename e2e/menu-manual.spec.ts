@@ -62,7 +62,9 @@ test("pedido a domicilio con abonos manuales", async ({ page, tenant }) => {
     await signIn(page, tenant);
     await page.goto("/productos/menu");
     await page.getByLabel("Anticipo sugerido (%)").fill("50");
-    await page.getByLabel("Costo de entrega a domicilio (MXN)").fill("80");
+    const deliveryFee = page.getByLabel("Costo de entrega a domicilio (MXN)");
+    await expect(deliveryFee).toHaveAttribute("type", "number");
+    await deliveryFee.fill("80.25");
     await Promise.all([
       page.waitForResponse(
         (response) =>
@@ -71,8 +73,21 @@ test("pedido a domicilio con abonos manuales", async ({ page, tenant }) => {
       ),
       page.getByRole("button", { name: "Guardar negocio" }).click(),
     ]);
+    await expect(page.getByRole("status")).toContainText(
+      "Los cambios del negocio se guardaron correctamente.",
+    );
+    await expect(page).not.toHaveURL(/guardado=/);
     await page.reload();
+    await expect(
+      page.getByText("Los cambios del negocio se guardaron correctamente."),
+    ).not.toBeVisible();
     await expect(page.getByLabel("Anticipo sugerido (%)")).toHaveValue("50");
+    await expect(deliveryFee).toHaveValue("80.25");
+    await deliveryFee.fill("80");
+    await page.getByRole("button", { name: "Guardar negocio" }).click();
+    await expect(page.getByRole("status")).toContainText(
+      "Los cambios del negocio se guardaron correctamente.",
+    );
     await page.goto(`/m/${merchant.publicCode}`);
     await page.getByRole("button", { name: "Agregar Baguette" }).click();
     await page.getByRole("button", { name: /Ver pedido, 1 producto/ }).click();
@@ -89,6 +104,24 @@ test("pedido a domicilio con abonos manuales", async ({ page, tenant }) => {
     await expect(
       page.getByRole("link", { name: "Enviar pedido por WhatsApp" }),
     ).toHaveAttribute("href", /wa\.me/);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const orderStatus = page.getByRole("region", {
+      name: "Estado del pago y pedido",
+    });
+    const share = orderStatus.getByRole("link", {
+      name: "Enviar pedido por WhatsApp",
+    });
+    await expect(share).toHaveCSS("background-color", "rgb(37, 211, 102)");
+    const shareBox = await share.boundingBox();
+    const productsBox = await page
+      .getByRole("region", { name: "Productos del pedido" })
+      .boundingBox();
+    expect(
+      shareBox &&
+        productsBox &&
+        shareBox.y < productsBox.y + productsBox.height,
+    ).toBeTruthy();
+    await page.setViewportSize({ width: 393, height: 851 });
     await page.goto("/comandas");
     await page.getByRole("button", { name: /Por confirmar/ }).click();
     const ticket = page.locator("article:visible");

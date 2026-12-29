@@ -8,6 +8,7 @@ import { CatalogFrame } from "@/components/catalog/catalog-frame";
 import { CatalogTabs } from "@/components/catalog/catalog-tabs";
 import { MenuLinkQr } from "@/components/menu/menu-link-qr";
 import { MenuBranchSelector } from "@/components/menu/menu-branch-selector";
+import { BusinessSavedNotice } from "@/components/menu/business-saved-notice";
 import { AdminContextHeader } from "@/components/merchant/admin-context-header";
 import { ContextSwitches } from "@/components/home/context-switches";
 import { Button } from "@/components/ui/button";
@@ -36,7 +37,7 @@ const ERRORS: Record<string, string> = {
   not_found: "No encontramos esa sucursal.",
 };
 
-type Search = Promise<{ error?: string; sucursal?: string }>;
+type Search = Promise<{ error?: string; sucursal?: string; guardado?: string }>;
 
 export default function MenuDeskPage({
   searchParams,
@@ -129,6 +130,9 @@ async function Desk({ searchParams }: { searchParams: Search }) {
             className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 md:p-6"
           >
             <h2 className="text-xl font-bold">Configuración general</h2>
+            {query.guardado === "negocio" && !error ? (
+              <BusinessSavedNotice />
+            ) : null}
             <label className="flex flex-col gap-2 text-base font-bold">
               Cómo se presenta
               <select
@@ -158,7 +162,12 @@ async function Desk({ searchParams }: { searchParams: Search }) {
             <TextField
               label="Costo de entrega a domicilio (MXN)"
               name="deliveryFee"
+              type="number"
               inputMode="decimal"
+              min="0"
+              max="9999999.99"
+              step="0.01"
+              required
               defaultValue={(desk.deliveryFeeCents / 100).toFixed(2)}
               hint="Se suma al elegir entrega a domicilio."
             />

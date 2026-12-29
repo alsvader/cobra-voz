@@ -40,7 +40,7 @@ export async function saveMenuBusinessAction(formData: FormData) {
     deliveryFee: String(formData.get("deliveryFee") ?? "0"),
   });
   if (!result.ok) back(result.error);
-  back();
+  redirect(`${ROUTES.menuDesk}?guardado=negocio`);
 }
 
 export async function saveBranchPublicationAction(formData: FormData) {

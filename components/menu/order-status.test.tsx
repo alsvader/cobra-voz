@@ -43,6 +43,26 @@ const order: TrackedOrder = {
 describe("seguimiento del pedido", () => {
   beforeEach(() => window.localStorage.clear());
 
+  it("mantiene las acciones de compartir junto al estado del pedido pendiente", () => {
+    render(
+      <OrderStatus
+        order={{ ...order, businessWhatsapp: "5512345678" }}
+        trackingUrl="https://example.com/pedido"
+      />,
+    );
+    const status = screen.getByRole("region", {
+      name: "Estado del pago y pedido",
+    });
+    expect(
+      within(status).getByRole("button", {
+        name: "Copiar enlace de seguimiento",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(status).getByRole("link", { name: "Enviar pedido por WhatsApp" }),
+    ).toBeInTheDocument();
+  });
+
   it("ofrece navegación por sucursal, carrito y compras sin cambiar el borrador", () => {
     const code = "b".repeat(32);
     const key = `cobravoz.carrito.${code}.branch-1`;

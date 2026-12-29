@@ -518,6 +518,39 @@ export function OrderStatus({
                 Continuar al pago
               </a>
             ) : null}
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              <Button
+                type="button"
+                variant="outline"
+                size="md"
+                className="cursor-pointer rounded-lg border-primary text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                onClick={() => void copy()}
+              >
+                <Copy aria-hidden="true" />
+                {copied ? "Enlace copiado" : "Copiar enlace de seguimiento"}
+              </Button>
+              {share ? (
+                <a
+                  href={share}
+                className="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-lg bg-[#25D366] px-5 text-base font-semibold text-[#103b26] hover:bg-[#20bd5a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  Enviar pedido por WhatsApp
+                </a>
+              ) : !order.businessWhatsapp ? (
+                <p className="text-sm text-muted-foreground">
+                  El negocio no tiene un número de WhatsApp configurado para
+                  recibir el pedido.
+                </p>
+              ) : null}
+              {simulatorUrl && paid ? (
+                <a
+                  href={simulatorUrl}
+                  className="inline-flex min-h-12 items-center text-sm font-semibold text-primary underline"
+                >
+                  Abrir simulador de prueba local
+                </a>
+              ) : null}
+            </div>
           </section>
           <section
             aria-label="Productos del pedido"
@@ -577,39 +610,6 @@ export function OrderStatus({
               </div>
             ) : null}
           </section>
-        </div>
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-          <Button
-            type="button"
-            variant="outline"
-            size="md"
-            className="cursor-pointer rounded-lg border-primary text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            onClick={() => void copy()}
-          >
-            <Copy aria-hidden="true" />
-            {copied ? "Enlace copiado" : "Copiar enlace de seguimiento"}
-          </Button>
-          {share ? (
-            <a
-              href={share}
-              className="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-lg border border-border px-5 text-base font-semibold hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            >
-              Enviar pedido por WhatsApp
-            </a>
-          ) : !order.businessWhatsapp ? (
-            <p className="text-sm text-muted-foreground">
-              El negocio no tiene un número de WhatsApp configurado para recibir
-              el pedido.
-            </p>
-          ) : null}
-          {simulatorUrl && paid ? (
-            <a
-              href={simulatorUrl}
-              className="inline-flex min-h-12 items-center text-sm font-semibold text-primary underline"
-            >
-              Abrir simulador de prueba local
-            </a>
-          ) : null}
         </div>
         <p className="mt-auto pt-5 text-center text-sm text-ink-500">
           Powered by <strong className="text-foreground">CobraVoz</strong>
