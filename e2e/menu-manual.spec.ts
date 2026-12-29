@@ -1,4 +1,4 @@
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { createDb } from "../adapters/db/create-db";
 import {
@@ -120,6 +120,58 @@ test("pedido a domicilio con abonos manuales", async ({ page, tenant }) => {
     await expect(branchSettings.getByLabel("Unidad de tiempo")).toHaveValue(
       "days",
     );
+    const [otherBranch] = await db
+      .insert(branches)
+      .values({
+        merchantId,
+        name: "Sucursal Norte",
+        menuPublishedAt: new Date(),
+        address: "Calle Norte",
+        menuCodiEnabled: false,
+        menuCashEnabled: true,
+        menuTransferEnabled: false,
+        menuDeliveryEnabled: false,
+      })
+      .returning();
+    await assignProductToBranch(
+      db,
+      merchantId,
+      product.productId,
+      otherBranch.id,
+    );
+    await updateBranchOffer(db, merchantId, product.productId, otherBranch.id, {
+      availability: "available",
+      priceCentsOverride: null,
+      trackStock: false,
+      visiblePublicly: true,
+    });
+    await page.goto(`/m/${merchant.publicCode}?sucursal=${otherBranch.id}`);
+    await page.getByRole("button", { name: "Agregar Baguette" }).click();
+    await page.getByRole("button", { name: /Ver pedido, 1 producto/ }).click();
+    await expect(
+      page.getByLabel("Método de pago").locator("option"),
+    ).toHaveText(["Efectivo"]);
+    await expect(
+      page.getByLabel("Modalidad de entrega").locator("option"),
+    ).toHaveText(["Pasar a recoger"]);
+    await page.goto(`/m/${merchant.publicCode}?sucursal=${branch.id}`);
+    await page.getByRole("button", { name: "Agregar Baguette" }).click();
+    await page.getByRole("button", { name: /Ver pedido, 1 producto/ }).click();
+    await expect(
+      page.getByLabel("Método de pago").locator("option"),
+    ).toHaveText(["CoDi", "Efectivo", "Transferencia"]);
+    await expect(
+      page.getByLabel("Modalidad de entrega").locator("option"),
+    ).toHaveText(["Pasar a recoger", "Entrega a domicilio"]);
+    await db
+      .update(branches)
+      .set({ menuPublishedAt: null })
+      .where(eq(branches.id, otherBranch.id));
+    await page.getByRole("button", { name: "Eliminar todos" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Eliminar todos" })
+      .click();
     await page.goto(`/m/${merchant.publicCode}`);
     await page.getByRole("button", { name: "Agregar Baguette" }).click();
     await page.getByRole("button", { name: /Ver pedido, 1 producto/ }).click();
@@ -302,7 +354,12 @@ test("pedido a domicilio con abonos manuales", async ({ page, tenant }) => {
     const [restored] = await db
       .select()
       .from(branchOffers)
-      .where(eq(branchOffers.productId, product.productId));
+      .where(
+        and(
+          eq(branchOffers.productId, product.productId),
+          eq(branchOffers.branchId, branch.id),
+        ),
+      );
     expect(restored.quantityOnHand).toBe(1);
     await page.goto(`/m/${merchant.publicCode}`);
     await page.getByRole("button", { name: "Agregar Baguette" }).click();
@@ -322,6 +379,78 @@ test("pedido a domicilio con abonos manuales", async ({ page, tenant }) => {
         .getByRole("region", { name: "Estado del pago y pedido" })
         .getByText("Paga en efectivo al recoger o recibir tu pedido."),
     ).toBeVisible();
+    const cashTrackingUrl = page.url();
+    const cashToken = new URL(cashTrackingUrl).pathname.split("/")[2];
+    const [cashOrder] = await db
+      .select()
+      .from(saleOrders)
+      .where(eq(saleOrders.publicAccessToken, cashToken));
+    const [heldOffer] = await db
+      .select()
+      .from(branchOffers)
+      .where(
+        and(
+          eq(branchOffers.productId, product.productId),
+          eq(branchOffers.branchId, branch.id),
+        ),
+      );
+    expect(cashOrder.reservationStatus).toBe("held");
+    expect(heldOffer.quantityReserved).toBe(1);
+    await db
+      .update(saleOrders)
+      .set({ reservationExpiresAt: new Date(Date.now() - 1000) })
+      .where(eq(saleOrders.id, cashOrder.id));
+    await page.reload();
+    await expect(page.getByText(/El apartado venció/)).toBeVisible();
+    const [expired] = await db
+      .select()
+      .from(branchOffers)
+      .where(
+        and(
+          eq(branchOffers.productId, product.productId),
+          eq(branchOffers.branchId, branch.id),
+        ),
+      );
+    expect(expired.quantityReserved).toBe(0);
+    expect(expired.quantityOnHand).toBe(1);
+    await page.goto("/comandas");
+    await page.getByRole("button", { name: /Por confirmar/ }).click();
+    const expiredTicket = page
+      .locator("article:visible")
+      .filter({ hasText: `CV-${cashOrder.id.slice(0, 8).toUpperCase()}` });
+    await expiredTicket.getByLabel("Importe recibido").fill("1000");
+    await expiredTicket.getByRole("button", { name: "Registrar pago" }).click();
+    await expect(
+      expiredTicket.getByText("Pago tardío en revisión"),
+    ).toBeVisible();
+    await page.goto(cashTrackingUrl);
+    await expect(
+      page.getByText("Pago en revisión", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(/El pago llegó después de vencer el apartado/),
+    ).toBeVisible();
+    await page.goto("/comandas");
+    await page.getByRole("button", { name: /Por confirmar/ }).click();
+    await expiredTicket
+      .getByRole("button", { name: "Confirmar pedido" })
+      .click();
+    await page.getByRole("button", { name: /Confirmadas/ }).click();
+    await expect(
+      page
+        .locator("article:visible")
+        .filter({ hasText: `CV-${cashOrder.id.slice(0, 8).toUpperCase()}` }),
+    ).toBeVisible();
+    const [confirmedOffer] = await db
+      .select()
+      .from(branchOffers)
+      .where(
+        and(
+          eq(branchOffers.productId, product.productId),
+          eq(branchOffers.branchId, branch.id),
+        ),
+      );
+    expect(confirmedOffer.quantityOnHand).toBe(0);
   } finally {
     const orders = await db
       .select({ id: saleOrders.id })
