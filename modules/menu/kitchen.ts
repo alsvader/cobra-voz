@@ -48,6 +48,7 @@ export type KitchenCard = {
     never
   >;
   customerWhatsapp: string;
+  customerName: string | null;
   accessToken: string;
   paymentConfirmed: boolean;
   paymentMethod: string;
@@ -169,6 +170,7 @@ export async function listKitchen(
       confirmedAt: saleOrders.confirmedAt,
       fulfillment: saleOrders.fulfillmentStatus,
       customerWhatsapp: saleOrders.customerWhatsapp,
+      customerName: saleOrders.customerName,
       accessToken: saleOrders.publicAccessToken,
       chargeStatus: charges.status,
       paymentMethod: saleOrders.paymentMethod,
@@ -278,6 +280,7 @@ export async function listKitchen(
         ),
         fulfillment: order.fulfillment,
         customerWhatsapp: order.customerWhatsapp,
+        customerName: order.customerName,
         accessToken: order.accessToken,
         paymentConfirmed:
           order.paymentMethod === "codi"

@@ -81,6 +81,7 @@ describe("pago simulado local del menú", () => {
           ],
           mode: "menu",
           whatsapp: "5512345678",
+          customerName: "Ana",
           appUrl: "http://localhost:3101",
         },
       );

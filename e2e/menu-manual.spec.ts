@@ -76,6 +76,7 @@ test("pedido a domicilio con abonos manuales", async ({ page, tenant }) => {
     await page.goto(`/m/${merchant.publicCode}`);
     await page.getByRole("button", { name: "Agregar Baguette" }).click();
     await page.getByRole("button", { name: /Ver pedido, 1 producto/ }).click();
+    await page.getByLabel("Nombre", { exact: true }).fill("Ana");
     await page.getByLabel("WhatsApp").fill("5512345678");
     await page.getByLabel("Modalidad de entrega").selectOption("delivery");
     await page.getByLabel("Dirección de entrega").fill("Calle 42");
@@ -91,6 +92,9 @@ test("pedido a domicilio con abonos manuales", async ({ page, tenant }) => {
     await page.goto("/comandas");
     await page.getByRole("button", { name: /Por confirmar/ }).click();
     const ticket = page.locator("article:visible");
+    await expect(
+      ticket.getByText("Nombre: Ana", { exact: true }),
+    ).toBeVisible();
     await expect(
       ticket.getByText(/Entrega a domicilio: Calle 42/),
     ).toBeVisible();
@@ -112,6 +116,7 @@ test("pedido a domicilio con abonos manuales", async ({ page, tenant }) => {
       branchId: branch.id,
       idempotencyKey: randomUUID(),
       whatsapp: "5512345678",
+      customerName: "Ana",
       lines: [
         { productId: product.productId, quantity: 1, unitPriceCents: 100000 },
       ],
@@ -142,6 +147,7 @@ test("pedido a domicilio con abonos manuales", async ({ page, tenant }) => {
     await page.goto(`/m/${merchant.publicCode}`);
     await page.getByRole("button", { name: "Agregar Baguette" }).click();
     await page.getByRole("button", { name: /Ver pedido, 1 producto/ }).click();
+    await page.getByLabel("Nombre", { exact: true }).fill("Ana");
     await page.getByLabel("WhatsApp").fill("5512345678");
     await page.getByRole("button", { name: "Pagar con CoDi" }).click();
     await expect(page).toHaveURL(/\/simulador/);
@@ -157,6 +163,16 @@ test("pedido a domicilio con abonos manuales", async ({ page, tenant }) => {
         .where(eq(saleOrders.merchantId, merchantId))
     ).find((order) => order.paymentMethod === "codi");
     expect(codiOrder?.fulfillmentStatus).toBe("confirmed");
+    await page.goto("/comandas");
+    await page.getByRole("button", { name: /Confirmadas/ }).click();
+    await expect(
+      page
+        .locator("article:visible")
+        .filter({
+          hasText: `CV-${codiOrder!.chargeId!.slice(0, 8).toUpperCase()}`,
+        })
+        .getByText("Nombre: Ana", { exact: true }),
+    ).toBeVisible();
     await updateBranchOffer(db, merchantId, product.productId, branch.id, {
       availability: "available",
       priceCentsOverride: null,
@@ -174,6 +190,7 @@ test("pedido a domicilio con abonos manuales", async ({ page, tenant }) => {
     await page.goto(`/m/${merchant.publicCode}`);
     await page.getByRole("button", { name: "Agregar Baguette" }).click();
     await page.getByRole("button", { name: /Ver pedido, 1 producto/ }).click();
+    await page.getByLabel("Nombre", { exact: true }).fill("Ana");
     await page.getByLabel("WhatsApp").fill("5512345678");
     await page.getByRole("button", { name: "Pagar con CoDi" }).click();
     await expect(page).toHaveURL(/\/simulador/);
@@ -192,11 +209,9 @@ test("pedido a domicilio con abonos manuales", async ({ page, tenant }) => {
     ).toBeVisible();
     await page.goto("/comandas");
     await page.getByRole("button", { name: /Por confirmar/ }).click();
-    const lateTicket = page
-      .locator("article:visible")
-      .filter({
-        hasText: `CV-${lateOrder.chargeId.slice(0, 8).toUpperCase()}`,
-      });
+    const lateTicket = page.locator("article:visible").filter({
+      hasText: `CV-${lateOrder.chargeId.slice(0, 8).toUpperCase()}`,
+    });
     await expect(lateTicket.getByText("Pago en revisión")).toBeVisible();
     await lateTicket.getByRole("button", { name: "Confirmar pedido" }).click();
     await page.getByRole("button", { name: /Confirmadas/ }).click();

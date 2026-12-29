@@ -1,0 +1,1 @@
+ALTER TABLE "sale_orders" ADD COLUMN "customer_name" text;

@@ -67,6 +67,7 @@ export async function checkoutRegisterSale(
     /** `menu` exige WhatsApp, oferta pública y sucursal publicada. */
     mode?: "caja" | "menu";
     whatsapp?: string;
+    customerName?: string;
     appUrl?: string;
     deliveryMethod?: "pickup" | "delivery";
     deliveryAddress?: string | null;
@@ -96,6 +97,10 @@ export async function checkoutRegisterSale(
   if (mode === "menu" && !whatsapp) {
     return { ok: false, error: "invalid_phone" };
   }
+  const customerName =
+    mode === "menu" ? input.customerName?.trim() || null : null;
+  if (customerName && customerName.length > 100)
+    return { ok: false, error: "invalid" };
   const deliveryMethod = input.deliveryMethod ?? "pickup";
   const deliveryAddress =
     deliveryMethod === "delivery" ? (input.deliveryAddress ?? "").trim() : null;
@@ -148,11 +153,12 @@ export async function checkoutRegisterSale(
         if (
           mode === "menu" &&
           (existing.customerWhatsapp !== whatsapp ||
+            existing.customerName !== customerName ||
             existing.deliveryMethod !== deliveryMethod ||
             existing.deliveryAddress !== deliveryAddress ||
             existing.branchId !== input.branchId)
         ) {
-          stop({ ok: false, error: "invalid" });
+          stop({ ok: false, error: "idempotency_conflict" });
         }
         return {
           kind: "replay",
@@ -164,11 +170,12 @@ export async function checkoutRegisterSale(
         if (
           mode === "menu" &&
           (existing.customerWhatsapp !== whatsapp ||
+            existing.customerName !== customerName ||
             existing.deliveryMethod !== deliveryMethod ||
             existing.deliveryAddress !== deliveryAddress ||
             existing.branchId !== input.branchId)
         ) {
-          stop({ ok: false, error: "invalid" });
+          stop({ ok: false, error: "idempotency_conflict" });
         }
         return {
           kind: "ready",
@@ -177,6 +184,8 @@ export async function checkoutRegisterSale(
         };
       }
 
+      if (mode === "menu" && !customerName)
+        stop({ ok: false, error: "invalid" });
       const [branch] = await tx
         .select({
           id: branches.id,
@@ -257,6 +266,7 @@ export async function checkoutRegisterSale(
           cartStartedAt: measure.cartStartedAt,
           priceCorrections: measure.priceCorrections,
           customerWhatsapp: whatsapp,
+          customerName,
           publicAccessToken: accessToken,
         })
         .returning({ id: saleOrders.id });
@@ -434,6 +444,7 @@ async function lockSale(tx: Tx, merchantId: string, idempotencyKey: string) {
       paymentMethod: saleOrders.paymentMethod,
       reservationStatus: saleOrders.reservationStatus,
       customerWhatsapp: saleOrders.customerWhatsapp,
+      customerName: saleOrders.customerName,
       publicAccessToken: saleOrders.publicAccessToken,
       deliveryMethod: saleOrders.deliveryMethod,
       deliveryAddress: saleOrders.deliveryAddress,

@@ -578,6 +578,7 @@ describe("menú público", () => {
     ).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
     await user.clear(screen.getByLabelText("WhatsApp"));
+    await user.type(screen.getByLabelText("Nombre"), "Ana");
     await user.type(screen.getByLabelText("WhatsApp"), "5512345678");
     expect(
       screen.getByRole("button", { name: "Pagar con CoDi" }),
@@ -586,6 +587,35 @@ describe("menú público", () => {
     expect(
       screen.getByRole("button", { name: "Pagar con CoDi" }),
     ).toBeDisabled();
+  });
+
+  it("exige un nombre y lo envía sin espacios exteriores", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      json: async () => ({ error: { code: "paused", message: "Pausado" } }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <PublicMenu
+        publicCode={"a".repeat(32)}
+        merchantName="Tienda"
+        title="Menú"
+        branches={[centro]}
+        branch={centro}
+        offers={offers}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
+    await user.type(screen.getByLabelText("WhatsApp"), "5512345678");
+    await user.click(screen.getByRole("button", { name: "Pagar con CoDi" }));
+    expect(screen.getByText("Escribe tu nombre.")).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+    await user.type(screen.getByLabelText("Nombre"), "  Ana Pérez  ");
+    await user.click(screen.getByRole("button", { name: "Pagar con CoDi" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const payload = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(payload.customerName).toBe("Ana Pérez");
   });
 
   it("distingue un error conocido de un intento con resultado incierto", async () => {
@@ -616,6 +646,7 @@ describe("menú público", () => {
     await user.click(
       screen.getByRole("button", { name: /Ver pedido, 1 producto/ }),
     );
+    await user.type(screen.getByLabelText("Nombre"), "Ana");
     await user.type(screen.getByLabelText("WhatsApp"), "5512345678");
     await user.click(screen.getByRole("button", { name: "Pagar con CoDi" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -649,6 +680,7 @@ describe("menú público", () => {
     );
     await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
     await user.click(screen.getByRole("button", { name: /Ver pedido/ }));
+    await user.type(screen.getByLabelText("Nombre"), "Ana");
     await user.type(screen.getByLabelText("WhatsApp"), "5512345678");
     const historyPush = vi.spyOn(window.history, "pushState");
     await user.click(screen.getByRole("button", { name: "Pagar con CoDi" }));
@@ -683,6 +715,7 @@ describe("menú público", () => {
       />,
     );
     await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
+    await user.type(screen.getByLabelText("Nombre"), "Ana");
     await user.type(screen.getByLabelText("WhatsApp"), "5512345678");
     await user.click(screen.getByRole("button", { name: "Pagar con CoDi" }));
     expect(
@@ -736,6 +769,7 @@ describe("menú público", () => {
     };
     const view = render(<PublicMenu {...props} />);
     await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
+    await user.type(screen.getByLabelText("Nombre"), "Ana");
     await user.type(screen.getByLabelText("WhatsApp"), "5512345678");
     await user.click(screen.getByRole("button", { name: "Pagar con CoDi" }));
     await screen.findByText(/No sabemos si se creó el pedido anterior/);
@@ -778,6 +812,7 @@ describe("menú público", () => {
       />,
     );
     await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
+    await user.type(screen.getByLabelText("Nombre"), "Ana");
     await user.type(screen.getByLabelText("WhatsApp"), "5512345678");
     await user.click(screen.getByRole("button", { name: "Pagar con CoDi" }));
     expect(await screen.findByText("Solicitud no válida.")).toBeInTheDocument();
@@ -814,6 +849,7 @@ describe("menú público", () => {
         offers={many}
       />,
     );
+    await user.type(screen.getByLabelText("Nombre"), "Ana");
     await user.type(screen.getByLabelText("WhatsApp"), "5512345678");
     await user.click(screen.getByRole("button", { name: "Pagar con CoDi" }));
     expect(
@@ -1004,6 +1040,7 @@ describe("menú público", () => {
     const view = render(<PublicMenu {...props} />);
     await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
     await user.click(screen.getByRole("button", { name: /Ver pedido/ }));
+    await user.type(screen.getByLabelText("Nombre"), "Ana");
     await user.type(screen.getByLabelText("WhatsApp"), "5512345678");
     expect(new URL(window.location.href).searchParams.get("vista")).toBe(
       "pedido",

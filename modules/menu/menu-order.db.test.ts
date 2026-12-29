@@ -139,6 +139,7 @@ describe("pedido del menú", () => {
         branchId: setup.branchId,
         idempotencyKey: randomUUID(),
         whatsapp: "5512345678",
+        customerName: "Ana",
         lines: [
           threeLines(setup.productIds)[0],
           threeLines(setup.productIds)[2],
@@ -233,6 +234,7 @@ describe("pedido del menú", () => {
         branchId: setup.branchId,
         idempotencyKey: randomUUID(),
         whatsapp: "5512345678",
+        customerName: "Ana",
         lines: [threeLines(setup.productIds)[0]],
         paymentMethod: "cash",
         deliveryMethod: "pickup",
@@ -283,6 +285,7 @@ describe("pedido del menú", () => {
         branchId: setup.branchId,
         idempotencyKey: randomUUID(),
         whatsapp: "5512345678",
+        customerName: "Ana",
         lines: threeLines(setup.productIds),
         paymentMethod: "transfer" as const,
         deliveryMethod: "delivery" as const,
@@ -293,6 +296,16 @@ describe("pedido del menú", () => {
       if (!order.ok || !order.accessToken) throw new Error("order failed");
       const replay = await createManualMenuOrder(tx as never, input);
       expect(replay.ok && replay.id).toBe(order.id);
+      expect(
+        await createManualMenuOrder(tx as never, {
+          ...input,
+          customerName: "Otra",
+        }),
+      ).toEqual({ ok: false, error: "idempotency_conflict" });
+      expect(
+        (await listKitchen(tx as never, setup.merchant.id, setup.branchId))[0]
+          ?.customerName,
+      ).toBe("Ana");
       const { createMockPeyAdapter } = await import("@/adapters/pey/mock");
       expect(
         await checkoutRegisterSale(
@@ -388,12 +401,19 @@ describe("pedido del menú", () => {
         idempotencyKey: randomUUID(),
         mode: "menu" as const,
         whatsapp: "5512345678",
+        customerName: "Ana",
         lines: threeLines(setup.productIds),
       };
       const first = await checkoutRegisterSale({ db: tx as never, pey }, input);
       expect(first.ok).toBe(true);
       const same = await checkoutRegisterSale({ db: tx as never, pey }, input);
       expect(same.ok && same.replayed).toBe(true);
+      expect(
+        await checkoutRegisterSale(
+          { db: tx as never, pey },
+          { ...input, customerName: "Otra" },
+        ),
+      ).toEqual({ ok: false, error: "idempotency_conflict" });
       const changed = await checkoutRegisterSale(
         { db: tx as never, pey },
         { ...input, lines: input.lines.slice(0, 1) },
@@ -429,6 +449,7 @@ describe("pedido del menú", () => {
           ],
           mode: "menu",
           whatsapp: "5512345678",
+          customerName: "Ana",
           appUrl: "https://cobravoz.test",
         },
       );
@@ -508,6 +529,7 @@ describe("pedido del menú", () => {
           lines: threeLines(setup.productIds),
           mode: "menu",
           whatsapp: "55 1234-5678",
+          customerName: "Ana",
           appUrl: "https://cobravoz.test",
         },
       );
@@ -739,6 +761,7 @@ describe("pedido del menú", () => {
           ],
           mode: "menu",
           whatsapp: "5512345678",
+          customerName: "Ana",
         },
       );
       expect(blocked.ok).toBe(false);
@@ -779,6 +802,7 @@ describe("pedido del menú", () => {
           ],
           mode: "menu",
           whatsapp: "5512345678",
+          customerName: "Ana",
           appUrl: "https://cobravoz.test",
         },
       );
@@ -879,6 +903,7 @@ describe("pedido del menú", () => {
           lines: threeLines(setup.productIds).slice(0, 2),
           mode: "menu",
           whatsapp: "5512345678",
+          customerName: "Ana",
           appUrl: "https://cobravoz.test",
         },
       );
@@ -924,6 +949,7 @@ describe("pedido del menú", () => {
           lines: threeLines(setup.productIds).slice(0, 2),
           mode: "menu",
           whatsapp: "5512345678",
+          customerName: "Ana",
           appUrl: "https://cobravoz.test",
         },
       );
@@ -965,6 +991,7 @@ describe("pedido del menú", () => {
           lines: threeLines(setup.productIds).slice(0, 1),
           mode: "menu",
           whatsapp: "5512345678",
+          customerName: "Ana",
           appUrl: "https://cobravoz.test",
         },
       );
@@ -1057,6 +1084,7 @@ describe("pedido del menú en paralelo", () => {
         branchId: setup.branchId,
         idempotencyKey: randomUUID(),
         whatsapp: "5512345678",
+        customerName: "Ana",
         lines: [
           { productId: setup.trackedId, quantity: 1, unitPriceCents: 1000 },
         ],
@@ -1105,6 +1133,7 @@ describe("pedido del menú en paralelo", () => {
         branchId: setup.branchId,
         idempotencyKey: randomUUID(),
         whatsapp: "5512345678",
+        customerName: "Ana",
         lines: [
           { productId: setup.trackedId, quantity: 1, unitPriceCents: 1000 },
         ],
@@ -1144,6 +1173,7 @@ describe("pedido del menú en paralelo", () => {
         branchId: setup.branchId,
         idempotencyKey: randomUUID(),
         whatsapp: "5512345678",
+        customerName: "Ana",
         lines: [
           { productId: setup.plainId, quantity: 1, unitPriceCents: 1000 },
         ],
@@ -1189,6 +1219,7 @@ describe("pedido del menú en paralelo", () => {
         branchId: setup.branchId,
         idempotencyKey: randomUUID(),
         whatsapp: "5512345678",
+        customerName: "Ana",
         lines: [
           { productId: setup.plainId, quantity: 1, unitPriceCents: 1000 },
         ],

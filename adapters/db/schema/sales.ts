@@ -55,6 +55,7 @@ export const saleOrders = pgTable(
     priceCorrections: integer("price_corrections").notNull().default(0),
     /** WhatsApp del cliente. Obligatorio en un pedido de menú. */
     customerWhatsapp: text("customer_whatsapp"),
+    customerName: text("customer_name"),
     /** Acceso al seguimiento. Distinto del folio de mostrador. */
     publicAccessToken: text("public_access_token"),
     /** `pending` no entra a cocina. Confirmado nace al conciliar el menú. */

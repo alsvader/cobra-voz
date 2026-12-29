@@ -23,6 +23,7 @@ export async function createManualMenuOrder(
     branchId: string;
     idempotencyKey: string;
     whatsapp: string;
+    customerName?: string;
     lines: CheckoutLine[];
     paymentMethod: "cash" | "transfer";
     deliveryMethod: "pickup" | "delivery";
@@ -32,10 +33,12 @@ export async function createManualMenuOrder(
   },
 ) {
   const whatsapp = normalizeMxPhone(input.whatsapp);
+  const customerName = input.customerName?.trim() || null;
   const lines = mergeLines(input.lines);
   const address = input.deliveryAddress?.trim() ?? "";
   if (
     !whatsapp ||
+    (customerName !== null && customerName.length > 100) ||
     !lines ||
     !idempotencyKeySchema.safeParse(input.idempotencyKey).success ||
     (input.deliveryMethod === "delivery" &&
@@ -65,6 +68,7 @@ export async function createManualMenuOrder(
         existing.origin !== "menu" ||
         existing.branchId !== input.branchId ||
         existing.customerWhatsapp !== whatsapp ||
+        existing.customerName !== customerName ||
         existing.paymentMethod !== input.paymentMethod ||
         existing.deliveryMethod !== input.deliveryMethod ||
         (existing.deliveryAddress ?? "") !==
@@ -88,6 +92,7 @@ export async function createManualMenuOrder(
         totalCents: existing.totalCents,
       } as const;
     }
+    if (!customerName) return { ok: false, error: "invalid" } as const;
     const [branch] = await tx
       .select({ id: branches.id, paused: branches.ordersPausedAt })
       .from(branches)
@@ -147,6 +152,7 @@ export async function createManualMenuOrder(
         suggestedDepositCents: amounts.suggestedDepositCents,
         idempotencyKey: input.idempotencyKey,
         customerWhatsapp: whatsapp,
+        customerName,
         publicAccessToken: randomBytes(16).toString("hex"),
       })
       .returning();

@@ -98,6 +98,8 @@ export function PublicMenu({
   const [query, setQuery] = useState("");
   const [pendingBranchId, setPendingBranchId] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [customerName, setCustomerName] = useState("");
+  const [nameError, setNameError] = useState<string | null>(null);
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -468,6 +470,10 @@ export function PublicMenu({
       setMessage("Puedes pedir hasta 40 productos diferentes por pedido.");
       return;
     }
+    if (!attempt && !customerName.trim()) {
+      setNameError("Escribe tu nombre.");
+      return;
+    }
     const phone = validPhone;
     if (!attempt && !phone) {
       setPhoneError("Escribe un WhatsApp de 10 dígitos.");
@@ -489,6 +495,7 @@ export function PublicMenu({
         branchId: branch.id,
         idempotencyKey: key,
         whatsapp: phone,
+        customerName: customerName.trim(),
         paymentMethod,
         deliveryMethod,
         deliveryAddress:
@@ -1111,6 +1118,25 @@ export function PublicMenu({
                     void pay();
                   }}
                 >
+                  <TextField
+                    label="Nombre"
+                    name="customerName"
+                    autoComplete="name"
+                    maxLength={100}
+                    value={customerName}
+                    error={nameError ?? undefined}
+                    required
+                    disabled={!!attempt}
+                    onChange={(event) => {
+                      setCustomerName(event.target.value);
+                      setNameError(null);
+                      setIdempotencyKey(null);
+                    }}
+                    onBlur={() => {
+                      if (customerName && !customerName.trim())
+                        setNameError("Escribe tu nombre.");
+                    }}
+                  />
                   <TextField
                     label="WhatsApp"
                     name="whatsapp"

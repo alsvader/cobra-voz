@@ -263,6 +263,7 @@ function KitchenTicket({
         <h3 className="font-semibold">{card.reference}</h3>
         <span className="text-sm text-muted-foreground">{minutes} min</span>
       </header>
+      <p className="text-sm">Nombre: {card.customerName ?? "No disponible"}</p>
       <ul className="text-sm">
         {card.lines.map((line) => (
           <li key={line.name}>
