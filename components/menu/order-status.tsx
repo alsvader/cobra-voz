@@ -162,6 +162,7 @@ export function OrderStatus({
         );
   const paid = order.paymentStatus === "paid";
   const paymentLabel =
+    order.paymentStatus !== "incident" &&
     order.paymentMethod &&
     order.paymentMethod !== "codi" &&
     !paid &&
@@ -212,19 +213,21 @@ export function OrderStatus({
     order.paymentStatus === "locally_closed";
   const description = order.cancelledAt
     ? "El negocio canceló este pedido. Contacta al negocio si hay pagos pendientes de devolver."
-    : order.paymentMethod && order.paymentMethod !== "codi"
-      ? paid
-        ? "El negocio registró el pago completo."
-        : "El negocio registrará los pagos recibidos."
-      : paid
-        ? "Tu pago fue confirmado por el banco."
-        : waiting
-          ? "Esperamos la confirmación de tu banco."
-          : closed
-            ? "Este enlace de pago ya no está vigente. Conserva este seguimiento para consultar cualquier actualización."
-            : order.paymentStatus === "incident"
-              ? "Estamos revisando el estado de este pago."
-              : "Consulta este seguimiento para conocer el estado de tu pago.";
+    : order.paymentMethod !== "codi" && order.paymentStatus === "incident"
+      ? "El pago llegó después de vencer el apartado. El negocio debe confirmar la disponibilidad o acordar la devolución."
+      : order.paymentMethod && order.paymentMethod !== "codi"
+        ? paid
+          ? "El negocio registró el pago completo."
+          : "El negocio registrará los pagos recibidos."
+        : paid
+          ? "Tu pago fue confirmado por el banco."
+          : waiting
+            ? "Esperamos la confirmación de tu banco."
+            : closed
+              ? "Este enlace de pago ya no está vigente. Conserva este seguimiento para consultar cualquier actualización."
+              : order.paymentStatus === "incident"
+                ? "Estamos revisando el estado de este pago."
+                : "Consulta este seguimiento para conocer el estado de tu pago.";
 
   return (
     <div className="flex min-h-full flex-col bg-[#f8f5ef] text-[#173b38]">
@@ -518,6 +521,36 @@ export function OrderStatus({
                 Continuar al pago
               </a>
             ) : null}
+            {order.paymentMethod === "transfer" &&
+            order.transferInstructions ? (
+              <p className="whitespace-pre-wrap">
+                Instrucciones de transferencia: {order.transferInstructions}
+              </p>
+            ) : null}
+            {order.paymentMethod === "cash" ? (
+              <p className="text-sm">
+                Paga en efectivo al recoger o recibir tu pedido.
+              </p>
+            ) : null}
+            {order.paymentMethod !== "codi" &&
+            order.reservationStatus === "held" &&
+            order.reservationExpiresAt ? (
+              <p className="text-sm">
+                El negocio debe confirmar el pedido antes del{" "}
+                {new Intl.DateTimeFormat("es-MX", {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                }).format(new Date(order.reservationExpiresAt))}{" "}
+                para conservar el apartado.
+              </p>
+            ) : order.paymentMethod !== "codi" &&
+              order.reservationStatus === "released" &&
+              order.fulfillment === "pending" ? (
+              <p className="text-sm">
+                El apartado venció. Contacta al negocio para confirmar
+                disponibilidad o acordar la devolución de cualquier pago.
+              </p>
+            ) : null}
             <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Button
                 type="button"
@@ -532,7 +565,7 @@ export function OrderStatus({
               {share ? (
                 <a
                   href={share}
-                className="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-lg bg-[#25D366] px-5 text-base font-semibold text-[#103b26] hover:bg-[#20bd5a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-lg bg-[#25D366] px-5 text-base font-semibold text-[#103b26] hover:bg-[#20bd5a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   Enviar pedido por WhatsApp
                 </a>
@@ -551,6 +584,10 @@ export function OrderStatus({
                 </a>
               ) : null}
             </div>
+            <p className="text-sm text-muted-foreground">
+              Guarda el enlace de seguimiento para consultar tu pedido desde
+              otro dispositivo o si tu navegador no guarda el historial.
+            </p>
           </section>
           <section
             aria-label="Productos del pedido"

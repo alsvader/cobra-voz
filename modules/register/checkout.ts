@@ -191,6 +191,8 @@ export async function checkoutRegisterSale(
           id: branches.id,
           menuPublishedAt: branches.menuPublishedAt,
           ordersPausedAt: branches.ordersPausedAt,
+          deliveryEnabled: branches.menuDeliveryEnabled,
+          codiEnabled: branches.menuCodiEnabled,
         })
         .from(branches)
         .where(
@@ -206,6 +208,12 @@ export async function checkoutRegisterSale(
       if (mode === "menu" && branch.ordersPausedAt) {
         stop({ ok: false, error: "paused" });
       }
+      if (
+        mode === "menu" &&
+        (!branch.codiEnabled ||
+          (deliveryMethod === "delivery" && !branch.deliveryEnabled))
+      )
+        stop({ ok: false, error: "unavailable" });
 
       const priced = await priceLines(
         tx,

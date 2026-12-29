@@ -1,0 +1,2 @@
+ALTER TABLE "branches" DROP CONSTRAINT "branches_menu_reservation_minutes";--> statement-breakpoint
+ALTER TABLE "branches" ADD CONSTRAINT "branches_menu_reservation_minutes" CHECK ("branches"."menu_reservation_minutes" between 16 and 43200);

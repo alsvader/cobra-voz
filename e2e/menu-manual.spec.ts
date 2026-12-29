@@ -42,7 +42,12 @@ test("pedido a domicilio con abonos manuales", async ({ page, tenant }) => {
       .returning();
     await db
       .update(branches)
-      .set({ menuPublishedAt: new Date(), address: "Calle Centro" })
+      .set({
+        menuPublishedAt: new Date(),
+        address: "Calle Centro",
+        menuTransferEnabled: true,
+        menuTransferInstructions: "Contacta al negocio para transferir",
+      })
       .where(eq(branches.id, branch.id));
     const product = await createProduct(db, merchantId, {
       name: "Baguette",
@@ -88,6 +93,33 @@ test("pedido a domicilio con abonos manuales", async ({ page, tenant }) => {
     await expect(page.getByRole("status")).toContainText(
       "Los cambios del negocio se guardaron correctamente.",
     );
+    const branchSettings = page.getByRole("region", {
+      name: "Configuración por sucursal",
+    });
+    await branchSettings.getByLabel("Tiempo de apartado").fill("2");
+    await branchSettings.getByLabel("Unidad de tiempo").selectOption("days");
+    await branchSettings
+      .getByLabel("Instrucciones de transferencia")
+      .fill("Contacta al negocio para transferir");
+    await expect(
+      branchSettings.getByLabel("Instrucciones de transferencia"),
+    ).toHaveJSProperty("tagName", "TEXTAREA");
+    await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          response.request().method() === "POST" &&
+          response.url().includes("/productos/menu"),
+      ),
+      branchSettings.getByRole("button", { name: "Guardar sucursal" }).click(),
+    ]);
+    await expect(page).toHaveURL(/sucursal=/);
+    await page.reload();
+    await expect(branchSettings.getByLabel("Tiempo de apartado")).toHaveValue(
+      "2",
+    );
+    await expect(branchSettings.getByLabel("Unidad de tiempo")).toHaveValue(
+      "days",
+    );
     await page.goto(`/m/${merchant.publicCode}`);
     await page.getByRole("button", { name: "Agregar Baguette" }).click();
     await page.getByRole("button", { name: /Ver pedido, 1 producto/ }).click();
@@ -97,10 +129,19 @@ test("pedido a domicilio con abonos manuales", async ({ page, tenant }) => {
     await page.getByLabel("Dirección de entrega").fill("Calle 42");
     await page.getByLabel("Método de pago").selectOption("transfer");
     await expect(
+      page.getByText(/El inventario se apartará durante 2 días/),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Contacta al negocio para transferir"),
+    ).toBeVisible();
+    await expect(
       page.getByText(/Anticipo sugerido \(50%\): \$540.00/),
     ).toBeVisible();
     await page.getByRole("button", { name: "Registrar pedido" }).click();
     await expect(page).toHaveURL(/\/pedido\//);
+    await expect(
+      page.getByText(/Instrucciones de transferencia: Contacta al negocio/),
+    ).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Enviar pedido por WhatsApp" }),
     ).toHaveAttribute("href", /wa\.me/);
@@ -263,6 +304,24 @@ test("pedido a domicilio con abonos manuales", async ({ page, tenant }) => {
       .from(branchOffers)
       .where(eq(branchOffers.productId, product.productId));
     expect(restored.quantityOnHand).toBe(1);
+    await page.goto(`/m/${merchant.publicCode}`);
+    await page.getByRole("button", { name: "Agregar Baguette" }).click();
+    await page.getByRole("button", { name: /Ver pedido, 1 producto/ }).click();
+    await page.getByLabel("Nombre", { exact: true }).fill("Ana");
+    await page.getByLabel("WhatsApp").fill("5512345678");
+    await page.getByLabel("Método de pago").selectOption("cash");
+    await expect(
+      page
+        .locator("#pedido")
+        .getByText("Paga en efectivo al recoger o recibir tu pedido."),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Registrar pedido" }).click();
+    await expect(page).toHaveURL(/\/pedido\//);
+    await expect(
+      page
+        .getByRole("region", { name: "Estado del pago y pedido" })
+        .getByText("Paga en efectivo al recoger o recibir tu pedido."),
+    ).toBeVisible();
   } finally {
     const orders = await db
       .select({ id: saleOrders.id })

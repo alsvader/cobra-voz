@@ -46,6 +46,10 @@ export async function saveMenuBusinessAction(formData: FormData) {
 export async function saveBranchPublicationAction(formData: FormData) {
   const context = await requireUser();
   const branchId = String(formData.get("branchId") ?? "");
+  const unit = String(formData.get("menuReservationUnit") ?? "");
+  const multiplier =
+    unit === "days" ? 1440 : unit === "hours" ? 60 : unit === "minutes" ? 1 : 0;
+  const duration = Number(formData.get("menuReservationDuration"));
   const result = await saveBranchPublication(
     getDb(),
     context.merchantId,
@@ -55,6 +59,14 @@ export async function saveBranchPublicationAction(formData: FormData) {
       whatsappPhone: String(formData.get("whatsappPhone") ?? ""),
       published: formData.get("published") === "on",
       ordersPaused: formData.get("ordersPaused") === "on",
+      menuDeliveryEnabled: formData.get("menuDeliveryEnabled") === "on",
+      menuCodiEnabled: formData.get("menuCodiEnabled") === "on",
+      menuCashEnabled: formData.get("menuCashEnabled") === "on",
+      menuTransferEnabled: formData.get("menuTransferEnabled") === "on",
+      menuTransferInstructions: String(
+        formData.get("menuTransferInstructions") ?? "",
+      ),
+      menuReservationMinutes: duration * multiplier,
     },
   );
   if (!result.ok) back(result.error, branchId);

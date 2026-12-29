@@ -25,7 +25,12 @@ import {
 import { chargeReference } from "@/modules/charges/reference";
 import { businessDayRange } from "@/modules/sales/business-day";
 import type { CatalogKind } from "./labels";
-import { releaseHeldReservation } from "@/modules/register/reservation";
+import {
+  consumeManualReservation,
+  releaseDueManualReservations,
+  releaseHeldReservation,
+  releaseManualReservation,
+} from "@/modules/register/reservation";
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
@@ -51,6 +56,7 @@ export type KitchenCard = {
   customerName: string | null;
   accessToken: string;
   paymentConfirmed: boolean;
+  manualPaymentReview: boolean;
   paymentMethod: string;
   totalCents: number;
   paidCents: number;
@@ -156,6 +162,7 @@ export async function listKitchen(
   branchId: string,
   now: Date = new Date(),
 ): Promise<KitchenCard[]> {
+  await releaseDueManualReservations(db, merchantId);
   const [merchant] = await db
     .select({ timezone: merchants.timezone })
     .from(merchants)
@@ -174,6 +181,7 @@ export async function listKitchen(
       accessToken: saleOrders.publicAccessToken,
       chargeStatus: charges.status,
       paymentMethod: saleOrders.paymentMethod,
+      reservationStatus: saleOrders.reservationStatus,
       totalCents: saleOrders.totalCents,
       createdAt: saleOrders.createdAt,
       deliveryMethod: saleOrders.deliveryMethod,
@@ -281,6 +289,11 @@ export async function listKitchen(
         fulfillment: order.fulfillment,
         customerWhatsapp: order.customerWhatsapp,
         customerName: order.customerName,
+        manualPaymentReview:
+          order.paymentMethod !== "codi" &&
+          order.reservationStatus === "released" &&
+          order.fulfillment === "pending" &&
+          paidCents > 0,
         accessToken: order.accessToken,
         paymentConfirmed:
           order.paymentMethod === "codi"
@@ -394,6 +407,7 @@ export async function acceptReviewedMenuOrder(
   input: { merchantId: string; branchId: string; orderId: string; now?: Date },
 ): Promise<{ ok: true } | { ok: false; error: "not_found" | "stock" }> {
   const now = input.now ?? new Date();
+  await releaseDueManualReservations(db, input.merchantId);
   try {
     return await db.transaction(async (tx) => {
       const [order] = await tx
@@ -410,12 +424,85 @@ export async function acceptReviewedMenuOrder(
             or(
               eq(saleOrders.reservationStatus, "released"),
               eq(saleOrders.reservationStatus, "none"),
+              and(
+                inArray(saleOrders.paymentMethod, ["cash", "transfer"]),
+                eq(saleOrders.reservationStatus, "held"),
+              ),
             ),
           ),
         )
         .for("update")
         .limit(1);
       if (!order) return { ok: false, error: "not_found" };
+      if (
+        order.paymentMethod !== "codi" &&
+        order.reservationStatus === "held" &&
+        order.reservationExpiresAt &&
+        order.reservationExpiresAt <= now
+      ) {
+        await releaseManualReservation(tx, order.id);
+        order.reservationStatus = "released";
+      }
+      if (
+        order.paymentMethod !== "codi" &&
+        order.reservationStatus === "held"
+      ) {
+        const untrackedLines = await tx
+          .select()
+          .from(saleLines)
+          .where(
+            and(
+              eq(saleLines.saleOrderId, order.id),
+              eq(saleLines.trackStock, false),
+            ),
+          );
+        for (const line of untrackedLines) {
+          const [offer] = await tx
+            .select({
+              id: branchOffers.id,
+              trackStock: branchOffers.trackStock,
+            })
+            .from(branchOffers)
+            .where(
+              and(
+                eq(branchOffers.merchantId, order.merchantId),
+                eq(branchOffers.branchId, order.branchId),
+                eq(branchOffers.productId, line.productId),
+              ),
+            )
+            .for("update");
+          if (!offer) throw new Error("stock");
+          if (!offer.trackStock) continue;
+          const [reserved] = await tx
+            .update(branchOffers)
+            .set({
+              quantityReserved: sql`${branchOffers.quantityReserved} + ${line.quantity}`,
+              updatedAt: now,
+            })
+            .where(
+              and(
+                eq(branchOffers.id, offer.id),
+                sql`${branchOffers.quantityOnHand} - ${branchOffers.quantityReserved} >= ${line.quantity}`,
+              ),
+            )
+            .returning({ id: branchOffers.id });
+          if (!reserved) throw new Error("stock");
+          await tx
+            .update(saleLines)
+            .set({ trackStock: true })
+            .where(eq(saleLines.id, line.id));
+        }
+        await consumeManualReservation(tx, order.id);
+        await tx
+          .update(saleOrders)
+          .set({
+            fulfillmentStatus: "confirmed",
+            confirmedAt: now,
+            updatedAt: now,
+          })
+          .where(eq(saleOrders.id, order.id));
+        return { ok: true };
+      }
       if (
         order.paymentMethod === "codi" &&
         order.reservationStatus !== "released"
@@ -499,7 +586,8 @@ export async function acceptReviewedMenuOrder(
         .set({
           fulfillmentStatus: "confirmed",
           confirmedAt: now,
-          ...(order.reservationStatus === "none"
+          ...(order.paymentMethod !== "codi" ||
+          order.reservationStatus === "none"
             ? { reservationStatus: "consumed" as const }
             : {}),
           updatedAt: now,
@@ -551,6 +639,8 @@ export async function cancelMenuOrder(
       return { ok: false } as const;
     if (order.reservationStatus === "held" && order.chargeId)
       await releaseHeldReservation(tx, order.chargeId);
+    if (order.reservationStatus === "held" && order.paymentMethod !== "codi")
+      await releaseManualReservation(tx, order.id);
     if (
       order.reservationStatus === "consumed" ||
       (order.paymentMethod === "codi" &&

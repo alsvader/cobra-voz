@@ -33,7 +33,8 @@ const ERRORS: Record<string, string> = {
   invalid_phone: "Escribe un WhatsApp de 10 dígitos, o déjalo vacío.",
   invalid_address: "La dirección necesita entre 2 y 160 caracteres.",
   invalid_kind: "Elige menú o catálogo.",
-  invalid_order_settings: "Revisa el anticipo y el costo de entrega.",
+  invalid_order_settings:
+    "Revisa los importes, las opciones de pago, las instrucciones y el tiempo de apartado (de 16 minutos a 30 días).",
   not_found: "No encontramos esa sucursal.",
 };
 
@@ -255,6 +256,107 @@ async function Desk({ searchParams }: { searchParams: Search }) {
                         defaultChecked={branch.ordersPaused}
                       />
                       Pausar pedidos nuevos
+                    </label>
+                    <fieldset className="flex flex-col gap-2">
+                      <legend className="font-bold">
+                        Opciones para esta sucursal
+                      </legend>
+                      {(
+                        [
+                          [
+                            "menuDeliveryEnabled",
+                            "Entrega a domicilio",
+                            branch.menuDeliveryEnabled,
+                          ],
+                          [
+                            "menuCodiEnabled",
+                            "Pago con CoDi",
+                            branch.menuCodiEnabled,
+                          ],
+                          [
+                            "menuCashEnabled",
+                            "Pago en efectivo",
+                            branch.menuCashEnabled,
+                          ],
+                          [
+                            "menuTransferEnabled",
+                            "Pago por transferencia",
+                            branch.menuTransferEnabled,
+                          ],
+                        ] as const
+                      ).map(([name, label, checked]) => (
+                        <label
+                          key={name}
+                          className="flex min-h-11 items-center gap-3 font-semibold"
+                        >
+                          <input
+                            type="checkbox"
+                            name={name}
+                            defaultChecked={checked}
+                            className="size-5 accent-primary"
+                          />
+                          {label}
+                        </label>
+                      ))}
+                    </fieldset>
+                    <div className="flex flex-col gap-2">
+                      <label
+                        htmlFor={`transfer-${branch.id}`}
+                        className="font-semibold"
+                      >
+                        Instrucciones de transferencia
+                      </label>
+                      <textarea
+                        id={`transfer-${branch.id}`}
+                        name="menuTransferInstructions"
+                        rows={4}
+                        defaultValue={branch.menuTransferInstructions ?? ""}
+                        maxLength={1000}
+                        aria-describedby={`transfer-hint-${branch.id}`}
+                        className="w-full rounded-md border border-border bg-surface px-4 py-3 text-base text-foreground"
+                      />
+                      <p
+                        id={`transfer-hint-${branch.id}`}
+                        className="text-sm text-muted-foreground"
+                      >
+                        Obligatorias para ofrecer transferencia; las verá el
+                        cliente.
+                      </p>
+                    </div>
+                    <TextField
+                      label="Tiempo de apartado"
+                      name="menuReservationDuration"
+                      type="number"
+                      min="1"
+                      max="43200"
+                      step="1"
+                      required
+                      defaultValue={
+                        branch.menuReservationMinutes % 1440 === 0
+                          ? branch.menuReservationMinutes / 1440
+                          : branch.menuReservationMinutes % 60 === 0
+                            ? branch.menuReservationMinutes / 60
+                            : branch.menuReservationMinutes
+                      }
+                      hint="Entre 16 minutos y 30 días para confirmar pedidos con pago manual."
+                    />
+                    <label className="flex flex-col gap-2 font-semibold">
+                      Unidad de tiempo
+                      <select
+                        name="menuReservationUnit"
+                        defaultValue={
+                          branch.menuReservationMinutes % 1440 === 0
+                            ? "days"
+                            : branch.menuReservationMinutes % 60 === 0
+                              ? "hours"
+                              : "minutes"
+                        }
+                        className="h-12 rounded-md border border-border bg-surface px-3 font-normal"
+                      >
+                        <option value="minutes">Minutos</option>
+                        <option value="hours">Horas</option>
+                        <option value="days">Días</option>
+                      </select>
                     </label>
                     <Button
                       type="submit"

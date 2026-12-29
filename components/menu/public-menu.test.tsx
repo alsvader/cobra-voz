@@ -61,6 +61,180 @@ describe("menú público", () => {
     window.sessionStorage.clear();
   });
 
+  it("abre el seguimiento si el navegador bloquea el historial local", async () => {
+    const user = userEvent.setup();
+    const code = "c".repeat(32);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ accessToken: "e".repeat(32), paymentUrl: null }),
+      }),
+    );
+    render(
+      <PublicMenu
+        publicCode={code}
+        merchantName="Tienda"
+        title="Menú"
+        branches={[centro]}
+        branch={centro}
+        offers={offers}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
+    await user.type(screen.getByLabelText("Nombre"), "Ana");
+    await user.type(screen.getByLabelText("WhatsApp"), "5512345678");
+    const original = Storage.prototype.setItem;
+    const blocked = vi
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(function (this: Storage, key, value) {
+        if (this === window.localStorage)
+          throw new DOMException("blocked", "SecurityError");
+        original.call(this, key, value);
+      });
+    await user.click(screen.getByRole("button", { name: "Pagar con CoDi" }));
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith(`/pedido/${"e".repeat(32)}`),
+    );
+    blocked.mockRestore();
+  });
+
+  it("conserva carrito, teléfono e intento en memoria si fallan las escrituras", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("red"))
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ accessToken: "e".repeat(32), paymentUrl: null }),
+      });
+    vi.stubGlobal("fetch", fetchMock);
+    const blocked = vi
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(() => {
+        throw new DOMException("cuota", "QuotaExceededError");
+      });
+    try {
+      render(
+        <PublicMenu
+          publicCode={"a".repeat(32)}
+          merchantName="Tienda"
+          title="Menú"
+          branches={[centro]}
+          branch={centro}
+          offers={offers}
+        />,
+      );
+      await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
+      await user.type(screen.getByLabelText("Nombre"), "Ana");
+      await user.type(screen.getByLabelText("WhatsApp"), "5512345678");
+      await user.click(screen.getByRole("button", { name: "Pagar con CoDi" }));
+      expect(
+        await screen.findByText(/No sabemos si se creó el pedido anterior/),
+      ).toBeInTheDocument();
+      await user.click(
+        screen.getAllByRole("button", { name: "Recuperar intento" })[0],
+      );
+      await waitFor(() =>
+        expect(push).toHaveBeenCalledWith(`/pedido/${"e".repeat(32)}`),
+      );
+      expect(fetchMock.mock.calls[1][1].body).toBe(
+        fetchMock.mock.calls[0][1].body,
+      );
+    } finally {
+      blocked.mockRestore();
+    }
+  });
+
+  it("pide aceptar los cambios de disponibilidad antes de enviar el pedido", async () => {
+    const code = "d".repeat(32);
+    window.localStorage.setItem(
+      `cobravoz.carrito.${code}.${centro.id}`,
+      JSON.stringify({ [offers[0].productId]: 4, [offers[1].productId]: 1 }),
+    );
+    const user = userEvent.setup();
+    render(
+      <PublicMenu
+        publicCode={code}
+        merchantName="Tienda"
+        title="Menú"
+        branches={[centro]}
+        branch={centro}
+        offers={[{ ...offers[0], availableUnits: 2 }, offers[1]]}
+        initialReviewing
+      />,
+    );
+    expect(
+      screen.getByText(/Taco: de 4 a 2; Agua: retirado del pedido/),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "aceptar cambios" }));
+    expect(screen.queryByText(/Taco: de 4 a 2/)).not.toBeInTheDocument();
+  });
+
+  it("avisa si cambió el precio de un producto del carrito", async () => {
+    const code = "d".repeat(32);
+    const key = `cobravoz.carrito.${code}.${centro.id}`;
+    window.localStorage.setItem(
+      key,
+      JSON.stringify({ [offers[0].productId]: 1 }),
+    );
+    window.localStorage.setItem(
+      `${key}.precios`,
+      JSON.stringify({ [offers[0].productId]: 1800 }),
+    );
+    const user = userEvent.setup();
+    render(
+      <PublicMenu
+        publicCode={code}
+        merchantName="Tienda"
+        title="Menú"
+        branches={[centro]}
+        branch={centro}
+        offers={offers}
+        initialReviewing
+      />,
+    );
+    expect(screen.getByText(/Taco: precio de \$18.00 a \$20.00/)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "aceptar cambios" }));
+    expect(screen.queryByText(/Taco: precio de/)).not.toBeInTheDocument();
+  });
+
+  it("permite recuperar un intento aunque la sucursal esté pausada", async () => {
+    const code = "c".repeat(32);
+    const attempt = JSON.stringify({
+      branchId: centro.id,
+      idempotencyKey: "intento",
+    });
+    window.sessionStorage.setItem(
+      `cobravoz.pedido.${code}.${centro.id}.intento`,
+      attempt,
+    );
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("red")));
+    const user = userEvent.setup();
+    const paused = { ...centro, ordersPaused: true };
+    render(
+      <PublicMenu
+        publicCode={code}
+        merchantName="Tienda"
+        title="Menú"
+        branches={[paused]}
+        branch={paused}
+        offers={offers}
+      />,
+    );
+    await user.click(
+      screen.getAllByRole("button", { name: "Recuperar intento" })[0],
+    );
+    expect(
+      await screen.findByText(
+        "No sabemos si se creó el pedido. Recupera el intento para evitar duplicarlo.",
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getAllByRole("button", { name: "Recuperar intento" }).at(-1),
+    ).toBeVisible();
+  });
+
   it("muestra la marca configurada y conserva el nombre si fallan sus imágenes", () => {
     const { container } = render(
       <PublicMenu

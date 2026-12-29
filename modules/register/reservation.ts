@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, lte, sql } from "drizzle-orm";
 import type { Database } from "@/adapters/db/create-db";
 import {
   branchOffers,
@@ -134,6 +134,111 @@ async function returnReservedUnits(
       .returning({ id: branchOffers.id });
     if (!updated) throw new Error("reservation_release_failed");
   }
+}
+
+/** Libera el apartado de un pedido manual vencido o cancelado. */
+export async function releaseManualReservation(
+  tx: Tx,
+  orderId: string,
+): Promise<boolean> {
+  const [order] = await tx
+    .update(saleOrders)
+    .set({ reservationStatus: "released", updatedAt: new Date() })
+    .where(
+      and(
+        eq(saleOrders.id, orderId),
+        eq(saleOrders.origin, "menu"),
+        eq(saleOrders.reservationStatus, "held"),
+        inArray(saleOrders.paymentMethod, ["cash", "transfer"]),
+      ),
+    )
+    .returning();
+  if (!order) return false;
+  await returnReservedUnits(tx, order);
+  return true;
+}
+
+/** Libera apartados manuales vencidos bajo bloqueo del pedido. */
+export async function releaseDueManualReservations(
+  db: Database,
+  merchantId?: string,
+): Promise<void> {
+  const now = new Date();
+  const due = await db
+    .select({ id: saleOrders.id })
+    .from(saleOrders)
+    .where(
+      and(
+        eq(saleOrders.reservationStatus, "held"),
+        eq(saleOrders.origin, "menu"),
+        inArray(saleOrders.paymentMethod, ["cash", "transfer"]),
+        lte(saleOrders.reservationExpiresAt, now),
+        merchantId ? eq(saleOrders.merchantId, merchantId) : undefined,
+      ),
+    );
+  for (const order of due) {
+    await db.transaction(async (tx) => {
+      const [locked] = await tx
+        .select({ id: saleOrders.id })
+        .from(saleOrders)
+        .where(
+          and(
+            eq(saleOrders.id, order.id),
+            eq(saleOrders.reservationStatus, "held"),
+            lte(saleOrders.reservationExpiresAt, now),
+          ),
+        )
+        .for("update");
+      if (locked) await releaseManualReservation(tx, order.id);
+    });
+  }
+}
+
+/** Confirma el apartado manual sin descontar dos veces. */
+export async function consumeManualReservation(
+  tx: Tx,
+  orderId: string,
+): Promise<boolean> {
+  const [order] = await tx
+    .update(saleOrders)
+    .set({ reservationStatus: "consumed", updatedAt: new Date() })
+    .where(
+      and(
+        eq(saleOrders.id, orderId),
+        eq(saleOrders.origin, "menu"),
+        eq(saleOrders.reservationStatus, "held"),
+        inArray(saleOrders.paymentMethod, ["cash", "transfer"]),
+      ),
+    )
+    .returning();
+  if (!order) return false;
+  const lines = await tx
+    .select()
+    .from(saleLines)
+    .where(
+      and(eq(saleLines.saleOrderId, orderId), eq(saleLines.trackStock, true)),
+    );
+  for (const line of lines) {
+    const [updated] = await tx
+      .update(branchOffers)
+      .set({
+        quantityOnHand: sql`${branchOffers.quantityOnHand} - ${line.quantity}`,
+        quantityReserved: sql`${branchOffers.quantityReserved} - ${line.quantity}`,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(branchOffers.merchantId, order.merchantId),
+          eq(branchOffers.branchId, order.branchId),
+          eq(branchOffers.productId, line.productId),
+          sql`${branchOffers.quantityReserved} >= ${line.quantity}`,
+          sql`${branchOffers.quantityOnHand} >= ${line.quantity}`,
+        ),
+      )
+      .returning({ id: branchOffers.id });
+    if (!updated) throw new Error("reservation_consume_failed");
+  }
+  return true;
 }
 
 /**

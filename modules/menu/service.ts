@@ -11,6 +11,7 @@ import {
 import { effectivePriceCents } from "@/modules/catalog/service";
 import { normalizeMxPhone } from "@/modules/charges/phone";
 import type { CatalogKind } from "./labels";
+import { releaseDueManualReservations } from "@/modules/register/reservation";
 
 const PUBLIC_CODE = /^[0-9a-f]{32}$/;
 const ADDRESS_MIN = 2;
@@ -24,6 +25,12 @@ export type MenuError =
   | "invalid_order_settings";
 
 export type PublicBranch = {
+  menuDeliveryEnabled?: boolean;
+  menuCodiEnabled?: boolean;
+  menuCashEnabled?: boolean;
+  menuTransferEnabled?: boolean;
+  menuTransferInstructions?: string | null;
+  menuReservationMinutes?: number;
   id: string;
   name: string;
   address: string | null;
@@ -67,6 +74,12 @@ export type PublicMenu =
     };
 
 export type MenuBranchDesk = {
+  menuDeliveryEnabled: boolean;
+  menuCodiEnabled: boolean;
+  menuCashEnabled: boolean;
+  menuTransferEnabled: boolean;
+  menuTransferInstructions: string | null;
+  menuReservationMinutes: number;
   id: string;
   name: string;
   address: string | null;
@@ -89,6 +102,12 @@ export type MenuDesk = {
 };
 
 type BranchRow = {
+  menuDeliveryEnabled: boolean;
+  menuCodiEnabled: boolean;
+  menuCashEnabled: boolean;
+  menuTransferEnabled: boolean;
+  menuTransferInstructions: string | null;
+  menuReservationMinutes: number;
   id: string;
   name: string;
   address: string | null;
@@ -128,6 +147,12 @@ function toBranch(row: BranchRow): PublicBranch {
     name: row.name,
     address: row.address,
     ordersPaused: row.ordersPausedAt != null,
+    menuDeliveryEnabled: row.menuDeliveryEnabled,
+    menuCodiEnabled: row.menuCodiEnabled,
+    menuCashEnabled: row.menuCashEnabled,
+    menuTransferEnabled: row.menuTransferEnabled,
+    menuTransferInstructions: row.menuTransferInstructions,
+    menuReservationMinutes: row.menuReservationMinutes,
   };
 }
 
@@ -141,6 +166,12 @@ async function publishedBranches(
       name: branches.name,
       address: branches.address,
       ordersPausedAt: branches.ordersPausedAt,
+      menuDeliveryEnabled: branches.menuDeliveryEnabled,
+      menuCodiEnabled: branches.menuCodiEnabled,
+      menuCashEnabled: branches.menuCashEnabled,
+      menuTransferEnabled: branches.menuTransferEnabled,
+      menuTransferInstructions: branches.menuTransferInstructions,
+      menuReservationMinutes: branches.menuReservationMinutes,
     })
     .from(branches)
     .where(
@@ -239,6 +270,7 @@ export async function getPublicMenu(
     )
     .limit(1);
   if (!merchant) return { kind: "missing" };
+  await releaseDueManualReservations(db, merchant.id);
 
   const catalogKind = asCatalogKind(merchant.catalogKind);
   const rows = await publishedBranches(db, merchant.id);
@@ -288,6 +320,12 @@ export async function previewBranchOffers(
       name: branches.name,
       address: branches.address,
       ordersPausedAt: branches.ordersPausedAt,
+      menuDeliveryEnabled: branches.menuDeliveryEnabled,
+      menuCodiEnabled: branches.menuCodiEnabled,
+      menuCashEnabled: branches.menuCashEnabled,
+      menuTransferEnabled: branches.menuTransferEnabled,
+      menuTransferInstructions: branches.menuTransferInstructions,
+      menuReservationMinutes: branches.menuReservationMinutes,
     })
     .from(branches)
     .where(
@@ -365,6 +403,13 @@ export async function getMenuDesk(
       whatsappPhone: branches.whatsappPhone,
       menuPublishedAt: branches.menuPublishedAt,
       ordersPausedAt: branches.ordersPausedAt,
+      menuDeliveryEnabled: branches.menuDeliveryEnabled,
+      menuCodiEnabled: branches.menuCodiEnabled,
+      menuCashEnabled: branches.menuCashEnabled,
+      menuTransferEnabled: branches.menuTransferEnabled,
+      menuTransferInstructions: branches.menuTransferInstructions,
+      menuReservationMinutes: branches.menuReservationMinutes,
+
       disabledAt: branches.disabledAt,
     })
     .from(branches)
@@ -388,6 +433,12 @@ export async function getMenuDesk(
       published: row.menuPublishedAt != null && row.disabledAt == null,
       ordersPaused: row.ordersPausedAt != null,
       disabled: row.disabledAt != null,
+      menuDeliveryEnabled: row.menuDeliveryEnabled,
+      menuCodiEnabled: row.menuCodiEnabled,
+      menuCashEnabled: row.menuCashEnabled,
+      menuTransferEnabled: row.menuTransferEnabled,
+      menuTransferInstructions: row.menuTransferInstructions,
+      menuReservationMinutes: row.menuReservationMinutes,
     })),
   };
 }
@@ -455,8 +506,27 @@ export async function saveBranchPublication(
     whatsappPhone: string;
     published: boolean;
     ordersPaused: boolean;
+    menuDeliveryEnabled?: boolean;
+    menuCodiEnabled?: boolean;
+    menuCashEnabled?: boolean;
+    menuTransferEnabled?: boolean;
+    menuTransferInstructions?: string;
+    menuReservationMinutes?: number;
   },
 ): Promise<{ ok: true } | { ok: false; error: MenuError }> {
+  const instructions = input.menuTransferInstructions?.trim() ?? "";
+  if (
+    instructions.length > 1000 ||
+    (input.menuTransferEnabled && !instructions) ||
+    (input.menuReservationMinutes !== undefined &&
+      (!Number.isInteger(input.menuReservationMinutes) ||
+        input.menuReservationMinutes < 16 ||
+        input.menuReservationMinutes > 43200)) ||
+    (input.menuCodiEnabled === false &&
+      input.menuCashEnabled === false &&
+      input.menuTransferEnabled === false)
+  )
+    return { ok: false, error: "invalid_order_settings" };
   const address = parseMenuAddress(input.address);
   if (!address.ok) return address;
   const phone = parseMenuPhone(input.whatsappPhone);
@@ -480,6 +550,24 @@ export async function saveBranchPublication(
     .update(branches)
     .set({
       address: address.address,
+      ...(input.menuDeliveryEnabled !== undefined
+        ? { menuDeliveryEnabled: input.menuDeliveryEnabled }
+        : {}),
+      ...(input.menuCodiEnabled !== undefined
+        ? { menuCodiEnabled: input.menuCodiEnabled }
+        : {}),
+      ...(input.menuCashEnabled !== undefined
+        ? { menuCashEnabled: input.menuCashEnabled }
+        : {}),
+      ...(input.menuTransferEnabled !== undefined
+        ? { menuTransferEnabled: input.menuTransferEnabled }
+        : {}),
+      ...(input.menuTransferInstructions !== undefined
+        ? { menuTransferInstructions: instructions || null }
+        : {}),
+      ...(input.menuReservationMinutes !== undefined
+        ? { menuReservationMinutes: input.menuReservationMinutes }
+        : {}),
       whatsappPhone: phone.phone,
       menuPublishedAt: published ? (branch.menuPublishedAt ?? now) : null,
       ordersPausedAt:

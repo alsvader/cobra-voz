@@ -1,6 +1,10 @@
 import { and, eq, sql } from "drizzle-orm";
 import type { Database } from "@/adapters/db/create-db";
 import { menuManualPayments, saleOrders } from "@/adapters/db/schema";
+import {
+  releaseDueManualReservations,
+  releaseManualReservation,
+} from "@/modules/register/reservation";
 
 /** Los abonos y su saldo se comprueban bajo el bloqueo del pedido. */
 export async function recordManualMenuPayment(
@@ -25,6 +29,7 @@ export async function recordManualMenuPayment(
     input.idempotencyKey.length > 128
   )
     return { ok: false, error: "invalid" };
+  await releaseDueManualReservations(db, input.merchantId);
   return db.transaction(async (tx) => {
     const [order] = await tx
       .select()
@@ -41,6 +46,12 @@ export async function recordManualMenuPayment(
       .limit(1);
     if (!order || order.cancelledAt || order.paymentMethod === "codi")
       return { ok: false, error: "not_found" } as const;
+    if (
+      order.reservationStatus === "held" &&
+      order.reservationExpiresAt &&
+      order.reservationExpiresAt <= new Date()
+    )
+      await releaseManualReservation(tx, order.id);
     const [existing] = await tx
       .select()
       .from(menuManualPayments)

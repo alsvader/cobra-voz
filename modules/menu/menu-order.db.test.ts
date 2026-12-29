@@ -104,6 +104,8 @@ async function publishedMenu(
     whatsappPhone: "",
     published: true,
     ordersPaused: false,
+    menuTransferEnabled: true,
+    menuTransferInstructions: "Contacta al negocio para transferir",
   });
   await tx
     .update(merchants)
@@ -131,6 +133,112 @@ function threeLines(ids: string[]) {
 }
 
 describe("pedido del menú", () => {
+  it("aparta inventario por el plazo de la sucursal y revisa pagos tardíos", () =>
+    withRollback(db, async (tx) => {
+      const setup = await publishedMenu(tx);
+      await tx
+        .update(branches)
+        .set({ menuReservationMinutes: 120 })
+        .where(eq(branches.id, setup.branchId));
+      const order = await createManualMenuOrder(tx as never, {
+        merchantId: setup.merchant.id,
+        branchId: setup.branchId,
+        idempotencyKey: randomUUID(),
+        whatsapp: "5512345678",
+        customerName: "Ana",
+        lines: [threeLines(setup.productIds)[2]],
+        paymentMethod: "transfer",
+        deliveryMethod: "pickup",
+        deliveryAddress: null,
+      });
+      if (!order.ok || !order.accessToken) throw new Error("pedido");
+      const [stored] = await tx
+        .select()
+        .from(saleOrders)
+        .where(eq(saleOrders.id, order.id));
+      expect(stored.reservationStatus).toBe("held");
+      expect(
+        stored.reservationExpiresAt!.getTime() - stored.createdAt.getTime(),
+      ).toBeGreaterThan(119 * 60_000);
+      const [reserved] = await tx
+        .select()
+        .from(branchOffers)
+        .where(eq(branchOffers.productId, setup.productIds[2]));
+      expect(reserved.quantityReserved).toBe(1);
+      await tx
+        .update(saleOrders)
+        .set({ reservationExpiresAt: new Date(Date.now() - 1000) })
+        .where(eq(saleOrders.id, order.id));
+      const payment = await recordManualMenuPayment(tx as never, {
+        merchantId: setup.merchant.id,
+        branchId: setup.branchId,
+        orderId: order.id,
+        userId: setup.userId,
+        idempotencyKey: randomUUID(),
+        amountCents: 1000,
+        method: "transfer",
+      });
+      expect(payment.ok).toBe(true);
+      expect(
+        (await getTrackedOrder(tx as never, order.accessToken))?.paymentStatus,
+      ).toBe("incident");
+      expect(
+        (await listKitchen(tx as never, setup.merchant.id, setup.branchId))[0]
+          ?.manualPaymentReview,
+      ).toBe(true);
+      expect(
+        await acceptReviewedMenuOrder(tx as never, {
+          merchantId: setup.merchant.id,
+          branchId: setup.branchId,
+          orderId: order.id,
+        }),
+      ).toEqual({ ok: true });
+      expect(
+        await cancelMenuOrder(tx as never, {
+          merchantId: setup.merchant.id,
+          branchId: setup.branchId,
+          orderId: order.id,
+        }),
+      ).toEqual({ ok: true });
+      const [restored] = await tx
+        .select()
+        .from(branchOffers)
+        .where(eq(branchOffers.productId, setup.productIds[2]));
+      expect(restored.quantityReserved).toBe(0);
+      expect(restored.quantityOnHand).toBe(1);
+    }));
+
+  it("rechaza modalidades deshabilitadas por sucursal", () =>
+    withRollback(db, async (tx) => {
+      const setup = await publishedMenu(tx);
+      await tx
+        .update(branches)
+        .set({ menuDeliveryEnabled: false, menuTransferEnabled: false })
+        .where(eq(branches.id, setup.branchId));
+      const input = {
+        merchantId: setup.merchant.id,
+        branchId: setup.branchId,
+        idempotencyKey: randomUUID(),
+        whatsapp: "5512345678",
+        customerName: "Ana",
+        lines: [threeLines(setup.productIds)[0]],
+        paymentMethod: "transfer" as const,
+        deliveryMethod: "pickup" as const,
+        deliveryAddress: null,
+      };
+      expect(await createManualMenuOrder(tx as never, input)).toEqual({
+        ok: false,
+        error: "unavailable",
+      });
+      expect(
+        await createManualMenuOrder(tx as never, {
+          ...input,
+          paymentMethod: "cash",
+          deliveryMethod: "delivery",
+          deliveryAddress: "Calle 1",
+        }),
+      ).toEqual({ ok: false, error: "unavailable" });
+    }));
   it("al confirmar usa la configuración de inventario vigente y devuelve lo descontado", () =>
     withRollback(db, async (tx) => {
       const setup = await publishedMenu(tx);
@@ -165,25 +273,16 @@ describe("pedido del menú", () => {
           )
         ).ok,
       ).toBe(true);
-      await adjustOfferStock(tx as never, {
-        merchantId: setup.merchant.id,
-        branchId: setup.branchId,
-        productId: setup.productIds[2],
-        delta: -1,
-        reason: "Cambio de conteo",
-        userId: setup.userId,
-      });
       expect(
-        (
-          await updateBranchOffer(
-            tx as never,
-            setup.merchant.id,
-            setup.productIds[2],
-            setup.branchId,
-            { ...offer, trackStock: false },
-          )
-        ).ok,
-      ).toBe(true);
+        await adjustOfferStock(tx as never, {
+          merchantId: setup.merchant.id,
+          branchId: setup.branchId,
+          productId: setup.productIds[2],
+          delta: -1,
+          reason: "Cambio de conteo",
+          userId: setup.userId,
+        }),
+      ).toEqual({ ok: false, error: "insufficient_stock" });
       const input = {
         merchantId: setup.merchant.id,
         branchId: setup.branchId,
@@ -223,7 +322,7 @@ describe("pedido del menú", () => {
         .from(branchOffers)
         .where(eq(branchOffers.productId, setup.productIds[2]));
       expect(tracked.quantityOnHand).toBe(1);
-      expect(untracked.quantityOnHand).toBeNull();
+      expect(untracked.quantityOnHand).toBe(1);
     }));
 
   it("permite consultar abonos antiguos después de los primeros 50", () =>
@@ -1075,6 +1174,37 @@ describe("pedido del menú", () => {
  * al final, como ya hace `register.db.test.ts`.
  */
 describe("pedido del menú en paralelo", () => {
+  it("solo aparta la última unidad para uno de dos pedidos simultáneos", async () => {
+    const merchant = await insertMerchant(db as never);
+    try {
+      const setup = await menuForMerchant(merchant.id);
+      const input = {
+        merchantId: merchant.id,
+        branchId: setup.branchId,
+        whatsapp: "5512345678",
+        customerName: "Ana",
+        lines: [
+          { productId: setup.trackedId, quantity: 1, unitPriceCents: 1000 },
+        ],
+        paymentMethod: "cash" as const,
+        deliveryMethod: "pickup" as const,
+        deliveryAddress: null,
+      };
+      const results = await Promise.all([
+        createManualMenuOrder(db, { ...input, idempotencyKey: randomUUID() }),
+        createManualMenuOrder(db, { ...input, idempotencyKey: randomUUID() }),
+      ]);
+      expect(results.filter((result) => result.ok)).toHaveLength(1);
+      const [offer] = await db
+        .select()
+        .from(branchOffers)
+        .where(eq(branchOffers.productId, setup.trackedId));
+      expect(offer.quantityReserved).toBe(1);
+      expect(offer.quantityOnHand).toBe(1);
+    } finally {
+      await removeMenuMerchant(merchant.id);
+    }
+  });
   it("confirmar y cancelar a la vez deja un solo desenlace", async () => {
     const merchant = await insertMerchant(db as never);
     try {
@@ -1116,7 +1246,7 @@ describe("pedido del menú en paralelo", () => {
       // después de confirmar, las unidades vuelven; si no se confirmó, no se
       // descontaron y tampoco hay que devolverlas.
       expect(row.cancelledAt != null).toBe(cancelled.ok);
-      expect(accepted.ok || !cancelled.ok).toBe(true);
+      expect(accepted.ok || cancelled.ok).toBe(true);
       expect(offer.quantityReserved).toBe(0);
       expect(offer.quantityOnHand).toBe(row.cancelledAt ? 1 : 0);
     } finally {

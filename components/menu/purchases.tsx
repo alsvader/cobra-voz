@@ -68,6 +68,10 @@ export function Purchases({
         <h1 className="mt-3 text-2xl font-bold text-[#173b38] sm:text-[28px]">
           Mis compras
         </h1>
+        <p className="mt-2 text-sm text-ink-500">
+          Tus compras se guardan en este navegador. Conserva el enlace de
+          seguimiento para abrir cada pedido en otro dispositivo.
+        </p>
         {!header && orders[0]?.merchantName ? (
           <p className="mt-2 text-sm text-ink-500">{orders[0].merchantName}</p>
         ) : null}

@@ -16,6 +16,7 @@ import type { ChargeStatus } from "@/modules/charges/types";
 import { chargeReference } from "@/modules/charges/reference";
 import type { CatalogKind } from "./labels";
 import { publicMenuPath } from "@/lib/routes";
+import { releaseDueManualReservations } from "@/modules/register/reservation";
 
 const TOKEN = /^[0-9a-f]{32}$/;
 
@@ -41,6 +42,9 @@ export type TrackedOrder = {
   }>;
   totalCents: number;
   paymentMethod?: "codi" | "cash" | "transfer";
+  transferInstructions?: string | null;
+  reservationExpiresAt?: string | null;
+  reservationStatus?: string;
   deliveryMethod?: "pickup" | "delivery";
   deliveryAddress?: string | null;
   deliveryFeeCents?: number;
@@ -69,12 +73,15 @@ export async function getTrackedOrder(
       merchantId: saleOrders.merchantId,
       totalCents: saleOrders.totalCents,
       paymentMethod: saleOrders.paymentMethod,
+      transferInstructions: saleOrders.transferInstructions,
       deliveryMethod: saleOrders.deliveryMethod,
       deliveryAddress: saleOrders.deliveryAddress,
       deliveryFeeCents: saleOrders.deliveryFeeCents,
       cancelledAt: saleOrders.cancelledAt,
       suggestedDepositCents: saleOrders.suggestedDepositCents,
       fulfillment: saleOrders.fulfillmentStatus,
+      reservationStatus: saleOrders.reservationStatus,
+      reservationExpiresAt: saleOrders.reservationExpiresAt,
       chargeId: saleOrders.chargeId,
       merchantName: merchants.name,
       logoKey: merchants.menuLogoKey,
@@ -108,6 +115,19 @@ export async function getTrackedOrder(
     )
     .limit(1);
   if (!order) return null;
+  if (
+    order.paymentMethod !== "codi" &&
+    order.reservationStatus === "held" &&
+    order.reservationExpiresAt &&
+    order.reservationExpiresAt <= new Date()
+  ) {
+    await releaseDueManualReservations(db, order.merchantId);
+    const [current] = await db
+      .select({ reservationStatus: saleOrders.reservationStatus })
+      .from(saleOrders)
+      .where(eq(saleOrders.id, order.id));
+    if (current) order.reservationStatus = current.reservationStatus;
+  }
 
   const lines = await db
     .select({
@@ -164,9 +184,14 @@ export async function getTrackedOrder(
   }
 
   const paymentStatus =
-    order.paymentMethod !== "codi" && receivedCents === order.totalCents
-      ? "paid"
-      : (order.chargeStatus ?? "missing");
+    order.paymentMethod !== "codi" &&
+    order.reservationStatus === "released" &&
+    order.fulfillment === "pending" &&
+    (receivedCents ?? 0) > 0
+      ? "incident"
+      : order.paymentMethod !== "codi" && receivedCents === order.totalCents
+        ? "paid"
+        : (order.chargeStatus ?? "missing");
   return {
     accessToken,
     createdAt: order.createdAt.toISOString(),
@@ -188,6 +213,9 @@ export async function getTrackedOrder(
     })),
     totalCents: order.totalCents,
     paymentMethod: order.paymentMethod as "codi" | "cash" | "transfer",
+    transferInstructions: order.transferInstructions,
+    reservationExpiresAt: order.reservationExpiresAt?.toISOString() ?? null,
+    reservationStatus: order.reservationStatus,
     deliveryMethod: order.deliveryMethod as "pickup" | "delivery",
     deliveryAddress: order.deliveryAddress,
     deliveryFeeCents: order.deliveryFeeCents,

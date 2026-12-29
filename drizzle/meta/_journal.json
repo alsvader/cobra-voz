@@ -197,6 +197,27 @@
       "when": 1798578038062,
       "tag": "0027_nifty_chat",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798584597771,
+      "tag": "0028_dapper_cobalt_man",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1798584982670,
+      "tag": "0029_rainy_power_pack",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798585134622,
+      "tag": "0030_adorable_jazinda",
+      "breakpoints": true
     }
   ]
 }

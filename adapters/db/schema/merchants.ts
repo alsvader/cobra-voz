@@ -79,6 +79,18 @@ export const branches = pgTable(
     menuPublishedAt: timestamptz("menu_published_at"),
     /** Con menú publicado, no acepta pedidos nuevos. */
     ordersPausedAt: timestamptz("orders_paused_at"),
+    menuDeliveryEnabled: boolean("menu_delivery_enabled")
+      .notNull()
+      .default(true),
+    menuCodiEnabled: boolean("menu_codi_enabled").notNull().default(true),
+    menuCashEnabled: boolean("menu_cash_enabled").notNull().default(true),
+    menuTransferEnabled: boolean("menu_transfer_enabled")
+      .notNull()
+      .default(false),
+    menuTransferInstructions: text("menu_transfer_instructions"),
+    menuReservationMinutes: integer("menu_reservation_minutes")
+      .notNull()
+      .default(60),
     ...timestamps,
   },
   (table) => [
@@ -101,6 +113,14 @@ export const branches = pgTable(
     check(
       "branches_whatsapp_phone",
       sql`${table.whatsappPhone} is null or ${table.whatsappPhone} ~ '^[0-9]{10}$'`,
+    ),
+    check(
+      "branches_menu_reservation_minutes",
+      sql`${table.menuReservationMinutes} between 16 and 43200`,
+    ),
+    check(
+      "branches_menu_transfer_instructions",
+      sql`${table.menuTransferInstructions} is null or char_length(btrim(${table.menuTransferInstructions})) between 1 and 1000`,
     ),
   ],
 ).enableRLS();

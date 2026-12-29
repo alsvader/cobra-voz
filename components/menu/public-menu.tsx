@@ -103,18 +103,40 @@ export function PublicMenu({
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<
+  const [selectedPaymentMethod, setPaymentMethod] = useState<
     "codi" | "cash" | "transfer"
-  >("codi");
-  const [deliveryMethod, setDeliveryMethod] = useState<"pickup" | "delivery">(
-    "pickup",
+  >(
+    branch.menuCodiEnabled !== false
+      ? "codi"
+      : branch.menuCashEnabled !== false
+        ? "cash"
+        : "transfer",
   );
+  const [selectedDeliveryMethod, setDeliveryMethod] = useState<
+    "pickup" | "delivery"
+  >("pickup");
   const [deliveryAddress, setDeliveryAddress] = useState("");
+  const allowedPayment =
+    (selectedPaymentMethod === "codi" && branch.menuCodiEnabled !== false) ||
+    (selectedPaymentMethod === "cash" && branch.menuCashEnabled !== false) ||
+    (selectedPaymentMethod === "transfer" &&
+      !!branch.menuTransferEnabled &&
+      !!branch.menuTransferInstructions);
+  const paymentMethod = allowedPayment
+    ? selectedPaymentMethod
+    : branch.menuCodiEnabled !== false
+      ? "codi"
+      : branch.menuCashEnabled !== false
+        ? "cash"
+        : "transfer";
+  const deliveryMethod =
+    branch.menuDeliveryEnabled === false ? "pickup" : selectedDeliveryMethod;
   const submitting = useRef(false);
   const [idempotencyKey, setIdempotencyKey] = useState<string | null>(null);
   const cartKey = `cobravoz.carrito.${preview ? "preview." : ""}${publicCode}.${branch.id}`;
   const phoneKey = `${cartKey}.whatsapp`;
   const phoneFallback = useRef<Record<string, string>>({});
+  const phoneWriteFailed = useRef<Record<string, boolean>>({});
   const whatsapp = useSyncExternalStore(
     (onChange) => {
       window.addEventListener("storage", onChange);
@@ -125,6 +147,8 @@ export function PublicMenu({
       };
     },
     () => {
+      if (phoneWriteFailed.current[phoneKey])
+        return phoneFallback.current[phoneKey] ?? "";
       try {
         return window.sessionStorage.getItem(phoneKey) ?? "";
       } catch {
@@ -141,7 +165,9 @@ export function PublicMenu({
     try {
       if (value) window.sessionStorage.setItem(phoneKey, value);
       else window.sessionStorage.removeItem(phoneKey);
+      phoneWriteFailed.current[phoneKey] = false;
     } catch {
+      phoneWriteFailed.current[phoneKey] = true;
       /* Si se bloquea el almacenamiento, el número solo vive en memoria. */
     }
     window.dispatchEvent(new Event("cobravoz-phone"));
@@ -170,6 +196,8 @@ export function PublicMenu({
     else syncReviewUrl(value);
   }
   const cartFallback = useRef<Record<string, string>>({});
+  const cartWriteFailed = useRef<Record<string, boolean>>({});
+  const pricesKey = `${cartKey}.precios`;
   const cartSnapshot = useSyncExternalStore(
     (onChange) => {
       window.addEventListener("storage", onChange);
@@ -180,6 +208,8 @@ export function PublicMenu({
       };
     },
     () => {
+      if (cartWriteFailed.current[cartKey])
+        return cartFallback.current[cartKey] ?? "{}";
       try {
         return window.localStorage.getItem(cartKey) ?? "{}";
       } catch {
@@ -188,13 +218,49 @@ export function PublicMenu({
     },
     () => "{}",
   );
+  const pricesSnapshot = useSyncExternalStore(
+    (onChange) => {
+      window.addEventListener("storage", onChange);
+      window.addEventListener("cobravoz-cart", onChange);
+      return () => {
+        window.removeEventListener("storage", onChange);
+        window.removeEventListener("cobravoz-cart", onChange);
+      };
+    },
+    () => {
+      if (cartWriteFailed.current[cartKey])
+        return cartFallback.current[pricesKey] ?? "{}";
+      try {
+        return window.localStorage.getItem(pricesKey) ?? "{}";
+      } catch {
+        return cartFallback.current[pricesKey] ?? "{}";
+      }
+    },
+    () => "{}",
+  );
   function saveCart(value: Record<string, number>, key = cartKey) {
     const serialized = JSON.stringify(value);
+    const priceKey = `${key}.precios`;
+    const prices = JSON.stringify(
+      Object.fromEntries(
+        offers
+          .filter((offer) => value[offer.productId] > 0)
+          .map((offer) => [offer.productId, offer.priceCents]),
+      ),
+    );
     cartFallback.current[key] = serialized;
+    cartFallback.current[priceKey] = prices;
     try {
-      if (Object.keys(value).length === 0) window.localStorage.removeItem(key);
-      else window.localStorage.setItem(key, serialized);
+      if (Object.keys(value).length === 0) {
+        window.localStorage.removeItem(key);
+        window.localStorage.removeItem(priceKey);
+      } else {
+        window.localStorage.setItem(key, serialized);
+        window.localStorage.setItem(priceKey, prices);
+      }
+      cartWriteFailed.current[key] = false;
     } catch {
+      cartWriteFailed.current[key] = true;
       /* Si el navegador bloquea el almacenamiento, la cesta vive en memoria. */
     }
     window.dispatchEvent(new Event("cobravoz-cart"));
@@ -206,6 +272,14 @@ export function PublicMenu({
       saved = parsed as Record<string, unknown>;
   } catch {
     /* Un borrador inválido no debe romper el menú. */
+  }
+  let savedPrices: Record<string, unknown> = {};
+  try {
+    const parsed: unknown = JSON.parse(pricesSnapshot);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed))
+      savedPrices = parsed as Record<string, unknown>;
+  } catch {
+    /* Un borrador anterior puede no tener precios. */
   }
   const quantities: Record<string, number> = {};
   for (const offer of offers) {
@@ -223,9 +297,38 @@ export function PublicMenu({
       );
     }
   }
+  const cartChanges = Object.entries(saved).flatMap(([productId, original]) => {
+    if (
+      typeof original !== "number" ||
+      !Number.isSafeInteger(original) ||
+      original <= 0
+    )
+      return [];
+    const current = quantities[productId] ?? 0;
+    if (current === original) {
+      const offer = offers.find((item) => item.productId === productId);
+      const previous = savedPrices[productId];
+      return offer &&
+        typeof previous === "number" &&
+        previous !== offer.priceCents
+        ? [
+            `${offer.name}: precio de ${formatMxn(previous)} a ${formatMxn(offer.priceCents)}`,
+          ]
+        : [];
+    }
+    const name =
+      offers.find((offer) => offer.productId === productId)?.name ??
+      "Producto no disponible";
+    return [
+      current
+        ? `${name}: de ${original} a ${current}`
+        : `${name}: retirado del pedido`,
+    ];
+  });
   const storageKey = `cobravoz.pedido.${publicCode}`;
   const attemptKey = `${storageKey}.${branch.id}.intento`;
   const attemptFallback = useRef<Record<string, string | null>>({});
+  const attemptWriteFailed = useRef<Record<string, boolean>>({});
   const attempt = useSyncExternalStore(
     (onChange) => {
       window.addEventListener("storage", onChange);
@@ -236,6 +339,8 @@ export function PublicMenu({
       };
     },
     () => {
+      if (attemptWriteFailed.current[attemptKey])
+        return attemptFallback.current[attemptKey] ?? null;
       try {
         return window.sessionStorage.getItem(attemptKey);
       } catch {
@@ -271,7 +376,9 @@ export function PublicMenu({
     try {
       if (value === null) window.sessionStorage.removeItem(attemptKey);
       else window.sessionStorage.setItem(attemptKey, value);
+      attemptWriteFailed.current[attemptKey] = false;
     } catch {
+      attemptWriteFailed.current[attemptKey] = true;
       /* La recuperación permanece disponible durante esta visita. */
     }
     window.dispatchEvent(new Event("cobravoz-attempt"));
@@ -394,6 +501,14 @@ export function PublicMenu({
     pilotFixedCent && totalCents > 0
       ? requestedProviderCents(totalCents, { pilotFixedCent: true })
       : null;
+  const reservationMinutes = branch.menuReservationMinutes;
+  const reservationDuration = reservationMinutes
+    ? reservationMinutes % 1440 === 0
+      ? `${reservationMinutes / 1440} ${reservationMinutes === 1440 ? "día" : "días"}`
+      : reservationMinutes % 60 === 0
+        ? `${reservationMinutes / 60} ${reservationMinutes === 60 ? "hora" : "horas"}`
+        : `${reservationMinutes} minutos`
+    : null;
 
   useEffect(() => {
     if (!reviewing) return;
@@ -434,6 +549,18 @@ export function PublicMenu({
   }, [navigationOpen]);
 
   function setQuantity(productId: string, quantity: number) {
+    if (attempt) {
+      setMessage("Recupera el pedido anterior antes de modificar el carrito.");
+      setReviewing(true);
+      return;
+    }
+    if (cartChanges.length && !attempt) {
+      setMessage(
+        "Revisa y acepta los cambios en tu pedido antes de continuar.",
+      );
+      setReviewing(true);
+      return;
+    }
     const offer = offers.find((item) => item.productId === productId);
     if (!offer) return;
     const limit = offer.soldOut
@@ -466,6 +593,12 @@ export function PublicMenu({
 
   async function pay() {
     if (submitting.current) return;
+    if (!attempt && cartChanges.length) {
+      setMessage(
+        "Revisa y acepta los cambios en tu pedido antes de continuar.",
+      );
+      return;
+    }
     if (!attempt && lines.length > 40) {
       setMessage("Puedes pedir hasta 40 productos diferentes por pedido.");
       return;
@@ -551,7 +684,11 @@ export function PublicMenu({
         );
         return;
       }
-      window.localStorage.setItem(storageKey, body.accessToken);
+      try {
+        window.localStorage.setItem(storageKey, body.accessToken);
+      } catch {
+        /* El seguimiento sigue disponible aunque no se pueda guardar localmente. */
+      }
       rememberStoredOrder(publicCode, {
         token: body.accessToken,
         reference: typeof body.reference === "string" ? body.reference : null,
@@ -991,6 +1128,19 @@ export function PublicMenu({
             <ShoppingBag aria-hidden="true" className="size-6" />
             Tu pedido
           </h2>
+          {cartChanges.length && !attempt ? (
+            <Notice tone="warning" label="Cambios en tu pedido">
+              {cartChanges.join("; ")}. Revisa el total y{" "}
+              <button
+                type="button"
+                className="font-bold underline"
+                onClick={() => saveCart(quantities)}
+              >
+                aceptar cambios
+              </button>
+              .
+            </Notice>
+          ) : null}
           <p className="text-sm font-medium text-ink-500 lg:hidden">
             {`${merchantName} · ${/^sucursal\b/i.test(branch.name) ? branch.name : `Sucursal ${branch.name}`}`}
             {branch.address ? (
@@ -1013,6 +1163,7 @@ export function PublicMenu({
                 {lines.length > 0 ? (
                   <button
                     type="button"
+                    disabled={!!attempt}
                     className="inline-flex min-h-11 cursor-pointer items-center justify-end gap-2 self-end rounded-md text-sm font-semibold text-status-error transition-colors hover:underline active:text-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-status-error"
                     onClick={() => setConfirmClear(true)}
                   >
@@ -1109,7 +1260,7 @@ export function PublicMenu({
                   <span className="text-xs font-semibold">MXN</span>
                 </span>
               </div>
-              {!preview && !branch.ordersPaused ? (
+              {!preview && (!branch.ordersPaused || attempt) ? (
                 <form
                   className="mt-1 flex flex-col gap-4 border-t border-[#ddd7ce] pt-4"
                   noValidate
@@ -1171,7 +1322,9 @@ export function PublicMenu({
                       }}
                     >
                       <option value="pickup">Pasar a recoger</option>
-                      <option value="delivery">Entrega a domicilio</option>
+                      {branch.menuDeliveryEnabled !== false ? (
+                        <option value="delivery">Entrega a domicilio</option>
+                      ) : null}
                     </select>
                   </label>
                   {deliveryMethod === "delivery" ? (
@@ -1203,11 +1356,33 @@ export function PublicMenu({
                         setIdempotencyKey(null);
                       }}
                     >
-                      <option value="codi">CoDi</option>
-                      <option value="cash">Efectivo</option>
-                      <option value="transfer">Transferencia</option>
+                      {branch.menuCodiEnabled !== false ? (
+                        <option value="codi">CoDi</option>
+                      ) : null}
+                      {branch.menuCashEnabled !== false ? (
+                        <option value="cash">Efectivo</option>
+                      ) : null}
+                      {branch.menuTransferEnabled !== false &&
+                      branch.menuTransferInstructions ? (
+                        <option value="transfer">Transferencia</option>
+                      ) : null}
                     </select>
                   </label>
+                  {paymentMethod === "transfer" &&
+                  branch.menuTransferInstructions ? (
+                    <p className="whitespace-pre-wrap">
+                      {branch.menuTransferInstructions}
+                    </p>
+                  ) : null}
+                  {paymentMethod === "cash" ? (
+                    <p>Paga en efectivo al recoger o recibir tu pedido.</p>
+                  ) : null}
+                  {paymentMethod !== "codi" && reservationDuration ? (
+                    <p className="text-sm">
+                      El inventario se apartará durante {reservationDuration},
+                      mientras el negocio confirma el pedido.
+                    </p>
+                  ) : null}
                   {suggestedDepositPercent > 0 ? (
                     <p>
                       Anticipo sugerido ({suggestedDepositPercent}%):{" "}

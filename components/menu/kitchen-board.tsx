@@ -329,18 +329,20 @@ function KitchenTicket({
       ) : null}
       <p
         className={
-          card.paymentConfirmed
+          card.paymentConfirmed && !card.manualPaymentReview
             ? "w-fit rounded-full bg-status-success-soft px-3 py-1 text-sm font-semibold text-status-success"
             : "w-fit rounded-full bg-status-warning-soft px-3 py-1 text-sm font-semibold text-status-warning"
         }
       >
-        {card.paymentConfirmed
-          ? "Pago confirmado"
-          : card.paymentMethod === "codi"
-            ? "Pago en revisión"
-            : card.paidCents
-              ? "Pago parcial"
-              : "Pago pendiente"}
+        {card.manualPaymentReview
+          ? "Pago tardío en revisión"
+          : card.paymentConfirmed
+            ? "Pago confirmado"
+            : card.paymentMethod === "codi"
+              ? "Pago en revisión"
+              : card.paidCents
+                ? "Pago parcial"
+                : "Pago pendiente"}
       </p>
       <p className="text-sm text-muted-foreground">{originLabel}</p>
       {card.fulfillment !== "delivered" ? (

@@ -7,6 +7,7 @@ import { reconcileCharge } from "@/modules/payments/reconcile";
 import {
   releaseHeldReservation,
   releaseUnchargedReservation,
+  releaseDueManualReservations,
 } from "./reservation";
 
 type Deps = { db: Database; pey: PeyAdapter; now?: () => Date };
@@ -84,6 +85,7 @@ export async function reviewDueReservations(
   deps: Deps,
   options: { merchantId?: string } = {},
 ): Promise<number> {
+  await releaseDueManualReservations(deps.db, options.merchantId);
   const now = (deps.now ?? (() => new Date()))();
   const orphans = await deps.db
     .select({ id: saleOrders.id })

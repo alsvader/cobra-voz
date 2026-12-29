@@ -38,6 +38,7 @@ export const saleOrders = pgTable(
     origin: saleOrigin("origin").notNull().default("caja"),
     totalCents: integer("total_cents").notNull(),
     paymentMethod: text("payment_method").notNull().default("codi"),
+    transferInstructions: text("transfer_instructions"),
     deliveryMethod: text("delivery_method").notNull().default("pickup"),
     deliveryAddress: text("delivery_address"),
     deliveryFeeCents: integer("delivery_fee_cents").notNull().default(0),
