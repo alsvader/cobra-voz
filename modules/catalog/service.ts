@@ -492,7 +492,50 @@ export type InitialBranchOffer = {
   trackStock: boolean;
   quantityOnHand: number | null;
   visiblePublicly: boolean;
+  /**
+   * Precio propio en centavos o `null` para heredar el precio base.
+   * Opcional: las llamadas anteriores al alta por sucursal no lo enviaban y
+   * se interpretan como herencia.
+   */
+  priceCentsOverride?: number | null;
 };
+
+type NormalizedBranchOffer = {
+  branchId: string;
+  trackStock: boolean;
+  quantityOnHand: number | null;
+  visiblePublicly: boolean;
+  priceCentsOverride: number | null;
+};
+
+/**
+ * Identidad del payload idempotente.
+ *
+ * Las solicitudes registradas antes de admitir precio por sucursal se
+ * hashearon sin `priceCentsOverride`. Para que un reintento sin override siga
+ * devolviendo el mismo producto, la clave solo aparece cuando hay precio
+ * propio: un alta heredada produce exactamente el mismo JSON (y el mismo
+ * hash) que antes. Un precio explícito —aunque coincida con el base— cambia
+ * el hash y por tanto se detecta como conflicto.
+ */
+export function creationRequestHash(
+  product: ProductInput,
+  assignments: NormalizedBranchOffer[],
+): string {
+  const normalized = assignments.map((assignment) =>
+    assignment.priceCentsOverride == null
+      ? {
+          branchId: assignment.branchId,
+          trackStock: assignment.trackStock,
+          quantityOnHand: assignment.quantityOnHand,
+          visiblePublicly: assignment.visiblePublicly,
+        }
+      : { ...assignment },
+  );
+  return createHash("sha256")
+    .update(JSON.stringify({ product, assignments: normalized }))
+    .digest("hex");
+}
 
 /** Alta nueva: la clave pertenece al comercio y la transacción incluye historial. */
 export async function createProductWithBranches(
@@ -534,17 +577,28 @@ export async function createProductWithBranches(
     )
   )
     return { ok: false, error: "invalid_initial_stock" };
-  const ordered = assignments
+  // El override se valida aquí, no solo en la acción: `undefined` es herencia
+  // (llamadas anteriores al contrato) y un valor presente debe ser un importe
+  // entero positivo dentro del límite, igual que en el detalle.
+  if (
+    assignments.some(
+      (a) =>
+        a.priceCentsOverride !== undefined &&
+        a.priceCentsOverride !== null &&
+        !isValidAmountCents(a.priceCentsOverride),
+    )
+  )
+    return { ok: false, error: "invalid_price" };
+  const ordered: NormalizedBranchOffer[] = assignments
     .map((a) => ({
       branchId: a.branchId.toLowerCase(),
       trackStock: a.trackStock,
       quantityOnHand: a.quantityOnHand,
       visiblePublicly: a.visiblePublicly,
+      priceCentsOverride: a.priceCentsOverride ?? null,
     }))
     .sort((a, b) => a.branchId.localeCompare(b.branchId));
-  const hash = createHash("sha256")
-    .update(JSON.stringify({ product: parsed.value, assignments: ordered }))
-    .digest("hex");
+  const hash = creationRequestHash(parsed.value, ordered);
   try {
     return await db.transaction(async (tx) => {
       await tx.execute(
@@ -602,7 +656,15 @@ export async function createProductWithBranches(
       for (const assignment of ordered) {
         const [offer] = await tx
           .insert(branchOffers)
-          .values({ merchantId, productId: product.id, ...assignment })
+          .values({
+            merchantId,
+            productId: product.id,
+            branchId: assignment.branchId,
+            trackStock: assignment.trackStock,
+            quantityOnHand: assignment.quantityOnHand,
+            visiblePublicly: assignment.visiblePublicly,
+            priceCentsOverride: assignment.priceCentsOverride,
+          })
           .returning({ id: branchOffers.id });
         if (!offer) throw new Error("No se pudo crear la oferta");
         if (assignment.trackStock && assignment.quantityOnHand! > 0)

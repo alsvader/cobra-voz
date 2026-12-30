@@ -11,6 +11,21 @@ import {
 import { createProduct } from "../modules/catalog/service";
 import { assertLocalDatabase } from "../scripts/db/local-guard";
 import { expect, signIn, test } from "./support/fixtures";
+import type { Page } from "@playwright/test";
+
+/** Sin desbordamiento horizontal: el requisito del PRD a cualquier ancho. */
+async function expectNoHorizontalScroll(page: Page) {
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth + 1,
+    ),
+  ).toBe(true);
+}
+
+/** Grupo accesible de una sucursal dentro del alta. */
+function branchGroup(page: Page, name: string) {
+  return page.getByRole("group", { name: `Configuración de ${name}` });
+}
 
 for (const viewport of [
   { name: "móvil", width: 390, height: 844 },
@@ -41,13 +56,23 @@ for (const viewport of [
       if (!old.ok) throw new Error(old.error);
       await signIn(page, tenant);
       await page.goto("/productos/nuevo");
+      await expectNoHorizontalScroll(page);
       await expect(
         page.getByRole("checkbox", { name: "Principal" }),
       ).toBeChecked();
+      // La sucursal activa hereda el precio base hasta que se elige otro modo.
+      await expect(
+        branchGroup(page, "Principal").getByRole("checkbox", {
+          name: "Usar el precio base",
+        }),
+      ).toBeChecked();
+      await expect(
+        branchGroup(page, "Principal").getByLabel("Precio de esta sucursal"),
+      ).toHaveCount(0);
       await page.getByLabel("Nombre", { exact: true }).fill("Nombre ocupado");
       await page.getByLabel("Categoría", { exact: true }).fill("Café");
       await page.getByLabel(/Descripción/).fill("Con leche");
-      await page.getByLabel("Precio base").fill("50");
+      await page.getByLabel("Precio base", { exact: true }).fill("50");
       await page.getByLabel("Tipo").selectOption("bundle");
       const center = page
         .locator("div")
@@ -60,6 +85,24 @@ for (const viewport of [
       await page.getByLabel("Existencia inicial de Principal").fill("12");
       await center.getByLabel("Visible en el menú público").check();
       await page.getByRole("checkbox", { name: "Norte", exact: true }).check();
+      // Un precio propio inválido bloquea el envío y señala la sucursal.
+      await branchGroup(page, "Norte")
+        .getByRole("checkbox", { name: "Usar el precio base" })
+        .uncheck();
+      await branchGroup(page, "Norte")
+        .getByLabel("Precio de esta sucursal")
+        .fill("0");
+      await expect(
+        page.getByRole("button", { name: "Crear producto" }),
+      ).toBeDisabled();
+      await expect(
+        branchGroup(page, "Norte").getByText(
+          "El precio de Norte debe ser mayor que $0.00.",
+        ),
+      ).toBeVisible();
+      await branchGroup(page, "Norte")
+        .getByLabel("Precio de esta sucursal")
+        .fill("65.50");
       await page.getByRole("button", { name: "Crear producto" }).click();
       await expect(
         page
@@ -75,9 +118,24 @@ for (const viewport of [
       await expect(
         page.getByRole("checkbox", { name: "Norte", exact: true }),
       ).toBeChecked();
+      // El precio propio y el modo elegido sobreviven al error recuperable.
+      await expect(
+        branchGroup(page, "Norte").getByRole("checkbox", {
+          name: "Usar el precio base",
+        }),
+      ).not.toBeChecked();
+      await expect(
+        branchGroup(page, "Norte").getByLabel("Precio de esta sucursal"),
+      ).toHaveValue("65.50");
+      await expect(
+        branchGroup(page, "Principal").getByRole("checkbox", {
+          name: "Usar el precio base",
+        }),
+      ).toBeChecked();
       await page.getByLabel("Nombre", { exact: true }).fill("Café especial");
       await page.getByRole("button", { name: "Crear producto" }).click();
       await expect(page).toHaveURL(/\/productos\/[0-9a-f-]+$/);
+      await expectNoHorizontalScroll(page);
       await expect(
         page.getByRole("heading", { name: "Sucursales y existencias" }),
       ).toBeVisible();
@@ -131,6 +189,15 @@ for (const viewport of [
           .filter((offer) => !offer.trackStock)
           .map((offer) => [offer.quantityOnHand, offer.visiblePublicly]),
       ).toEqual([[null, false]]);
+      // Herencia frente a precio propio, tal como quedó en la base.
+      expect(
+        newOffers
+          .map((offer) => [offer.trackStock, offer.priceCentsOverride])
+          .sort(),
+      ).toEqual([
+        [false, 6550],
+        [true, null],
+      ]);
     } finally {
       await db
         .delete(productCreationRequests)
@@ -149,3 +216,51 @@ for (const viewport of [
     }
   });
 }
+
+test("el alta usa dos columnas desde 1024 px y una en móvil", async ({
+  page,
+  tenant,
+}) => {
+  test.setTimeout(60_000);
+  await signIn(page, tenant);
+  for (const viewport of [
+    { name: "móvil", width: 390, height: 844, twoColumns: false },
+    { name: "tableta", width: 768, height: 1024, twoColumns: false },
+    { name: "escritorio", width: 1024, height: 768, twoColumns: true },
+    { name: "escritorio ancho", width: 1440, height: 900, twoColumns: true },
+  ]) {
+    await page.setViewportSize({
+      width: viewport.width,
+      height: viewport.height,
+    });
+    await page.goto("/productos/nuevo");
+    await expect(
+      page.getByRole("heading", { name: "Agregar producto" }),
+    ).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    const boxes = await Promise.all(
+      [
+        page.getByRole("textbox", { name: "Nombre" }),
+        page.getByRole("group", { name: "Configuración de Principal" }),
+      ].map(async (locator) => {
+        const box = await locator.boundingBox();
+        if (!box) throw new Error("Elemento sin caja");
+        return box;
+      }),
+    );
+    const sideBySide = boxes[1].x >= boxes[0].x + boxes[0].width - 1;
+    expect(
+      sideBySide,
+      `${viewport.name}: datos generales y sucursales ${sideBySide ? "lado a lado" : "apilados"}`,
+    ).toBe(viewport.twoColumns);
+    // El formulario aprovecha el ancho útil en vez de quedar en 576 px.
+    const form = await page.locator("form").first().boundingBox();
+    if (viewport.twoColumns)
+      expect(form!.width).toBeGreaterThan(viewport.width * 0.5);
+    // Sin scroll horizontal a zoom 200 % del texto.
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = "200%";
+    });
+    await expectNoHorizontalScroll(page);
+  }
+});

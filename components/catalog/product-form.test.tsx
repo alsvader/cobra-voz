@@ -148,4 +148,68 @@ describe("alta de producto", () => {
     await user.click(screen.getByRole("button", { name: "Volver" }));
     expect(screen.getByRole("textbox", { name: "Nombre" })).toHaveValue("Taco");
   });
+
+  it("sin contenido lateral conserva una sola columna, como en la edición", () => {
+    const { container } = render(
+      <ProductForm
+        action={vi.fn()}
+        error={null}
+        defaults={defaults}
+        submitLabel="Crear producto"
+        categories={["Tacos"]}
+      />,
+    );
+    const form = container.querySelector("form")!;
+    expect(form.className).not.toMatch(/lg:grid/);
+    // El botón sigue al final del flujo de lectura y tabulación.
+    expect(form.lastElementChild).toContainElement(
+      screen.getByRole("button", { name: "Crear producto" }),
+    );
+  });
+
+  it("con sucursales organiza dos columnas y deja el botón al final de la segunda", () => {
+    render(
+      <ProductForm
+        action={vi.fn()}
+        error={null}
+        defaults={defaults}
+        submitLabel="Crear producto"
+        categories={["Tacos"]}
+        aside={<fieldset aria-label="Sucursales" />}
+      >
+        <input type="hidden" name="idempotencyKey" value="key" />
+      </ProductForm>,
+    );
+    const element = document.querySelector("form")!;
+    expect(element.className).toMatch(/lg:grid/);
+    expect(element.className).toMatch(/lg:grid-cols-/);
+    // Los datos generales quedan antes que sucursales en el orden del DOM.
+    const columns = element.querySelectorAll(":scope > div");
+    expect(columns).toHaveLength(2);
+    expect(columns[0]).toContainElement(
+      screen.getByRole("textbox", { name: "Nombre" }),
+    );
+    expect(columns[1]).toContainElement(
+      screen.getByRole("group", { name: "Sucursales" }),
+    );
+    expect(columns[1].lastElementChild).toBe(
+      screen.getByRole("button", { name: "Crear producto" }),
+    );
+  });
+
+  it("el aviso de error ocupa las dos columnas del alta", () => {
+    render(
+      <ProductForm
+        action={vi.fn()}
+        error="Ya tienes un producto activo con ese nombre."
+        defaults={defaults}
+        submitLabel="Crear producto"
+        categories={["Tacos"]}
+        aside={<fieldset aria-label="Sucursales" />}
+      />,
+    );
+    const notice = screen.getByRole("alert");
+    expect(notice.className).toMatch(/lg:col-span-2/);
+    expect(document.querySelector("form")!.firstElementChild).toBe(notice);
+  });
 });

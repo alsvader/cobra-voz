@@ -4,6 +4,14 @@ La migración `0032_stormy_ted_forrester.sql` es aditiva: crea `product_creation
 
 La función anterior `createProduct` permanece disponible para consumidores internos existentes y crea solo el producto, como antes. La pantalla nueva usa `createProductWithBranches`: producto, categoría, ofertas, ajustes positivos y registro de idempotencia se confirman juntos. El código previo puede leer las nuevas ofertas y ajustes sin migrar datos. El cero inicial no genera ajuste porque el esquema prohíbe delta cero.
 
+## Precio propio por sucursal en el alta
+
+`branch_offers.price_cents_override` ya aceptaba `null` (heredar el precio base) o centavos enteros; el alta ahora lo llena dentro de la misma transacción. **No hay migración**: el esquema existente ya soporta el dato.
+
+La herencia se guarda como `null`, nunca como una copia del precio base: si después cambia el precio base, la sucursal que hereda lo refleja y la que tiene precio propio lo conserva. Un precio propio igual al base sigue siendo explícito.
+
+El hash idempotente solo incluye `priceCentsOverride` cuando hay precio propio. Así, un alta sin override produce exactamente el mismo JSON y el mismo `payload_hash` que antes del despliegue: un reintento de una solicitud ya registrada sigue devolviendo el mismo producto. Cualquier cambio de precio propio —incluido quitarlo o agregarlo— cambia el hash y se rechaza como `idempotency_conflict`. `creationRequestHash` en `modules/catalog/service.ts` fija esa normalización y la prueba `reintenta sin override solicitudes registradas antes del precio por sucursal` la compara contra el hash anterior.
+
 ## Diagnóstico previo y posterior
 
 Ejecutar estas consultas **solo de lectura**, en el entorno elegido y con los permisos adecuados. Comparar los resultados para cada comercio antes y después de la ventana de despliegue; considerar altas, ventas y ajustes legítimos ocurridos durante ella. No hay que crear ofertas retrospectivas.

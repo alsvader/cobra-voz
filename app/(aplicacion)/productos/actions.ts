@@ -91,6 +91,11 @@ export async function createUnifiedProductAction(
   const assignments = ids.map((branchId) => {
     const trackStock = formData.get(`track-${branchId}`) === "on";
     const raw = String(formData.get(`quantity-${branchId}`) ?? "").trim();
+    // Solo las sucursales marcadas llegan aquí: un precio escrito en una
+    // sucursal sin seleccionar no se lee ni se envía.
+    const useBase = formData.get(`use-base-price-${branchId}`) === "on";
+    const rawPrice = String(formData.get(`price-${branchId}`) ?? "");
+    const price = useBase ? null : parseAmountToCents(rawPrice);
     return {
       branchId,
       trackStock,
@@ -100,8 +105,13 @@ export async function createUnifiedProductAction(
           ? Number(raw)
           : NaN
         : null,
+      priceCentsOverride: price === null ? null : price.ok ? price.cents : NaN,
     };
   });
+  // Se rechaza antes de abrir la transacción: ninguna oferta se escribe si
+  // una sucursal seleccionada tiene precio propio inválido.
+  if (assignments.some((a) => Number.isNaN(a.priceCentsOverride)))
+    return fail("invalid_branch_price");
   let productId: string;
   try {
     const result = await createProductWithBranches(

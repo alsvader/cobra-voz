@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { TextField } from "@/components/ui/text-field";
+import { cn } from "@/lib/utils";
 import { parseAmountToCents } from "@/modules/charges/amount";
 import type { ProductKind } from "@/modules/catalog/service";
 
@@ -15,6 +16,8 @@ export function ProductForm({
   productId,
   categories,
   children,
+  aside,
+  extraValid = true,
   pending = false,
 }: {
   action: (formData: FormData) => void | Promise<void>;
@@ -30,6 +33,14 @@ export function ProductForm({
   productId?: string;
   categories: string[];
   children?: ReactNode;
+  /**
+   * Contenido secundario (sucursales del alta). Cuando llega, el formulario
+   * usa dos columnas desde 1024 px y ocupa el ancho disponible. La edición no
+   * lo pasa y conserva la columna única de siempre.
+   */
+  aside?: ReactNode;
+  /** Validez de campos que viven fuera de este formulario (p. ej. precios). */
+  extraValid?: boolean;
   pending?: boolean;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
@@ -40,6 +51,7 @@ export function ProductForm({
       defaults.category.trim().length > 0 &&
       parseAmountToCents(defaults.price).ok,
   );
+  const canSubmit = canCreate && extraValid;
 
   useEffect(() => {
     // Alta nueva: Next deja la pantalla montada al salir (cacheComponents).
@@ -54,46 +66,9 @@ export function ProductForm({
     return () => window.removeEventListener("pageshow", onPageShow);
   }, [productId]);
 
-  return (
-    <form
-      ref={formRef}
-      data-unsaved-product={productId ? "" : undefined}
-      action={action}
-      className="flex flex-col gap-5"
-      autoComplete="off"
-      noValidate
-      onInput={(event) => {
-        if (productId) return;
-        const fields = new FormData(event.currentTarget);
-        const name = String(fields.get("productName") ?? "").trim();
-        const category = String(fields.get("category") ?? "").trim();
-        const description = String(fields.get("description") ?? "").trim();
-        const price = parseAmountToCents(String(fields.get("price") ?? ""));
-        setCanCreate(
-          name.length >= 2 &&
-            name.length <= 80 &&
-            category.length >= 1 &&
-            category.length <= 40 &&
-            description.length <= 280 &&
-            price.ok,
-        );
-      }}
-      onReset={() =>
-        setCanCreate(
-          defaults.name.trim().length >= 2 &&
-            defaults.category.trim().length > 0 &&
-            parseAmountToCents(defaults.price).ok,
-        )
-      }
-    >
-      {productId ? (
-        <input type="hidden" name="productId" value={productId} />
-      ) : null}
-      {error ? (
-        <Notice tone="error" label="Revisa el producto">
-          {error}
-        </Notice>
-      ) : null}
+  const twoColumns = aside != null;
+  const fields = (
+    <>
       <TextField
         label="Nombre"
         name="productName"
@@ -139,14 +114,84 @@ export function ProductForm({
           <option value="bundle">Paquete</option>
         </select>
       </label>
-      {children}
-      <Button
-        type="submit"
-        size="lg"
-        disabled={pending || (!productId && !canCreate)}
-      >
-        {submitLabel}
-      </Button>
+    </>
+  );
+  const submit = (
+    <Button
+      type="submit"
+      size="lg"
+      disabled={pending || (!productId && !canSubmit)}
+    >
+      {submitLabel}
+    </Button>
+  );
+  return (
+    <form
+      ref={formRef}
+      data-unsaved-product={productId ? "" : undefined}
+      action={action}
+      className={cn(
+        "flex flex-col gap-5",
+        // Desde 1024 px el alta aprovecha el ancho del shell: datos generales
+        // a la izquierda y sucursales a la derecha. La edición no pasa `aside`
+        // y conserva su columna única.
+        twoColumns &&
+          "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start lg:gap-6",
+      )}
+      autoComplete="off"
+      noValidate
+      onInput={(event) => {
+        if (productId) return;
+        const fields = new FormData(event.currentTarget);
+        const name = String(fields.get("productName") ?? "").trim();
+        const category = String(fields.get("category") ?? "").trim();
+        const description = String(fields.get("description") ?? "").trim();
+        const price = parseAmountToCents(String(fields.get("price") ?? ""));
+        const valid =
+          name.length >= 2 &&
+          name.length <= 80 &&
+          category.length >= 1 &&
+          category.length <= 40 &&
+          description.length <= 280 &&
+          price.ok;
+        setCanCreate(valid);
+      }}
+      onReset={() => {
+        setCanCreate(
+          defaults.name.trim().length >= 2 &&
+            defaults.category.trim().length > 0 &&
+            parseAmountToCents(defaults.price).ok,
+        );
+      }}
+    >
+      {productId ? (
+        <input type="hidden" name="productId" value={productId} />
+      ) : null}
+      {error ? (
+        <Notice
+          tone="error"
+          label="Revisa el producto"
+          className={twoColumns ? "lg:col-span-2" : undefined}
+        >
+          {error}
+        </Notice>
+      ) : null}
+      {twoColumns ? (
+        <>
+          <div className="flex min-w-0 flex-col gap-5">{fields}</div>
+          <div className="flex min-w-0 flex-col gap-5">
+            {aside}
+            {children}
+            {submit}
+          </div>
+        </>
+      ) : (
+        <>
+          {fields}
+          {children}
+          {submit}
+        </>
+      )}
     </form>
   );
 }

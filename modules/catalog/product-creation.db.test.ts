@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { and, eq, sql } from "drizzle-orm";
 import {
@@ -22,6 +22,7 @@ import {
   adjustOfferStock,
   createProductWithBranches,
   createProduct,
+  creationRequestHash,
   getProduct,
   listProductsForBranch,
 } from "./service";
@@ -537,4 +538,332 @@ describe("alta unificada", () => {
       await db.execute(sql`delete from auth.users where id = ${userId}`);
     }
   });
+
+  it("guarda herencia como null y el precio propio en centavos", () =>
+    withRollback(db, async (tx) => {
+      const merchant = await insertMerchant(tx);
+      const userId = await insertAuthUser(tx);
+      const [principal] = await tx
+        .select()
+        .from(branches)
+        .where(eq(branches.merchantId, merchant.id));
+      const [north] = await tx
+        .insert(branches)
+        .values({ merchantId: merchant.id, name: "Norte" })
+        .returning();
+      const result = await createProductWithBranches(
+        tx as never,
+        merchant.id,
+        userId,
+        randomUUID(),
+        input,
+        [
+          assignment(principal.id, 3),
+          { ...assignment(north.id, null), priceCentsOverride: 6550 },
+        ],
+      );
+      if (!result.ok) throw new Error(result.error);
+
+      const detail = await getProduct(
+        tx as never,
+        merchant.id,
+        result.productId,
+      );
+      expect(
+        detail?.offers
+          .map((offer) => [
+            offer.branchId,
+            offer.priceCentsOverride,
+            offer.effectivePriceCents,
+          ])
+          .sort(),
+      ).toEqual(
+        [
+          [principal.id, null, 1200],
+          [north.id, 6550, 6550],
+        ].sort(),
+      );
+
+      // Cambiar el base mueve a quien hereda y deja intacto el precio propio.
+      await tx
+        .update(products)
+        .set({ basePriceCents: 1500 })
+        .where(eq(products.id, result.productId));
+      const updated = await getProduct(
+        tx as never,
+        merchant.id,
+        result.productId,
+      );
+      const prices = new Map(
+        updated?.offers.map((offer) => [
+          offer.branchId,
+          offer.effectivePriceCents,
+        ]),
+      );
+      expect(prices.get(principal.id)).toBe(1500);
+      expect(prices.get(north.id)).toBe(6550);
+
+      // Un precio explícito igual al base sigue siendo explícito.
+      const explicit = await createProductWithBranches(
+        tx as never,
+        merchant.id,
+        userId,
+        randomUUID(),
+        { ...input, name: "Explícito" },
+        [{ ...assignment(north.id, null), priceCentsOverride: 1500 }],
+      );
+      if (!explicit.ok) throw new Error(explicit.error);
+      const explicitDetail = await getProduct(
+        tx as never,
+        merchant.id,
+        explicit.productId,
+      );
+      expect(explicitDetail?.offers[0].priceCentsOverride).toBe(1500);
+    }));
+
+  it("acepta los límites de importe y rechaza overrides inválidos sin escribir", () =>
+    withRollback(db, async (tx) => {
+      const merchant = await insertMerchant(tx);
+      const userId = await insertAuthUser(tx);
+      const [branch] = await tx
+        .select()
+        .from(branches)
+        .where(eq(branches.merchantId, merchant.id));
+      const create = (priceCentsOverride: unknown) =>
+        createProductWithBranches(
+          tx as never,
+          merchant.id,
+          userId,
+          randomUUID(),
+          { ...input, name: `Producto ${String(priceCentsOverride)}` },
+          [{ ...assignment(branch.id, null), priceCentsOverride } as never],
+        );
+
+      expect(await create(1)).toMatchObject({ ok: true });
+      expect(await create(99_999_999)).toMatchObject({ ok: true });
+      for (const price of [0, -1, 1.5, 100_000_000, NaN, Infinity])
+        expect(await create(price)).toMatchObject({ error: "invalid_price" });
+
+      const offers = await tx
+        .select({ price: branchOffers.priceCentsOverride })
+        .from(branchOffers)
+        .where(eq(branchOffers.merchantId, merchant.id));
+      expect(offers.map((offer) => offer.price).sort()).toEqual([
+        1, 99_999_999,
+      ]);
+    }));
+
+  it("excluye sucursales sin precio propio del historial y del conflicto", () =>
+    withRollback(db, async (tx) => {
+      const merchant = await insertMerchant(tx);
+      const userId = await insertAuthUser(tx);
+      const [branch] = await tx
+        .select()
+        .from(branches)
+        .where(eq(branches.merchantId, merchant.id));
+      const key = randomUUID();
+      const offers = [assignment(branch.id, null), assignment(branch.id, null)];
+      // Solo la primera asignación (por orden de sucursal) es la válida: la
+      // duplicada se rechaza antes de tocar la base.
+      expect(
+        await createProductWithBranches(
+          tx as never,
+          merchant.id,
+          userId,
+          key,
+          input,
+          offers,
+        ),
+      ).toMatchObject({ error: "invalid_branches" });
+      expect(
+        await tx
+          .select()
+          .from(products)
+          .where(eq(products.merchantId, merchant.id)),
+      ).toHaveLength(0);
+    }));
+
+  it("cambiar solo el precio propio de una solicitud repetida produce conflicto", () =>
+    withRollback(db, async (tx) => {
+      const merchant = await insertMerchant(tx);
+      const userId = await insertAuthUser(tx);
+      const [branch] = await tx
+        .select()
+        .from(branches)
+        .where(eq(branches.merchantId, merchant.id));
+      const key = randomUUID();
+      const offers = [
+        { ...assignment(branch.id, 2), priceCentsOverride: 2000 },
+      ];
+      const first = await createProductWithBranches(
+        tx as never,
+        merchant.id,
+        userId,
+        key,
+        input,
+        offers,
+      );
+      expect(first.ok).toBe(true);
+
+      expect(
+        await createProductWithBranches(
+          tx as never,
+          merchant.id,
+          userId,
+          key,
+          input,
+          [{ ...assignment(branch.id, 2), priceCentsOverride: 2500 }],
+        ),
+      ).toEqual({ ok: false, error: "idempotency_conflict" });
+
+      // Quitar el override también cambia la identidad del payload.
+      expect(
+        await createProductWithBranches(
+          tx as never,
+          merchant.id,
+          userId,
+          key,
+          input,
+          [assignment(branch.id, 2)],
+        ),
+      ).toEqual({ ok: false, error: "idempotency_conflict" });
+
+      expect(
+        await tx
+          .select()
+          .from(products)
+          .where(eq(products.merchantId, merchant.id)),
+      ).toHaveLength(1);
+      expect(
+        await tx
+          .select()
+          .from(stockAdjustments)
+          .where(eq(stockAdjustments.merchantId, merchant.id)),
+      ).toHaveLength(1);
+    }));
+
+  it("reintenta sin override solicitudes registradas antes del precio por sucursal", () =>
+    withRollback(db, async (tx) => {
+      const merchant = await insertMerchant(tx);
+      const userId = await insertAuthUser(tx);
+      const [branch] = await tx
+        .select()
+        .from(branches)
+        .where(eq(branches.merchantId, merchant.id));
+      const key = randomUUID();
+      const offers = [assignment(branch.id, 4, true)];
+      // El hash previo al despliegue: el JSON no tenía `priceCentsOverride`.
+      const legacyHash = createHash("sha256")
+        .update(
+          JSON.stringify({
+            product: {
+              name: input.name,
+              category: input.category,
+              description: input.description,
+              basePriceCents: input.basePriceCents,
+              kind: input.kind,
+            },
+            assignments: [
+              {
+                branchId: branch.id,
+                trackStock: true,
+                quantityOnHand: 4,
+                visiblePublicly: true,
+              },
+            ],
+          }),
+        )
+        .digest("hex");
+      expect(
+        creationRequestHash(
+          {
+            name: input.name,
+            category: input.category,
+            description: input.description,
+            basePriceCents: input.basePriceCents,
+            kind: input.kind,
+          },
+          [
+            {
+              branchId: branch.id,
+              trackStock: true,
+              quantityOnHand: 4,
+              visiblePublicly: true,
+              priceCentsOverride: null,
+            },
+          ],
+        ),
+      ).toBe(legacyHash);
+
+      const created = await createProductWithBranches(
+        tx as never,
+        merchant.id,
+        userId,
+        key,
+        input,
+        offers,
+      );
+      if (!created.ok) throw new Error(created.error);
+      await tx
+        .update(productCreationRequests)
+        .set({ payloadHash: legacyHash })
+        .where(
+          and(
+            eq(productCreationRequests.merchantId, merchant.id),
+            eq(productCreationRequests.idempotencyKey, key),
+          ),
+        );
+
+      // El reintento previo (sin el campo) devuelve el mismo producto.
+      expect(
+        await createProductWithBranches(
+          tx as never,
+          merchant.id,
+          userId,
+          key,
+          input,
+          offers,
+        ),
+      ).toEqual(created);
+      // Un precio propio con la misma clave sí es un cambio de datos.
+      expect(
+        await createProductWithBranches(
+          tx as never,
+          merchant.id,
+          userId,
+          key,
+          input,
+          [{ ...assignment(branch.id, 4, true), priceCentsOverride: 1200 }],
+        ),
+      ).toEqual({ ok: false, error: "idempotency_conflict" });
+    }));
+
+  it("no escribe oferta si el precio propio es inválido", () =>
+    withRollback(db, async (tx) => {
+      const merchant = await insertMerchant(tx);
+      const userId = await insertAuthUser(tx);
+      const [branch] = await tx
+        .select()
+        .from(branches)
+        .where(eq(branches.merchantId, merchant.id));
+      const result = await createProductWithBranches(
+        tx as never,
+        merchant.id,
+        userId,
+        randomUUID(),
+        input,
+        [
+          { ...assignment(branch.id, 5), priceCentsOverride: 3000 },
+          { ...assignment(branch.id, 5), priceCentsOverride: 0 },
+        ],
+      );
+      expect(result).toMatchObject({ error: "invalid_branches" });
+      for (const table of [products, branchOffers, stockAdjustments])
+        expect(
+          await tx
+            .select()
+            .from(table)
+            .where(eq(table.merchantId, merchant.id)),
+        ).toHaveLength(0);
+    }));
 });
