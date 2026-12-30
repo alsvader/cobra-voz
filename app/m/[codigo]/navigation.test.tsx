@@ -17,6 +17,7 @@ async function resolveServerChild(
 
 const { getPublicMenu } = vi.hoisted(() => ({ getPublicMenu: vi.fn() }));
 vi.mock("@/modules/menu/service", () => ({ getPublicMenu }));
+vi.mock("@/modules/menu/share", () => ({ getPublicMenuShareData: vi.fn() }));
 vi.mock("@/adapters/db/client", () => ({ getDb: () => ({}) }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),

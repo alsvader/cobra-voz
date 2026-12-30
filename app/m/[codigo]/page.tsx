@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -11,14 +10,19 @@ import { getDb } from "@/adapters/db/client";
 import { catalogLabels } from "@/modules/menu/labels";
 import { getPublicMenu } from "@/modules/menu/service";
 import { publicMenuPath } from "@/lib/routes";
+import { getPublicMenuShareData } from "@/modules/menu/share";
+import { menuShareMetadata } from "@/modules/menu/share-metadata";
 
 type Search = Promise<{ sucursal?: string; vista?: string }>;
 type Params = Promise<{ codigo: string }>;
 
-export const metadata: Metadata = {
-  title: "Menú",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata({ params }: { params: Params }) {
+  const { codigo } = await params;
+  return menuShareMetadata(
+    codigo,
+    await getPublicMenuShareData(getDb(), codigo),
+  );
+}
 
 export default function PublicMenuPage({
   params,

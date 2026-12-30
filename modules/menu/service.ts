@@ -223,6 +223,14 @@ function toBranch(row: BranchRow): PublicBranch {
   };
 }
 
+export function publishedBranchCondition(merchantId: string) {
+  return and(
+    eq(branches.merchantId, merchantId),
+    isNull(branches.disabledAt),
+    isNotNull(branches.menuPublishedAt),
+  );
+}
+
 async function publishedBranches(
   db: Database,
   merchantId: string,
@@ -241,13 +249,7 @@ async function publishedBranches(
       menuReservationMinutes: branches.menuReservationMinutes,
     })
     .from(branches)
-    .where(
-      and(
-        eq(branches.merchantId, merchantId),
-        isNull(branches.disabledAt),
-        isNotNull(branches.menuPublishedAt),
-      ),
-    )
+    .where(publishedBranchCondition(merchantId))
     .orderBy(asc(branches.name), asc(branches.id));
 }
 
