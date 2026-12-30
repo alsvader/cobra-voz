@@ -1,19 +1,22 @@
+import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { getDb } from "@/adapters/db/client";
-import { createProductAction } from "@/app/(aplicacion)/productos/actions";
-import { catalogErrorMessage } from "@/components/catalog/messages";
+import { createUnifiedProductAction } from "@/app/(aplicacion)/productos/actions";
 import { ContextSwitches } from "@/components/home/context-switches";
 import { AdminContextHeader } from "@/components/merchant/admin-context-header";
 import { CatalogFrame } from "@/components/catalog/catalog-frame";
 import { CatalogTabs } from "@/components/catalog/catalog-tabs";
-import { ProductForm } from "@/components/catalog/product-form";
+import { NewProductForm } from "@/components/catalog/new-product-form";
 import { AppShell } from "@/components/ui/app-shell";
 import { buttonVariants } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { Skeleton } from "@/components/ui/skeleton";
-import { findActiveBranchForUser } from "@/modules/branches/service";
+import {
+  findActiveBranchForUser,
+  listBranchesForMerchant,
+} from "@/modules/branches/service";
 import { listCategories } from "@/modules/catalog/service";
 import { requireMerchantContext } from "@/modules/identity/guards";
 import { getMerchantProfile } from "@/modules/merchant/service";
@@ -39,18 +42,22 @@ export default function NuevoProductoPage({
 }
 
 async function FormContent({ searchParams }: { searchParams: Search }) {
-  const params = await searchParams;
+  await searchParams;
   const { merchantId, userId } = await requireMerchantContext();
   const db = getDb();
   let categories;
   let profile;
   let branch;
+  let branches;
   try {
     [categories, profile, branch] = await Promise.all([
       listCategories(db, merchantId),
       getMerchantProfile(db, merchantId),
       findActiveBranchForUser(db, userId, merchantId),
     ]);
+    branches = await listBranchesForMerchant(db, merchantId, branch.id, {
+      includeDisabled: false,
+    });
   } catch {
     return <FormError />;
   }
@@ -84,18 +91,12 @@ async function FormContent({ searchParams }: { searchParams: Search }) {
         </header>
         <CatalogTabs current="productos" className="hidden md:block" />
         <div className="mx-auto w-full max-w-xl rounded-lg border border-border bg-surface p-4 [&_button]:text-lg [&_button]:font-bold [&_label]:font-bold md:p-6">
-          <ProductForm
-            action={createProductAction}
-            error={catalogErrorMessage(params.error)}
-            submitLabel="Crear producto"
+          <NewProductForm
+            action={createUnifiedProductAction}
             categories={categories.map((category) => category.name)}
-            defaults={{
-              name: (params.nombre ?? "").slice(0, 80),
-              category: "",
-              description: "",
-              price: "",
-              kind: "item",
-            }}
+            branches={branches}
+            activeBranchId={branch.id}
+            initialKey={randomUUID()}
           />
         </div>
       </div>

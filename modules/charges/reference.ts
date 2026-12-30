@@ -1,5 +1,3 @@
-import { randomInt } from "node:crypto";
-
 /** `numRef` de Pey: numérico, máximo 7 dígitos (0..9 999 999). */
 export const MAX_NUM_REF = 9_999_999;
 
@@ -12,10 +10,6 @@ export const QR_EXPIRATION_SECONDS = 600;
  */
 export function chargeReference(chargeId: string): string {
   return `CV-${chargeId.replaceAll("-", "").slice(0, 8).toUpperCase()}`;
-}
-
-export function randomNumRef(): number {
-  return randomInt(0, MAX_NUM_REF + 1);
 }
 
 /**

@@ -15,12 +15,6 @@ const shortcuts = [
     icon: Tags,
   },
   {
-    id: "inventario",
-    label: "Inventario",
-    href: ROUTES.inventory,
-    icon: Package,
-  },
-  {
     id: "menu",
     label: "Menú público",
     href: ROUTES.menuDesk,

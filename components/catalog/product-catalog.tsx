@@ -15,56 +15,95 @@ import { ShowMoreFooter, useShowMore } from "@/components/catalog/show-more";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatMxn } from "@/modules/charges/amount";
-import type { ProductSummary } from "@/modules/catalog/service";
+import type {
+  BranchCatalogItem,
+  ProductSummary,
+} from "@/modules/catalog/service";
 import { productPath } from "@/lib/routes";
 
 export { PAGE_SIZE as PRODUCT_PAGE_SIZE } from "@/components/catalog/show-more";
 
 /**
- * Catálogo global del negocio. La búsqueda y las categorías filtran en el
- * cliente; la sucursal activa no cambia la lista ni el precio base.
+ * Catálogo del negocio con información de la sucursal activa.
  */
 export function ProductCatalog({
   products,
   shortcuts,
   action,
+  branchName,
+  offers = [],
+  categoryOptions,
+  initialFilters,
+  onFiltersChange,
 }: {
   products: ProductSummary[];
+  branchName?: string;
+  offers?: BranchCatalogItem[];
+  categoryOptions?: string[];
+  initialFilters?: { query: string; category: string | null; stock: string };
+  onFiltersChange?: (filters: {
+    query: string;
+    category: string | null;
+    stock: string;
+  }) => void;
   /** Alta en la franja de herramientas desde desktop (G05-024). */
   action?: ReactNode;
   /** Accesos de gestión en mobile, entre los filtros y la lista; desde tablet los reemplaza CatalogTabs. */
   shortcuts?: ReactNode;
 }) {
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<string | null>(null);
+  const [query, setQuery] = useState(initialFilters?.query ?? "");
+  const [stockFilter, setStockFilter] = useState(
+    initialFilters?.stock ?? "todos",
+  );
+  const offerMap = useMemo(
+    () => new Map(offers.map((offer) => [offer.productId, offer])),
+    [offers],
+  );
+  const [category, setCategory] = useState<string | null>(
+    initialFilters?.category ?? null,
+  );
   const searchRef = useRef<HTMLInputElement>(null);
-  const categories = useMemo(() => categoriesOf(products), [products]);
+  const categories = useMemo(
+    () => categoryOptions ?? categoriesOf(products),
+    [products, categoryOptions],
+  );
   const visible = useMemo(() => {
     const text = query.trim().toLocaleLowerCase("es-MX");
     return products.filter((product) => {
       if (category && product.category !== category) return false;
+      if (
+        stockFilter !== "todos" &&
+        stockState(offerMap.get(product.id)) !== stockFilter
+      )
+        return false;
       if (!text) return true;
-      return `${product.name} ${product.category}`
-        .toLocaleLowerCase("es-MX")
-        .includes(text);
+      return [product.name, product.category].some((value) =>
+        value.toLocaleLowerCase("es-MX").includes(text),
+      );
     });
-  }, [products, query, category]);
-  const filtered = query.trim() !== "" || category != null;
+  }, [products, query, category, stockFilter, offerMap]);
+  const filtered =
+    query.trim() !== "" || category != null || stockFilter !== "todos";
   const { shown, containerRef, reset, showMore } = useShowMore(visible);
 
   function search(text: string) {
     setQuery(text);
+    onFiltersChange?.({ query: text, category, stock: stockFilter });
     reset();
   }
 
   function filterBy(name: string | null) {
     setCategory(name);
+    onFiltersChange?.({ query, category: name, stock: stockFilter });
     reset();
   }
 
   function clearFilters() {
-    search("");
-    filterBy(null);
+    setQuery("");
+    setCategory(null);
+    setStockFilter("todos");
+    onFiltersChange?.({ query: "", category: null, stock: "todos" });
+    reset();
     searchRef.current?.focus();
   }
 
@@ -90,6 +129,33 @@ export function ProductCatalog({
             <div className="hidden shrink-0 xl:ml-auto xl:flex">{action}</div>
           ) : null}
         </div>
+        {branchName ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <span>Existencias en {branchName}</span>
+            <label htmlFor="filtro-existencias">Filtrar existencias</label>
+            <select
+              id="filtro-existencias"
+              value={stockFilter}
+              onChange={(event) => {
+                setStockFilter(event.target.value);
+                onFiltersChange?.({
+                  query,
+                  category,
+                  stock: event.target.value,
+                });
+                reset();
+              }}
+              className="rounded-md border border-border bg-surface p-2"
+            >
+              <option value="todos">Todos</option>
+              <option value="sin_asignar">Sin asignar</option>
+              <option value="sin_conteo">Sin conteo</option>
+              <option value="manual">Agotado manualmente</option>
+              <option value="agotado">Agotado por existencias</option>
+              <option value="disponible">Con unidades disponibles</option>
+            </select>
+          </div>
+        ) : null}
         {shortcuts ? <div className="md:hidden">{shortcuts}</div> : null}
         <p className="sr-only" aria-live="polite">
           {filtered ? productCount(visible.length) : ""}
@@ -98,7 +164,7 @@ export function ProductCatalog({
           <EmptyState
             icon={SearchX}
             title="Ningún producto coincide"
-            description="Prueba con otro nombre o categoría. El catálogo no cambió."
+            description="Prueba con otro nombre, categoría o estado de existencias. El catálogo no cambió."
             className="rounded-lg border border-border bg-surface md:border-0 md:py-8"
             action={
               <button
@@ -118,7 +184,12 @@ export function ProductCatalog({
             >
               {shown.map((product, index) => (
                 <li key={product.id}>
-                  <ProductRow product={product} row={index} />
+                  <ProductRow
+                    product={product}
+                    row={index}
+                    offer={offerMap.get(product.id)}
+                    showStock={!!branchName}
+                  />
                 </li>
               ))}
             </ul>
@@ -133,10 +204,10 @@ export function ProductCatalog({
                       Categoría
                     </th>
                     <th scope="col" className="px-4 py-3">
-                      Precio base
+                      {branchName ? "Precio" : "Precio base"}
                     </th>
                     <th scope="col" className="px-4 py-3">
-                      Sucursales
+                      {branchName ? "Existencias" : "Sucursales"}
                     </th>
                     <th scope="col" className="w-16 px-4 py-3">
                       <span className="sr-only">Editar</span>
@@ -171,10 +242,22 @@ export function ProductCatalog({
                         {product.category}
                       </td>
                       <td className="px-4 py-2 text-base whitespace-nowrap text-foreground tabular-nums">
-                        {formatMxn(product.basePriceCents)}
+                        {formatMxn(
+                          offerMap.get(product.id)?.effectivePriceCents ??
+                            product.basePriceCents,
+                        )}
+                        {branchName && !offerMap.has(product.id) ? (
+                          <span className="block text-sm text-ink-500">
+                            Precio base
+                          </span>
+                        ) : null}
                       </td>
                       <td className="px-4 py-2 text-base whitespace-nowrap text-foreground tabular-nums">
-                        {product.offerCount}
+                        {branchName ? (
+                          <StockInfo offer={offerMap.get(product.id)} />
+                        ) : (
+                          product.offerCount
+                        )}
                       </td>
                       <td className="px-4 py-2 text-right">
                         <Link
@@ -207,9 +290,13 @@ export function ProductCatalog({
 function ProductRow({
   product,
   row,
+  offer,
+  showStock,
 }: {
   product: ProductSummary;
   row: number;
+  offer?: BranchCatalogItem;
+  showStock: boolean;
 }) {
   return (
     <Link
@@ -221,7 +308,7 @@ function ProductRow({
         productId={product.id}
         hasPhoto={product.photoObjectKey != null}
       />
-      <span className="flex min-w-0 flex-1 flex-col gap-1 min-[360px]:flex-row min-[360px]:items-center min-[360px]:gap-3">
+      <span className="flex min-w-0 flex-1 flex-col gap-2">
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="text-base font-bold break-words text-foreground">
             {product.name}
@@ -231,13 +318,19 @@ function ProductRow({
             {product.kind === "bundle" ? " · Paquete" : ""}
           </span>
         </span>
-        <span className="flex flex-col min-[360px]:shrink-0 min-[360px]:items-end min-[360px]:text-right">
-          <span className="text-xs text-ink-500">Precio base</span>
+        <span className="flex min-w-0 flex-col">
+          <span className="text-xs text-ink-500">
+            {showStock && offer ? "Precio de sucursal" : "Precio base"}
+          </span>
           <span className="text-base font-bold text-foreground tabular-nums">
-            {formatMxn(product.basePriceCents)}
+            {formatMxn(offer?.effectivePriceCents ?? product.basePriceCents)}
           </span>
           <span className="text-sm text-ink-500">
-            {branchCount(product.offerCount)}
+            {showStock ? (
+              <StockInfo offer={offer} />
+            ) : (
+              branchCount(product.offerCount)
+            )}
           </span>
         </span>
       </span>
@@ -255,4 +348,33 @@ function branchCount(count: number): string {
 
 function productCount(count: number): string {
   return count === 1 ? "1 producto" : `${count} productos`;
+}
+
+function stockState(offer?: BranchCatalogItem): string {
+  if (!offer) return "sin_asignar";
+  if (offer.availability === "sold_out") return "manual";
+  if (!offer.trackStock) return "sin_conteo";
+  return offer.availableUnits === 0 ? "agotado" : "disponible";
+}
+
+function StockInfo({ offer }: { offer?: BranchCatalogItem }) {
+  const state = stockState(offer);
+  const label: Record<string, string> = {
+    sin_asignar: "Sin asignar",
+    sin_conteo: "Sin conteo",
+    manual: "Agotado manualmente",
+    agotado: "Agotado por existencias",
+    disponible: "Disponible",
+  };
+  return (
+    <span>
+      {label[state]}
+      {offer?.trackStock ? (
+        <span className="block text-sm text-ink-500">
+          {offer.quantityOnHand} físicas · {offer.quantityReserved} reservadas ·{" "}
+          {offer.availableUnits} disponibles
+        </span>
+      ) : null}
+    </span>
+  );
 }

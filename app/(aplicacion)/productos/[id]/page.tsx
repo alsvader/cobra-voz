@@ -198,6 +198,7 @@ async function DetailContent({
             ) : (
               <div
                 className="flex h-32 items-center justify-center rounded-lg bg-canvas text-muted-foreground md:h-56 xl:h-48"
+                role="img"
                 aria-label="Sin foto de producto"
               >
                 <ImageIcon aria-hidden="true" className="size-10" />
@@ -265,6 +266,15 @@ function OfferForm({
           Cobra {formatMxn(offer.effectivePriceCents)}
         </p>
       </header>
+      <p className="text-sm text-muted-foreground">
+        {offer.availability === "sold_out"
+          ? "Agotado manualmente"
+          : offer.trackStock
+            ? (offer.quantityOnHand ?? 0) - offer.quantityReserved === 0
+              ? "Agotado por existencias"
+              : "Disponible por existencias"
+            : "Sin conteo"}
+      </p>
       <form
         id={`oferta-${offer.branchId}`}
         data-unsaved-product
@@ -274,7 +284,7 @@ function OfferForm({
         <input type="hidden" name="productId" value={productId} />
         <input type="hidden" name="branchId" value={offer.branchId} />
         <label className="flex flex-col gap-2 text-base font-bold">
-          Disponibilidad
+          Disponibilidad manual
           <select
             name="availability"
             defaultValue={offer.availability}
@@ -347,10 +357,9 @@ function InventoryCard({
       <input type="hidden" name="branchId" value={offer.branchId} />
       <h3 className="text-xl font-bold">Inventario · {offer.branchName}</h3>
       <p className="rounded-md bg-primary-soft p-3 text-lg font-bold text-teal-700">
-        {offer.quantityOnHand ?? 0} unidades en existencia
-        {offer.quantityReserved > 0
-          ? ` y ${offer.quantityReserved} apartadas`
-          : ""}
+        {offer.quantityOnHand ?? 0} unidades físicas · {offer.quantityReserved}{" "}
+        reservadas · {(offer.quantityOnHand ?? 0) - offer.quantityReserved}{" "}
+        disponibles
       </p>
       <TextField
         label="Ajuste"

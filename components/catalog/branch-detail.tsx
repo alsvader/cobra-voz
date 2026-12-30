@@ -47,7 +47,9 @@ export function BranchDetail({
       aria-label="Configuración por sucursal"
     >
       <div className="rounded-lg border border-border bg-surface p-4">
-        <h2 className="text-xl font-bold text-foreground">Sucursales</h2>
+        <h2 className="text-xl font-bold text-foreground">
+          Sucursales y existencias
+        </h2>
         <div
           className="mt-4 flex flex-wrap gap-2"
           aria-label="Seleccionar sucursal"

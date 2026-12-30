@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { CatalogTabs } from "./catalog-tabs";
 
 describe("secciones de productos", () => {
-  it("enlaza las cuatro secciones y marca solo la actual", () => {
+  it("enlaza las tres secciones y marca solo la actual", () => {
     render(<CatalogTabs current="productos" />);
 
     const nav = screen.getByRole("navigation", {
@@ -15,7 +15,6 @@ describe("secciones de productos", () => {
     ).toEqual([
       ["Productos", "/productos"],
       ["Categorías", "/productos/categorias"],
-      ["Inventario", "/productos?vista=inventario"],
       ["Menú público", "/productos/menu"],
     ]);
     expect(links[0]).toHaveAttribute("aria-current", "page");
@@ -25,9 +24,9 @@ describe("secciones de productos", () => {
   });
 
   it("puede marcar otra sección para reutilizarse fuera del catálogo", () => {
-    render(<CatalogTabs current="inventario" />);
+    render(<CatalogTabs current="menu" />);
 
-    expect(screen.getByRole("link", { name: "Inventario" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Menú público" })).toHaveAttribute(
       "aria-current",
       "page",
     );

@@ -86,6 +86,8 @@ export function ProductPhotoForm({
         ref={inputRef}
         type="file"
         name="photo"
+        aria-label="Archivo de foto del producto"
+        tabIndex={-1}
         accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
         className="sr-only"
         onChange={(event) => void selectPhoto(event.target.files?.[0])}

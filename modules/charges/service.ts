@@ -28,8 +28,8 @@ import {
   MAX_NUM_REF,
   QR_EXPIRATION_SECONDS,
   chargeReference,
-  randomNumRef,
 } from "./reference";
+import { randomNumRef } from "./random-reference";
 import type { CreateChargeInput } from "./schemas";
 import type { ChargeDto } from "./types";
 

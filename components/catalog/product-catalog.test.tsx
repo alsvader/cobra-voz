@@ -50,6 +50,46 @@ describe("catálogo de productos", () => {
     expect(paquete.querySelector("img")).toBeNull();
   });
 
+  it("distingue reservas y productos sin asignar en la sucursal activa", () => {
+    render(
+      <ProductCatalog
+        products={products}
+        branchName="Centro"
+        offers={[
+          {
+            productId: products[0].id,
+            name: products[0].name,
+            category: products[0].category,
+            kind: "item",
+            availability: "available",
+            effectivePriceCents: 5000,
+            trackStock: true,
+            quantityOnHand: 5,
+            quantityReserved: 2,
+            availableUnits: 3,
+          },
+        ]}
+      />,
+    );
+    expect(rows()[0]).toHaveTextContent(
+      "5 físicas · 2 reservadas · 3 disponibles",
+    );
+    expect(rows()[0]).toHaveTextContent("$50.00");
+    expect(rows()[1]).toHaveTextContent("Sin asignar");
+    expect(rows()[1]).toHaveTextContent("Precio base");
+    expect(rows()[1]).not.toHaveTextContent("Precio de sucursal");
+    const table = screen.getByRole("table", { hidden: true });
+    const unassignedRow = within(table).getAllByRole("row", {
+      hidden: true,
+    })[2];
+    expect(unassignedRow).toHaveTextContent("Precio base");
+    fireEvent.change(screen.getByLabelText("Filtrar existencias"), {
+      target: { value: "sin_asignar" },
+    });
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toHaveTextContent("Paquete desayuno");
+  });
+
   it("filtra por categoría real sin cambiar el catálogo", () => {
     render(<ProductCatalog products={products} />);
 

@@ -8,12 +8,22 @@ import {
 
 export const CATALOG_ERRORS: Record<string, string> = {
   invalid_name: PRODUCT_NAME_MESSAGE,
+  invalid_kind: "Elige artículo o paquete.",
   invalid_category: PRODUCT_CATEGORY_MESSAGE,
   invalid_description: "La descripción puede tener hasta 280 caracteres.",
   invalid_price: PRODUCT_PRICE_MESSAGE,
   name_taken: PRODUCT_NAME_TAKEN_MESSAGE,
   not_found: "No encontramos ese producto.",
-  branch_not_found: "Esa sucursal no es de este negocio.",
+  branch_not_found:
+    "Una sucursal no pertenece a este negocio o está deshabilitada.",
+  invalid_branches:
+    "Selecciona al menos una sucursal habilitada, sin repetirla.",
+  invalid_initial_stock:
+    "Escribe una existencia inicial entera entre 0 y 2147483647 en cada sucursal con conteo.",
+  invalid_idempotency_key:
+    "No se pudo identificar esta solicitud. Vuelve a abrir el formulario.",
+  idempotency_conflict:
+    "Esta solicitud ya se utilizó con otros datos. Revisa si el producto ya existe antes de iniciar otra alta.",
   offer_missing: "Este producto no está asignado a esa sucursal.",
   offer_in_use:
     "Esta sucursal tiene ajustes, unidades apartadas o pedidos activos. Márcalo agotado en lugar de quitarlo.",

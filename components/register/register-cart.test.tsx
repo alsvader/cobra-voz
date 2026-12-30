@@ -20,6 +20,7 @@ const offers: BranchCatalogItem[] = [
     trackStock: false,
     availableUnits: null,
     quantityOnHand: null,
+    quantityReserved: 0,
   },
   {
     productId: "22222222-2222-4222-8222-222222222222",
@@ -31,6 +32,7 @@ const offers: BranchCatalogItem[] = [
     trackStock: false,
     availableUnits: null,
     quantityOnHand: null,
+    quantityReserved: 0,
   },
 ];
 

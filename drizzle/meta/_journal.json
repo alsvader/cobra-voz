@@ -225,6 +225,13 @@
       "when": 1798586729637,
       "tag": "0031_premium_nomad",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798611798221,
+      "tag": "0032_stormy_ted_forrester",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { TextField } from "@/components/ui/text-field";
@@ -14,6 +14,8 @@ export function ProductForm({
   submitLabel,
   productId,
   categories,
+  children,
+  pending = false,
 }: {
   action: (formData: FormData) => void | Promise<void>;
   error: string | null;
@@ -27,10 +29,17 @@ export function ProductForm({
   submitLabel: string;
   productId?: string;
   categories: string[];
+  children?: ReactNode;
+  pending?: boolean;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const categoryListId = useId();
-  const [canCreate, setCanCreate] = useState(false);
+  const [canCreate, setCanCreate] = useState(
+    () =>
+      defaults.name.trim().length >= 2 &&
+      defaults.category.trim().length > 0 &&
+      parseAmountToCents(defaults.price).ok,
+  );
 
   useEffect(() => {
     // Alta nueva: Next deja la pantalla montada al salir (cacheComponents).
@@ -69,7 +78,13 @@ export function ProductForm({
             price.ok,
         );
       }}
-      onReset={() => setCanCreate(false)}
+      onReset={() =>
+        setCanCreate(
+          defaults.name.trim().length >= 2 &&
+            defaults.category.trim().length > 0 &&
+            parseAmountToCents(defaults.price).ok,
+        )
+      }
     >
       {productId ? (
         <input type="hidden" name="productId" value={productId} />
@@ -124,7 +139,12 @@ export function ProductForm({
           <option value="bundle">Paquete</option>
         </select>
       </label>
-      <Button type="submit" size="lg" disabled={!productId && !canCreate}>
+      {children}
+      <Button
+        type="submit"
+        size="lg"
+        disabled={pending || (!productId && !canCreate)}
+      >
         {submitLabel}
       </Button>
     </form>

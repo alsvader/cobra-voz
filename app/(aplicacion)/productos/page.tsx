@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Package, Plus } from "lucide-react";
 import { getDb } from "@/adapters/db/client";
 import { Logo } from "@/components/brand/logo";
@@ -15,11 +16,13 @@ import {
   CatalogFrame,
   CatalogShortcuts,
 } from "@/components/catalog/catalog-frame";
-import { InventoryList } from "@/components/catalog/inventory-list";
 import { CatalogTabs } from "@/components/catalog/catalog-tabs";
-import { ProductCatalog } from "@/components/catalog/product-catalog";
+import { ServerProductCatalog } from "@/components/catalog/server-product-catalog";
 import { findActiveBranchForUser } from "@/modules/branches/service";
-import { listBranchCatalog, listProducts } from "@/modules/catalog/service";
+import {
+  listCategories,
+  listProductsForBranch,
+} from "@/modules/catalog/service";
 import { requireMerchantContext } from "@/modules/identity/guards";
 import { getMerchantProfile } from "@/modules/merchant/service";
 import { ROUTES } from "@/lib/routes";
@@ -30,7 +33,13 @@ export const metadata: Metadata = {
   description: "Catálogo del negocio y oferta por sucursal.",
 };
 
-type Search = Promise<{ vista?: string }>;
+type SearchValues = {
+  vista?: string;
+  q?: string;
+  categoria?: string;
+  existencias?: string;
+};
+type Search = Promise<SearchValues>;
 
 export default function ProductosPage({
   searchParams,
@@ -46,24 +55,53 @@ export default function ProductosPage({
 
 async function ListContent({ searchParams }: { searchParams: Search }) {
   const query = await searchParams;
-  if (query.vista === "inventario") return <InventoryContent />;
-  return <CatalogContent />;
+  if (query.vista === "inventario") redirect(ROUTES.products);
+  return <CatalogContent query={query} />;
 }
 
 const desde = ROUTES.products;
 
-async function CatalogContent() {
+async function CatalogContent({ query }: { query: SearchValues }) {
+  const stocks = [
+    "sin_asignar",
+    "sin_conteo",
+    "manual",
+    "agotado",
+    "disponible",
+  ];
+  const filters = {
+    query: typeof query.q === "string" ? query.q.slice(0, 80) : "",
+    category:
+      typeof query.categoria === "string" ? query.categoria.slice(0, 40) : null,
+    stock:
+      typeof query.existencias === "string" &&
+      stocks.includes(query.existencias)
+        ? query.existencias
+        : "todos",
+  };
   const { merchantId, userId } = await requireMerchantContext();
   const db = getDb();
   let products;
   let profile;
   let branch;
+  let offers;
+  let categories;
   try {
-    [products, profile, branch] = await Promise.all([
-      listProducts(db, merchantId),
+    branch = await findActiveBranchForUser(db, userId, merchantId);
+    const [catalog, merchantProfile, categoryRows] = await Promise.all([
+      listProductsForBranch(db, merchantId, branch.id, {
+        ...filters,
+        category: filters.category ?? undefined,
+      }),
       getMerchantProfile(db, merchantId),
-      findActiveBranchForUser(db, userId, merchantId),
+      listCategories(db, merchantId),
     ]);
+    categories = categoryRows
+      .filter((category) => category.productCount > 0)
+      .map((category) => category.name);
+    products = catalog.products;
+    offers = catalog.offers;
+    profile = merchantProfile;
   } catch {
     return <CatalogError />;
   }
@@ -72,7 +110,7 @@ async function CatalogContent() {
     branchName: branch.name,
     desde,
   };
-  const empty = products.length === 0;
+  const empty = categories.length === 0;
   const addProduct = (className?: string) => (
     <Link
       href={ROUTES.newProduct}
@@ -118,8 +156,12 @@ async function CatalogContent() {
         ) : (
           <>
             {addProduct("w-full md:hidden")}
-            <ProductCatalog
+            <ServerProductCatalog
               products={products}
+              initialFilters={filters}
+              categoryOptions={categories}
+              branchName={branch.name}
+              offers={offers}
               shortcuts={<CatalogShortcuts current="productos" />}
               action={addProduct()}
             />
@@ -172,94 +214,6 @@ function CatalogError({
         >
           Revisa tu conexión e inténtalo de nuevo.
         </Notice>
-      </div>
-    </CatalogFrame>
-  );
-}
-
-/** Existencias de la sucursal activa dentro de Productos (S16), sin ruta nueva. */
-async function InventoryContent() {
-  const { merchantId, userId } = await requireMerchantContext();
-  const db = getDb();
-  let products;
-  let profile;
-  let branch;
-  let offers;
-  try {
-    [products, profile, branch] = await Promise.all([
-      listProducts(db, merchantId),
-      getMerchantProfile(db, merchantId),
-      findActiveBranchForUser(db, userId, merchantId),
-    ]);
-    offers = await listBranchCatalog(db, merchantId, branch.id);
-  } catch {
-    return <CatalogError current="inventario" />;
-  }
-  const photos = new Map(
-    products.map((product) => [product.id, product.photoObjectKey]),
-  );
-  const context = {
-    merchantName: profile?.name ?? "Tu comercio",
-    branchName: branch.name,
-    desde: ROUTES.inventory,
-  };
-
-  return (
-    <CatalogFrame
-      current="inventario"
-      workspaceHeader={<AdminContextHeader {...context} />}
-    >
-      <div className="flex flex-col gap-4">
-        <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 xl:mb-4">
-          <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-bold text-foreground xl:text-3xl">
-              Inventario
-            </h1>
-            <p className="text-sm text-ink-500">
-              Existencias de la sucursal {branch.name}. El ajuste se hace en la
-              ficha de cada producto.
-            </p>
-          </div>
-          <ContextSwitches
-            {...context}
-            compact
-            className="hidden max-w-[35rem] xl:flex"
-          />
-        </header>
-        <CatalogTabs current="inventario" className="hidden md:block" />
-        {offers.length === 0 ? (
-          <>
-            <EmptyState
-              icon={Package}
-              title="Esta sucursal no tiene productos"
-              description="Asígnalos desde la ficha de cada producto del catálogo."
-              className="rounded-lg border border-border bg-surface"
-              action={
-                <Link
-                  href={ROUTES.products}
-                  className={buttonVariants({ variant: "outline", size: "md" })}
-                >
-                  Ir a productos
-                </Link>
-              }
-            />
-            <CatalogShortcuts current="inventario" className="md:hidden" />
-          </>
-        ) : (
-          <InventoryList
-            branchId={branch.id}
-            shortcuts={<CatalogShortcuts current="inventario" />}
-            rows={offers.map((offer) => ({
-              productId: offer.productId,
-              name: offer.name,
-              category: offer.category,
-              photoObjectKey: photos.get(offer.productId) ?? null,
-              trackStock: offer.trackStock,
-              quantityOnHand: offer.quantityOnHand,
-              soldOut: offer.availability === "sold_out",
-            }))}
-          />
-        )}
       </div>
     </CatalogFrame>
   );

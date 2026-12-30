@@ -26,6 +26,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: lanDevOrigins(),
+  serverExternalPackages: ["pdfkit"],
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {

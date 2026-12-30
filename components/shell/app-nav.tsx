@@ -73,12 +73,6 @@ const moreChoices: Destination[] = [
     icon: Tags,
   },
   {
-    id: "inventario",
-    label: "Inventario",
-    href: ROUTES.inventory,
-    icon: Package,
-  },
-  {
     id: "menu",
     label: "Menú público",
     href: ROUTES.menuDesk,
@@ -128,7 +122,7 @@ function barClass(active: boolean) {
 function railClass(active: boolean) {
   return cn(
     "flex min-h-16 w-full flex-col items-center justify-center gap-1 rounded-md px-1 py-2 text-sm font-semibold",
-    active ? "bg-primary-soft text-primary" : "text-ink-500",
+    active ? "bg-primary-soft text-teal-700" : "text-ink-500",
   );
 }
 
@@ -136,7 +130,7 @@ function sideClass(active: boolean) {
   return cn(
     "flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-semibold",
     active
-      ? "bg-primary-soft text-primary"
+      ? "bg-primary-soft text-teal-700"
       : "text-foreground hover:bg-surface-subtle",
   );
 }
@@ -436,15 +430,6 @@ export function AppSidebar({
             icon: Tags,
           }}
           active={current === "categorias"}
-        />
-        <SideLink
-          item={{
-            id: "inventario",
-            label: "Inventario",
-            href: ROUTES.inventory,
-            icon: Package,
-          }}
-          active={current === "inventario"}
         />
         <SideLink
           item={{

@@ -1,8 +1,10 @@
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { createHash } from "node:crypto";
+import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { Database } from "@/adapters/db/create-db";
 import {
   branchOffers,
   productCategories,
+  productCreationRequests,
   products,
   saleLines,
   saleOrders,
@@ -42,6 +44,7 @@ export type CategorySummary = {
 
 export type CatalogError =
   | "invalid_name"
+  | "invalid_kind"
   | "invalid_category"
   | "invalid_description"
   | "invalid_price"
@@ -54,7 +57,11 @@ export type CatalogError =
   | "stock_remaining"
   | "stock_in_orders"
   | "invalid_adjustment"
-  | "insufficient_stock";
+  | "insufficient_stock"
+  | "invalid_branches"
+  | "invalid_initial_stock"
+  | "invalid_idempotency_key"
+  | "idempotency_conflict";
 
 export type ProductInput = {
   name: string;
@@ -221,6 +228,122 @@ export async function listProducts(
   }));
 }
 
+/** Catálogo completo con la oferta de la sucursal activa, incluidas filas sin asignar. */
+export async function listProductsForBranch(
+  db: Database,
+  merchantId: string,
+  branchId: string,
+  filters: { query?: string; category?: string; stock?: string } = {},
+): Promise<{ products: ProductSummary[]; offers: BranchCatalogItem[] }> {
+  const stockCondition =
+    filters.stock === "sin_asignar"
+      ? isNull(branchOffers.id)
+      : filters.stock === "manual"
+        ? eq(branchOffers.availability, "sold_out")
+        : filters.stock === "sin_conteo"
+          ? and(
+              eq(branchOffers.availability, "available"),
+              eq(branchOffers.trackStock, false),
+            )
+          : filters.stock === "agotado"
+            ? and(
+                eq(branchOffers.availability, "available"),
+                eq(branchOffers.trackStock, true),
+                sql`${branchOffers.quantityOnHand} = ${branchOffers.quantityReserved}`,
+              )
+            : filters.stock === "disponible"
+              ? and(
+                  eq(branchOffers.availability, "available"),
+                  eq(branchOffers.trackStock, true),
+                  sql`${branchOffers.quantityOnHand} > ${branchOffers.quantityReserved}`,
+                )
+              : undefined;
+  const query = filters.query?.trim();
+  const rows = await db
+    .select({
+      id: products.id,
+      name: products.name,
+      category: productCategories.name,
+      basePriceCents: products.basePriceCents,
+      kind: products.kind,
+      photoObjectKey: products.photoObjectKey,
+      archivedAt: products.archivedAt,
+      offerCount: sql<number>`(select count(*)::int from branch_offers all_offers where all_offers.product_id = ${products.id} and all_offers.merchant_id = ${merchantId})`,
+      offerId: branchOffers.id,
+      availability: branchOffers.availability,
+      priceCentsOverride: branchOffers.priceCentsOverride,
+      trackStock: branchOffers.trackStock,
+      quantityOnHand: branchOffers.quantityOnHand,
+      quantityReserved: branchOffers.quantityReserved,
+    })
+    .from(products)
+    .innerJoin(productCategories, eq(productCategories.id, products.categoryId))
+    .leftJoin(
+      branchOffers,
+      and(
+        eq(branchOffers.productId, products.id),
+        eq(branchOffers.merchantId, merchantId),
+        eq(branchOffers.branchId, branchId),
+      ),
+    )
+    .where(
+      and(
+        eq(products.merchantId, merchantId),
+        isNull(products.archivedAt),
+        filters.category
+          ? eq(productCategories.name, filters.category)
+          : undefined,
+        query
+          ? or(
+              sql`position(lower(${query}) in lower(${products.name})) > 0`,
+              sql`position(lower(${query}) in lower(${productCategories.name})) > 0`,
+            )
+          : undefined,
+        stockCondition,
+      ),
+    )
+    .orderBy(asc(products.name));
+  return {
+    products: rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      category: row.category,
+      basePriceCents: row.basePriceCents,
+      kind: row.kind,
+      photoObjectKey: row.photoObjectKey,
+      archivedAt: row.archivedAt,
+      offerCount: Number(row.offerCount),
+    })),
+    offers: rows.flatMap((row) =>
+      row.offerId &&
+      row.availability !== null &&
+      row.trackStock !== null &&
+      row.quantityReserved !== null
+        ? [
+            {
+              productId: row.id,
+              name: row.name,
+              category: row.category,
+              kind: row.kind,
+              availability: row.availability,
+              effectivePriceCents: effectivePriceCents(
+                row.basePriceCents,
+                row.priceCentsOverride,
+              ),
+              trackStock: row.trackStock,
+              quantityOnHand: row.quantityOnHand,
+              quantityReserved: row.quantityReserved,
+              availableUnits:
+                row.trackStock && row.quantityOnHand !== null
+                  ? row.quantityOnHand - row.quantityReserved
+                  : null,
+            },
+          ]
+        : [],
+    ),
+  };
+}
+
 export async function getProduct(
   db: Database,
   merchantId: string,
@@ -307,28 +430,24 @@ async function resolveCategory(
     .limit(1);
   if (existing) return { ok: true, categoryId: existing.id };
 
-  try {
-    const [created] = await db
-      .insert(productCategories)
-      .values({ merchantId, name })
-      .returning({ id: productCategories.id });
-    if (!created) return { ok: false, error: "invalid_category" };
-    return { ok: true, categoryId: created.id };
-  } catch (error) {
-    if (!isUniqueViolation(error)) throw error;
-    const [raced] = await db
-      .select({ id: productCategories.id })
-      .from(productCategories)
-      .where(
-        and(
-          eq(productCategories.merchantId, merchantId),
-          sql`lower(btrim(${productCategories.name})) = lower(${name})`,
-        ),
-      )
-      .limit(1);
-    if (!raced) throw error;
-    return { ok: true, categoryId: raced.id };
-  }
+  const [created] = await db
+    .insert(productCategories)
+    .values({ merchantId, name })
+    .onConflictDoNothing()
+    .returning({ id: productCategories.id });
+  if (created) return { ok: true, categoryId: created.id };
+  const [raced] = await db
+    .select({ id: productCategories.id })
+    .from(productCategories)
+    .where(
+      and(
+        eq(productCategories.merchantId, merchantId),
+        sql`lower(btrim(${productCategories.name})) = lower(${name})`,
+      ),
+    )
+    .limit(1);
+  if (!raced) throw new Error("No se pudo resolver la categoría");
+  return { ok: true, categoryId: raced.id };
 }
 
 export async function createProduct(
@@ -361,6 +480,148 @@ export async function createProduct(
         .returning({ id: products.id });
       if (!created) return { ok: false, error: "not_found" as const };
       return { ok: true as const, productId: created.id };
+    });
+  } catch (error) {
+    if (isUniqueViolation(error)) return { ok: false, error: "name_taken" };
+    throw error;
+  }
+}
+
+export type InitialBranchOffer = {
+  branchId: string;
+  trackStock: boolean;
+  quantityOnHand: number | null;
+  visiblePublicly: boolean;
+};
+
+/** Alta nueva: la clave pertenece al comercio y la transacción incluye historial. */
+export async function createProductWithBranches(
+  db: Database,
+  merchantId: string,
+  userId: string,
+  idempotencyKey: string,
+  input: ProductInput,
+  assignments: InitialBranchOffer[],
+): Promise<
+  { ok: true; productId: string } | { ok: false; error: CatalogError }
+> {
+  const parsed = parseProductInput(input);
+  if (!parsed.ok) return parsed;
+  if (input.kind !== "item" && input.kind !== "bundle")
+    return { ok: false, error: "invalid_kind" };
+  const uuid =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!uuid.test(idempotencyKey))
+    return { ok: false, error: "invalid_idempotency_key" };
+  if (
+    !Array.isArray(assignments) ||
+    !assignments.length ||
+    assignments.some((a) => !a || !uuid.test(a.branchId)) ||
+    new Set(assignments.map((a) => a.branchId.toLowerCase())).size !==
+      assignments.length
+  )
+    return { ok: false, error: "invalid_branches" };
+  if (
+    assignments.some(
+      (a) =>
+        typeof a.trackStock !== "boolean" ||
+        typeof a.visiblePublicly !== "boolean" ||
+        (a.trackStock
+          ? !Number.isInteger(a.quantityOnHand) ||
+            a.quantityOnHand! < 0 ||
+            a.quantityOnHand! > 2147483647
+          : a.quantityOnHand !== null),
+    )
+  )
+    return { ok: false, error: "invalid_initial_stock" };
+  const ordered = assignments
+    .map((a) => ({
+      branchId: a.branchId.toLowerCase(),
+      trackStock: a.trackStock,
+      quantityOnHand: a.quantityOnHand,
+      visiblePublicly: a.visiblePublicly,
+    }))
+    .sort((a, b) => a.branchId.localeCompare(b.branchId));
+  const hash = createHash("sha256")
+    .update(JSON.stringify({ product: parsed.value, assignments: ordered }))
+    .digest("hex");
+  try {
+    return await db.transaction(async (tx) => {
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${merchantId + ":" + idempotencyKey.toLowerCase()}, 0))`,
+      );
+      const [prior] = await tx
+        .select()
+        .from(productCreationRequests)
+        .where(
+          and(
+            eq(productCreationRequests.merchantId, merchantId),
+            eq(productCreationRequests.idempotencyKey, idempotencyKey),
+          ),
+        )
+        .limit(1);
+      if (prior)
+        return prior.payloadHash === hash
+          ? { ok: true as const, productId: prior.productId }
+          : { ok: false as const, error: "idempotency_conflict" as const };
+      const enabled = await tx
+        .select({ id: branches.id })
+        .from(branches)
+        .where(
+          and(
+            eq(branches.merchantId, merchantId),
+            inArray(
+              branches.id,
+              ordered.map((a) => a.branchId),
+            ),
+            isNull(branches.disabledAt),
+          ),
+        )
+        .orderBy(asc(branches.id))
+        .for("update");
+      if (enabled.length !== ordered.length)
+        return { ok: false as const, error: "branch_not_found" as const };
+      const category = await resolveCategory(
+        tx,
+        merchantId,
+        parsed.value.category,
+      );
+      if (!category.ok) return category;
+      const [product] = await tx
+        .insert(products)
+        .values({
+          merchantId,
+          categoryId: category.categoryId,
+          name: parsed.value.name,
+          description: parsed.value.description,
+          basePriceCents: parsed.value.basePriceCents,
+          kind: parsed.value.kind,
+        })
+        .returning({ id: products.id });
+      if (!product) throw new Error("No se pudo crear el producto");
+      for (const assignment of ordered) {
+        const [offer] = await tx
+          .insert(branchOffers)
+          .values({ merchantId, productId: product.id, ...assignment })
+          .returning({ id: branchOffers.id });
+        if (!offer) throw new Error("No se pudo crear la oferta");
+        if (assignment.trackStock && assignment.quantityOnHand! > 0)
+          await tx.insert(stockAdjustments).values({
+            merchantId,
+            branchOfferId: offer.id,
+            delta: assignment.quantityOnHand!,
+            quantityAfter: assignment.quantityOnHand!,
+            reason: "Existencia inicial",
+            userId,
+          });
+      }
+      await tx.insert(productCreationRequests).values({
+        merchantId,
+        idempotencyKey,
+        payloadHash: hash,
+        productId: product.id,
+      });
+      return { ok: true as const, productId: product.id };
     });
   } catch (error) {
     if (isUniqueViolation(error)) return { ok: false, error: "name_taken" };
@@ -848,6 +1109,7 @@ export type BranchCatalogItem = {
   availableUnits: number | null;
   /** Existencias de la oferta. Null si no hay conteo. No resta las apartadas. */
   quantityOnHand: number | null;
+  quantityReserved: number;
 };
 
 /** Ofertas de una sucursal, sin productos archivados. Incluye los agotados. */
@@ -896,5 +1158,6 @@ export async function listBranchCatalog(
       ? (row.quantityOnHand ?? 0) - row.quantityReserved
       : null,
     quantityOnHand: row.trackStock ? row.quantityOnHand : null,
+    quantityReserved: row.quantityReserved,
   }));
 }

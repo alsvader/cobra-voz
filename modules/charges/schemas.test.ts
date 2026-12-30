@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { MAX_NUM_REF, chargeReference, randomNumRef } from "./reference";
+import { MAX_NUM_REF, chargeReference } from "./reference";
+import { randomNumRef } from "./random-reference";
 import { chargeIdSchema, createChargeSchema } from "./schemas";
 
 const key = "0b2b8e0a-6d1c-4a43-9a53-3f5a3f0a9d11";

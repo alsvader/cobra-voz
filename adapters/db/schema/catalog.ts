@@ -198,3 +198,32 @@ export const stockAdjustments = pgTable(
     ),
   ],
 ).enableRLS();
+
+/** Solicitudes de alta completadas; la clave se limita a cada comercio. */
+export const productCreationRequests = pgTable(
+  "product_creation_requests",
+  {
+    merchantId: uuid("merchant_id")
+      .notNull()
+      .references(() => merchants.id, { onDelete: "restrict" }),
+    idempotencyKey: uuid("idempotency_key").notNull(),
+    payloadHash: text("payload_hash").notNull(),
+    productId: uuid("product_id").notNull(),
+    createdAt: timestamptz("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    unique("product_creation_requests_merchant_key").on(
+      table.merchantId,
+      table.idempotencyKey,
+    ),
+    foreignKey({
+      columns: [table.productId, table.merchantId],
+      foreignColumns: [products.id, products.merchantId],
+      name: "product_creation_requests_product_merchant_fkey",
+    }).onDelete("restrict"),
+    check(
+      "product_creation_requests_hash_format",
+      sql`${table.payloadHash} ~ '^[0-9a-f]{64}$'`,
+    ),
+  ],
+).enableRLS();

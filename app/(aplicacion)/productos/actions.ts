@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { getDb } from "@/adapters/db/client";
 import { uploadProductPhoto } from "@/adapters/storage/product-photos";
 import { loginUrl, productPath, ROUTES } from "@/lib/routes";
@@ -12,7 +13,7 @@ import {
 import {
   adjustOfferStock,
   assignProductToBranch,
-  createProduct,
+  createProductWithBranches,
   productPhotoKey,
   setProductArchived,
   setProductPhoto,
@@ -22,6 +23,8 @@ import {
   type CatalogError,
   type ProductKind,
 } from "@/modules/catalog/service";
+import { catalogErrorMessage } from "@/components/catalog/messages";
+import type { NewProductState } from "@/modules/catalog/new-product-state";
 import { resolveMerchantContext } from "@/modules/identity/session";
 
 async function requireUser() {
@@ -33,6 +36,15 @@ async function requireUser() {
         result.status === "no_merchant" ? "sin-comercio" : "sesion-expirada",
     }),
   );
+}
+
+function refreshCatalog(productId: string) {
+  revalidatePath(ROUTES.products);
+  revalidatePath(productPath(productId));
+  revalidatePath(ROUTES.caja);
+  revalidatePath(ROUTES.menuDesk);
+  revalidatePath("/productos/menu/vista");
+  revalidatePath("/m/[codigo]", "page");
 }
 
 function kindOf(value: FormDataEntryValue | null): ProductKind {
@@ -51,30 +63,65 @@ function productFields(formData: FormData) {
   };
 }
 
-function retryNew(error: string, formData: FormData): never {
-  const params = new URLSearchParams({ error });
-  const name = String(formData.get("productName") ?? "")
-    .trim()
-    .slice(0, 80);
-  if (name) params.set("nombre", name);
-  redirect(`${ROUTES.newProduct}?${params.toString()}`);
-}
-
-export async function createProductAction(formData: FormData) {
+export async function createUnifiedProductAction(
+  previous: NewProductState,
+  formData: FormData,
+): Promise<NewProductState> {
   const context = await requireUser();
-  const fields = productFields(formData);
-  if (fields.priceError) retryNew(fields.priceError, formData);
-  try {
-    const result = await createProduct(getDb(), context.merchantId, {
-      ...fields,
-      description: fields.description.trim() ? fields.description : null,
-    });
-    if (!result.ok) retryNew(result.error, formData);
-    redirect(productPath(result.productId));
-  } catch (error) {
-    if (isRedirect(error)) throw error;
-    retryNew("unavailable", formData);
+  const values: Record<string, string[]> = {};
+  for (const [key, value] of formData.entries()) {
+    if (
+      typeof value !== "string" ||
+      key.startsWith("$ACTION_") ||
+      key.length > 100
+    )
+      continue;
+    (values[key] ??= []).push(value.slice(0, 1000));
   }
+  const fail = (code: string): NewProductState => ({
+    error: catalogErrorMessage(code) ?? catalogErrorMessage("unavailable"),
+    values,
+    revision: previous.revision + 1,
+  });
+  const fields = productFields(formData);
+  if (fields.priceError) return fail(fields.priceError);
+  if (formData.get("kind") !== "item" && formData.get("kind") !== "bundle")
+    return fail("invalid_kind");
+  const ids = formData.getAll("branch").map(String);
+  const assignments = ids.map((branchId) => {
+    const trackStock = formData.get(`track-${branchId}`) === "on";
+    const raw = String(formData.get(`quantity-${branchId}`) ?? "").trim();
+    return {
+      branchId,
+      trackStock,
+      visiblePublicly: formData.get(`visible-${branchId}`) === "on",
+      quantityOnHand: trackStock
+        ? /^\d+$/.test(raw)
+          ? Number(raw)
+          : NaN
+        : null,
+    };
+  });
+  let productId: string;
+  try {
+    const result = await createProductWithBranches(
+      getDb(),
+      context.merchantId,
+      context.userId,
+      String(formData.get("idempotencyKey") ?? ""),
+      {
+        ...fields,
+        description: fields.description.trim() ? fields.description : null,
+      },
+      assignments,
+    );
+    if (!result.ok) return fail(result.error);
+    productId = result.productId;
+  } catch {
+    return fail("unavailable");
+  }
+  refreshCatalog(productId);
+  redirect(productPath(productId));
 }
 
 export async function updateProductAction(formData: FormData) {
@@ -90,6 +137,7 @@ export async function updateProductAction(formData: FormData) {
     if (!result.ok) {
       redirect(productPath(productId) + `?error=${result.error}`);
     }
+    refreshCatalog(productId);
     redirect(productPath(productId));
   }
   redirect(productPath(productId) + `?error=${failure}`);
@@ -106,6 +154,7 @@ export async function archiveProductAction(formData: FormData) {
     archived,
   );
   if (!result.ok) redirect(productPath(productId) + `?error=${result.error}`);
+  refreshCatalog(productId);
   redirect(archived ? ROUTES.products : productPath(productId));
 }
 
@@ -141,6 +190,7 @@ export async function uploadPhotoAction(formData: FormData) {
     productId,
     objectKey,
   );
+  if (saved.ok) refreshCatalog(productId);
   redirect(productPath(productId) + (saved.ok ? "" : `?error=${saved.error}`));
 }
 
@@ -154,6 +204,7 @@ export async function assignBranchAction(formData: FormData) {
     productId,
     branchId,
   );
+  if (result.ok) refreshCatalog(productId);
   redirect(offerRedirect(productId, branchId, result));
 }
 
@@ -167,6 +218,7 @@ export async function unassignBranchAction(formData: FormData) {
     productId,
     branchId,
   );
+  if (result.ok) refreshCatalog(productId);
   redirect(offerRedirect(productId, branchId, result));
 }
 
@@ -196,6 +248,7 @@ export async function updateOfferAction(formData: FormData) {
       visiblePublicly: formData.get("visiblePublicly") === "on",
     },
   );
+  if (result.ok) refreshCatalog(productId);
   redirect(offerRedirect(productId, branchId, result));
 }
 
@@ -212,6 +265,7 @@ export async function adjustStockAction(formData: FormData) {
     reason: String(formData.get("reason") ?? ""),
     userId: context.userId,
   });
+  if (result.ok) refreshCatalog(productId);
   redirect(offerRedirect(productId, branchId, result));
 }
 
@@ -223,13 +277,4 @@ function offerRedirect(
   const params = new URLSearchParams({ sucursal: branchId });
   if (!result.ok) params.set("error", result.error);
   return `${productPath(productId)}?${params.toString()}`;
-}
-
-function isRedirect(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "digest" in error &&
-    String((error as { digest?: unknown }).digest).startsWith("NEXT_REDIRECT")
-  );
 }
