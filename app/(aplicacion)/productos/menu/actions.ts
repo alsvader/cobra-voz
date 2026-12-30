@@ -2,12 +2,14 @@
 
 import { redirect } from "next/navigation";
 import { getDb } from "@/adapters/db/client";
-import { loginUrl, ROUTES } from "@/lib/routes";
+import { loginUrl } from "@/lib/routes";
 import {
   saveBranchPublication,
   saveMenuBusiness,
+  type MenuError,
 } from "@/modules/menu/service";
 import { resolveMerchantContext } from "@/modules/identity/session";
+import type { MenuSaveState } from "@/components/menu/menu-save-state";
 
 async function requireUser() {
   const result = await resolveMerchantContext();
@@ -20,30 +22,42 @@ async function requireUser() {
   );
 }
 
-function back(error?: string, branchId?: string): never {
-  const params = new URLSearchParams();
-  if (error) params.set("error", error);
-  if (branchId) params.set("sucursal", branchId);
-  const query = params.toString();
-  const path = query ? `${ROUTES.menuDesk}?${query}` : ROUTES.menuDesk;
-  redirect(path);
+type SaveResult =
+  | { ok: true; revision: number }
+  | { ok: false; error: MenuError; revision: number };
+
+/**
+ * El resultado vuelve al formulario y vive en memoria: no se escribe en la
+ * URL, así que recargar la página no repite un aviso ya resuelto.
+ */
+function toState(result: SaveResult): MenuSaveState {
+  return {
+    error: result.ok ? null : result.error,
+    saved: result.ok,
+    revision: result.revision,
+  };
 }
 
-export async function saveMenuBusinessAction(formData: FormData) {
+export async function saveMenuBusinessAction(
+  previous: MenuSaveState,
+  formData: FormData,
+): Promise<MenuSaveState> {
   const context = await requireUser();
   const result = await saveMenuBusiness(getDb(), context.merchantId, {
     whatsappPhone: String(formData.get("whatsappPhone") ?? ""),
     catalogKind: String(formData.get("catalogKind") ?? ""),
     suggestedDepositPercent: String(
-      formData.get("suggestedDepositPercent") ?? "0",
+      formData.get("suggestedDepositPercent") ?? "",
     ),
-    deliveryFee: String(formData.get("deliveryFee") ?? "0"),
+    deliveryFee: String(formData.get("deliveryFee") ?? ""),
   });
-  if (!result.ok) back(result.error);
-  redirect(`${ROUTES.menuDesk}?guardado=negocio`);
+  return toState({ ...result, revision: previous.revision + 1 });
 }
 
-export async function saveBranchPublicationAction(formData: FormData) {
+export async function saveBranchPublicationAction(
+  previous: MenuSaveState,
+  formData: FormData,
+): Promise<MenuSaveState> {
   const context = await requireUser();
   const branchId = String(formData.get("branchId") ?? "");
   const unit = String(formData.get("menuReservationUnit") ?? "");
@@ -69,6 +83,5 @@ export async function saveBranchPublicationAction(formData: FormData) {
       menuReservationMinutes: duration * multiplier,
     },
   );
-  if (!result.ok) back(result.error, branchId);
-  back(undefined, branchId);
+  return toState({ ...result, revision: previous.revision + 1 });
 }

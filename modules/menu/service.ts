@@ -22,7 +22,11 @@ export type MenuError =
   | "invalid_phone"
   | "invalid_address"
   | "invalid_kind"
-  | "invalid_order_settings";
+  | "invalid_deposit_percent"
+  | "invalid_delivery_fee"
+  | "invalid_transfer_instructions"
+  | "invalid_reservation"
+  | "invalid_payment_options";
 
 export type PublicBranch = {
   menuDeliveryEnabled?: boolean;
@@ -141,6 +145,67 @@ export function parseMenuAddress(
     return { ok: false, error: "invalid_address" };
   }
   return { ok: true, address };
+}
+
+/**
+ * Importes opcionales del negocio: vacío vale 0. El anticipo es un porcentaje
+ * entero de 0 a 100; el costo de entrega, pesos con hasta dos decimales.
+ */
+export function parseMenuAmounts(input: {
+  suggestedDepositPercent?: string;
+  deliveryFee?: string;
+}):
+  | { ok: true; suggestedDepositPercent: number; deliveryFeeCents: number }
+  | { ok: false; error: "invalid_deposit_percent" | "invalid_delivery_fee" } {
+  const percent = input.suggestedDepositPercent?.trim() ?? "";
+  const fee = input.deliveryFee?.trim() ?? "";
+  if (percent !== "" && !/^(?:100|[0-9]{1,2})$/.test(percent))
+    return { ok: false, error: "invalid_deposit_percent" };
+  if (fee !== "" && !/^\d{1,7}(?:\.\d{1,2})?$/.test(fee))
+    return { ok: false, error: "invalid_delivery_fee" };
+  const [whole, fraction = ""] = (fee === "" ? "0" : fee).split(".");
+  return {
+    ok: true,
+    suggestedDepositPercent: percent === "" ? 0 : Number(percent),
+    deliveryFeeCents: Number(whole) * 100 + Number(fraction.padEnd(2, "0")),
+  };
+}
+
+/** Opciones de pedido de una sucursal; cada regla tiene su propio error. */
+export function checkBranchOrderSettings(input: {
+  menuCodiEnabled?: boolean;
+  menuCashEnabled?: boolean;
+  menuTransferEnabled?: boolean;
+  menuTransferInstructions?: string;
+  menuReservationMinutes?: number;
+}):
+  | { ok: true; instructions: string }
+  | {
+      ok: false;
+      error:
+        | "invalid_transfer_instructions"
+        | "invalid_reservation"
+        | "invalid_payment_options";
+    } {
+  const instructions = input.menuTransferInstructions?.trim() ?? "";
+  if (instructions.length > 1000)
+    return { ok: false, error: "invalid_transfer_instructions" };
+  if (input.menuTransferEnabled && !instructions)
+    return { ok: false, error: "invalid_transfer_instructions" };
+  if (
+    input.menuReservationMinutes !== undefined &&
+    (!Number.isInteger(input.menuReservationMinutes) ||
+      input.menuReservationMinutes < 16 ||
+      input.menuReservationMinutes > 43200)
+  )
+    return { ok: false, error: "invalid_reservation" };
+  if (
+    input.menuCodiEnabled === false &&
+    input.menuCashEnabled === false &&
+    input.menuTransferEnabled === false
+  )
+    return { ok: false, error: "invalid_payment_options" };
+  return { ok: true, instructions };
 }
 
 function toBranch(row: BranchRow): PublicBranch {
@@ -464,17 +529,9 @@ export async function saveMenuBusiness(
   }
   const phone = parseMenuPhone(input.whatsappPhone);
   if (!phone.ok) return phone;
-  const percent = input.suggestedDepositPercent ?? "0";
-  const fee = input.deliveryFee ?? "0";
-  if (
-    !/^(?:100|[0-9]{1,2})$/.test(percent) ||
-    !/^\d{1,7}(?:\.\d{1,2})?$/.test(fee)
-  )
-    return { ok: false, error: "invalid_order_settings" };
-  const [whole, fraction = ""] = fee.split(".");
-  const deliveryFeeCents =
-    Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
-  const suggestedDepositPercent = Number(percent);
+  const amounts = parseMenuAmounts(input);
+  if (!amounts.ok) return amounts;
+  const { deliveryFeeCents, suggestedDepositPercent } = amounts;
 
   const [merchant] = await db
     .update(merchants)
@@ -520,19 +577,9 @@ export async function saveBranchPublication(
     menuReservationMinutes?: number;
   },
 ): Promise<{ ok: true } | { ok: false; error: MenuError }> {
-  const instructions = input.menuTransferInstructions?.trim() ?? "";
-  if (
-    instructions.length > 1000 ||
-    (input.menuTransferEnabled && !instructions) ||
-    (input.menuReservationMinutes !== undefined &&
-      (!Number.isInteger(input.menuReservationMinutes) ||
-        input.menuReservationMinutes < 16 ||
-        input.menuReservationMinutes > 43200)) ||
-    (input.menuCodiEnabled === false &&
-      input.menuCashEnabled === false &&
-      input.menuTransferEnabled === false)
-  )
-    return { ok: false, error: "invalid_order_settings" };
+  const settings = checkBranchOrderSettings(input);
+  if (!settings.ok) return settings;
+  const { instructions } = settings;
   const address = parseMenuAddress(input.address);
   if (!address.ok) return address;
   const phone = parseMenuPhone(input.whatsappPhone);

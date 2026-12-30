@@ -66,8 +66,24 @@ test("pedido a domicilio con abonos manuales", async ({ page, tenant }) => {
     });
     await signIn(page, tenant);
     await page.goto("/productos/menu");
-    await page.getByLabel("Anticipo sugerido (%)").fill("50");
+    const percent = page.getByLabel("Anticipo sugerido (%)");
     const deliveryFee = page.getByLabel("Costo de entrega a domicilio (MXN)");
+    // Anticipo y entrega son opcionales: vacíos se guardan como cero.
+    await expect(percent).toHaveValue("");
+    await expect(deliveryFee).toHaveValue("");
+    await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          response.request().method() === "POST" &&
+          response.url().includes("/productos/menu"),
+      ),
+      page.getByRole("button", { name: "Guardar negocio" }).click(),
+    ]);
+    await expect(page.getByRole("status")).toContainText(
+      "Los cambios del negocio se guardaron correctamente.",
+    );
+    await expect(page.getByText("No se guardó")).toHaveCount(0);
+    await percent.fill("50");
     await expect(deliveryFee).toHaveAttribute("type", "number");
     await deliveryFee.fill("80.25");
     await Promise.all([
@@ -81,7 +97,8 @@ test("pedido a domicilio con abonos manuales", async ({ page, tenant }) => {
     await expect(page.getByRole("status")).toContainText(
       "Los cambios del negocio se guardaron correctamente.",
     );
-    await expect(page).not.toHaveURL(/guardado=/);
+    // El aviso vive en el formulario: ni error ni guardado en la URL.
+    await expect(page).not.toHaveURL(/error=|guardado=/);
     await page.reload();
     await expect(
       page.getByText("Los cambios del negocio se guardaron correctamente."),
@@ -112,7 +129,10 @@ test("pedido a domicilio con abonos manuales", async ({ page, tenant }) => {
       ),
       branchSettings.getByRole("button", { name: "Guardar sucursal" }).click(),
     ]);
-    await expect(page).toHaveURL(/sucursal=/);
+    await expect(branchSettings.getByRole("status")).toContainText(
+      "Los cambios de la sucursal se guardaron correctamente.",
+    );
+    await expect(page).not.toHaveURL(/error=|guardado=|sucursal=/);
     await page.reload();
     await expect(branchSettings.getByLabel("Tiempo de apartado")).toHaveValue(
       "2",
