@@ -183,6 +183,44 @@ describe("carrito de caja", () => {
     expect(second.idempotencyKey).toBe(first.idempotencyKey);
     expect(push).toHaveBeenCalledWith("/cobro/charge-retry");
   });
+  it("crea una comanda sin pago y reintenta con la misma clave", async () => {
+    const user = userEvent.setup();
+    vi.mocked(fetch)
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ id: "order-1" }), { status: 201 }),
+      );
+    render(
+      <RegisterCart
+        branchId="branch-1"
+        branchName="Centro"
+        offers={offers}
+        deliveryFeeCents={500}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
+    await user.click(screen.getByRole("button", { name: "Crear comanda" }));
+    await user.type(screen.getByLabelText("Nombre del cliente"), "Ana");
+    await user.selectOptions(screen.getByLabelText("Entrega"), "delivery");
+    await user.type(screen.getByLabelText("Dirección"), "Calle 1");
+    expect(screen.getByText(/Total de la comanda/)).toHaveTextContent("$25.00");
+    await user.click(screen.getByRole("button", { name: "Guardar comanda" }));
+    expect(screen.getByLabelText("Nombre del cliente")).toBeDisabled();
+    await user.click(
+      screen.getByRole("button", { name: "Reintentar creación" }),
+    );
+    const first = JSON.parse(String(vi.mocked(fetch).mock.calls[0][1]?.body));
+    const second = JSON.parse(String(vi.mocked(fetch).mock.calls[1][1]?.body));
+    expect(first).toMatchObject({
+      customerName: "Ana",
+      whatsapp: "",
+      deliveryMethod: "delivery",
+      expectedDeliveryFeeCents: 500,
+    });
+    expect(first).not.toHaveProperty("paymentMethod");
+    expect(second.idempotencyKey).toBe(first.idempotencyKey);
+    expect(push).toHaveBeenCalledWith("/comandas?etapa=pendiente");
+  });
   it("muestra productos en tandas y reinicia al buscar", async () => {
     const user = userEvent.setup();
     const many = Array.from({ length: 35 }, (_, index) => ({

@@ -2,7 +2,7 @@
 
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Info, Plus } from "lucide-react";
+import { ClipboardList, Info, Plus } from "lucide-react";
 import { RegisterViewContext } from "@/components/register/register-frame";
 import { CashRegisterIcon } from "@/components/shell/cash-register-icon";
 import {
@@ -35,12 +35,14 @@ export function RegisterCart({
   offers,
   photoIds = [],
   pilotFixedCent = false,
+  deliveryFeeCents = 0,
 }: {
   branchId: string;
   branchName: string;
   offers: BranchCatalogItem[];
   photoIds?: string[];
   pilotFixedCent?: boolean;
+  deliveryFeeCents?: number;
 }) {
   const router = useRouter();
   const [catalog, setCatalog] = useState(offers);
@@ -60,6 +62,16 @@ export function RegisterCart({
   >(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [orderOpen, setOrderOpen] = useState(false);
+  const [customerName, setCustomerName] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
+  const [deliveryMethod, setDeliveryMethod] = useState<"pickup" | "delivery">(
+    "pickup",
+  );
+  const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [orderKey, setOrderKey] = useState<string | null>(null);
+  const [orderUncertain, setOrderUncertain] = useState(false);
+
   const [uncertain, setUncertain] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState<string | null>(null);
   const [cartStartedAt, setCartStartedAt] = useState<string | null>(null);
@@ -100,7 +112,7 @@ export function RegisterCart({
     pilotFixedCent && totalCents > 0
       ? requestedProviderCents(totalCents, { pilotFixedCent: true })
       : null;
-  const locked = busy || uncertain;
+  const locked = busy || uncertain || orderUncertain;
   const hasItems = units > 0;
   const lockedRef = useRef(locked);
   useEffect(() => {
@@ -238,6 +250,69 @@ export function RegisterCart({
     return () => window.removeEventListener("popstate", onPopState, true);
     // Solo crear una entrada al iniciar la venta, no por cada cambio de cantidad.
   }, [hasItems]);
+
+  async function createOrder() {
+    if (inFlight.current || !lines.length) return;
+    if (
+      !customerName.trim() ||
+      (deliveryMethod === "delivery" && deliveryAddress.trim().length < 2)
+    ) {
+      setMessage(
+        "Escribe el nombre del cliente y, para entrega a domicilio, la dirección.",
+      );
+      return;
+    }
+    inFlight.current = true;
+    const key = orderKey ?? newIdempotencyKey();
+    setOrderKey(key);
+    setBusy(true);
+    setMessage(null);
+    try {
+      const response = await fetch("/api/caja/comanda", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          branchId,
+          idempotencyKey: key,
+          lines: lines.map((line) => ({
+            productId: line.productId,
+            quantity: line.quantity,
+            unitPriceCents: line.effectivePriceCents,
+          })),
+          customerName,
+          whatsapp,
+          deliveryMethod,
+          deliveryAddress,
+          expectedDeliveryFeeCents:
+            deliveryMethod === "delivery" ? deliveryFeeCents : 0,
+        }),
+      });
+      const body = await response.json().catch(() => null);
+      if (!response.ok) {
+        if (response.status >= 500) {
+          setOrderUncertain(true);
+          setMessage(
+            "No pudimos verificar si se creó. Reintenta sin cambiar los datos.",
+          );
+        } else {
+          setOrderUncertain(false);
+          setOrderKey(null);
+          setMessage(body?.error?.message ?? "No pudimos crear la comanda.");
+        }
+        return;
+      }
+      navigatingToCharge.current = true;
+      router.push("/comandas?etapa=pendiente");
+    } catch {
+      setOrderUncertain(true);
+      setMessage(
+        "No pudimos verificar si se creó. Reintenta sin cambiar los datos.",
+      );
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  }
 
   async function charge() {
     if (inFlight.current || navigatingToCharge.current || lines.length === 0)
@@ -555,7 +630,7 @@ export function RegisterCart({
               <span className="text-sm font-normal">MXN</span>
             </span>
           </div>
-          {trialCents != null ? (
+          {trialCents != null && !orderOpen ? (
             <div className="flex items-center justify-center gap-2 rounded-lg border border-border bg-surface p-3 text-sm">
               <Info
                 aria-hidden="true"
@@ -571,9 +646,99 @@ export function RegisterCart({
               {message}
             </Notice>
           ) : null}
+          {orderOpen ? (
+            <div className="flex flex-col gap-3 rounded-lg border border-border p-4">
+              <h3 className="font-semibold">Datos de la comanda</h3>
+              <label className="text-sm">
+                Nombre del cliente
+                <input
+                  className="w-full rounded border p-2"
+                  maxLength={100}
+                  value={customerName}
+                  disabled={locked}
+                  onChange={(event) => setCustomerName(event.target.value)}
+                />
+              </label>
+              <label className="text-sm">
+                WhatsApp (opcional)
+                <input
+                  className="w-full rounded border p-2"
+                  inputMode="tel"
+                  maxLength={30}
+                  value={whatsapp}
+                  disabled={locked}
+                  onChange={(event) => setWhatsapp(event.target.value)}
+                />
+              </label>
+              <label className="text-sm">
+                Entrega
+                <select
+                  className="w-full rounded border p-2"
+                  value={deliveryMethod}
+                  disabled={locked}
+                  onChange={(event) =>
+                    setDeliveryMethod(
+                      event.target.value as "pickup" | "delivery",
+                    )
+                  }
+                >
+                  <option value="pickup">Pasar a recoger</option>
+                  <option value="delivery">Entrega a domicilio</option>
+                </select>
+              </label>
+              {deliveryMethod === "delivery" ? (
+                <label className="text-sm">
+                  Dirección
+                  <input
+                    className="w-full rounded border p-2"
+                    maxLength={500}
+                    value={deliveryAddress}
+                    disabled={locked}
+                    onChange={(event) => setDeliveryAddress(event.target.value)}
+                  />
+                </label>
+              ) : null}
+              {deliveryMethod === "delivery" ? (
+                <p className="text-sm">
+                  Envío: {formatMxn(deliveryFeeCents)} · Total de la comanda:{" "}
+                  {formatMxn(totalCents + deliveryFeeCents)}
+                </p>
+              ) : null}
+              <p className="text-sm">
+                El pago quedará pendiente; podrás registrar efectivo o
+                transferencia en Comandas.
+              </p>
+              <Button type="button" disabled={busy} onClick={createOrder}>
+                {busy
+                  ? "Creando…"
+                  : orderUncertain
+                    ? "Reintentar creación"
+                    : "Guardar comanda"}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={locked}
+                onClick={() => setOrderOpen(false)}
+              >
+                Volver al carrito
+              </Button>
+            </div>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              className="border-2 border-primary text-lg font-extrabold text-primary hover:bg-primary-soft"
+              disabled={lines.length === 0 || locked}
+              onClick={() => setOrderOpen(true)}
+            >
+              <ClipboardList aria-hidden="true" />
+              Crear comanda
+            </Button>
+          )}
           <Button
             className="text-lg font-extrabold"
-            disabled={lines.length === 0 || busy}
+            disabled={lines.length === 0 || busy || orderOpen || orderUncertain}
             onClick={charge}
           >
             <CashRegisterIcon aria-hidden="true" />

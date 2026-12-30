@@ -78,7 +78,11 @@ export const offerAvailability = pgEnum("offer_availability", [
 ]);
 
 /** Origen del pedido. Menú queda reservado para el PRD 02. */
-export const saleOrigin = pgEnum("sale_origin", ["caja", "menu"]);
+export const saleOrigin = pgEnum("sale_origin", [
+  "caja",
+  "menu",
+  "comanda_caja",
+]);
 
 /** Apartado de unidades contadas. `none` es un carrito sin conteo. */
 export const reservationStatus = pgEnum("reservation_status", [

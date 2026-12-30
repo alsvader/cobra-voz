@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Database } from "@/adapters/db/create-db";
 import { menuManualPayments, saleOrders } from "@/adapters/db/schema";
 import {
@@ -39,7 +39,7 @@ export async function recordManualMenuPayment(
           eq(saleOrders.id, input.orderId),
           eq(saleOrders.merchantId, input.merchantId),
           eq(saleOrders.branchId, input.branchId),
-          eq(saleOrders.origin, "menu"),
+          inArray(saleOrders.origin, ["menu", "comanda_caja"]),
         ),
       )
       .for("update")

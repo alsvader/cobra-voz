@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { catalogLabels } from "@/modules/menu/labels";
 import type { KitchenCard } from "@/modules/menu/kitchen";
-import { readyNoticeText, whatsAppLink } from "@/modules/menu/whatsapp";
+import { merchantOrderShareText, whatsAppLink } from "@/modules/menu/whatsapp";
 import { orderPath } from "@/lib/routes";
 import { formatMxn } from "@/modules/charges/amount";
 
@@ -21,10 +21,12 @@ export function KitchenBoard({
   kind,
   cards,
   appUrl,
+  initialTab = "confirmed",
 }: {
   kind: "menu" | "catalog";
   cards: KitchenCard[];
   appUrl: string;
+  initialTab?: "pending" | "confirmed";
 }) {
   const router = useRouter();
   const labels = catalogLabels(kind);
@@ -35,7 +37,7 @@ export function KitchenBoard({
     ready: labels.ready,
     delivered: labels.delivered,
   };
-  const [tab, setTab] = useState<(typeof COLUMNS)[number]>("confirmed");
+  const [tab, setTab] = useState<(typeof COLUMNS)[number]>(initialTab);
   const [message, setMessage] = useState<string | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
 
@@ -78,6 +80,7 @@ export function KitchenBoard({
         card={card}
         appUrl={appUrl}
         originLabel={labels.noun}
+        kind={kind}
         pending={pendingId === card.id}
         onAdvance={advance}
       />
@@ -143,12 +146,14 @@ function KitchenTicket({
   card,
   appUrl,
   originLabel,
+  kind,
   pending,
   onAdvance,
 }: {
   card: KitchenCard;
   appUrl: string;
   originLabel: string;
+  kind: "menu" | "catalog";
   pending: boolean;
   onAdvance: (
     orderId: string,
@@ -246,16 +251,24 @@ function KitchenTicket({
       setPaymentBusy(false);
     }
   }
-  const notice = whatsAppLink(
-    card.customerWhatsapp,
-    readyNoticeText({
-      reference: card.reference,
-      branchName: card.branchName,
-      trackingUrl: `${appUrl.replace(/\/$/, "")}${orderPath(card.accessToken)}`,
-      deliveryMethod:
-        card.deliveryMethod === "delivery" ? "delivery" : "pickup",
-    }),
-  );
+  const notice = card.accessToken
+    ? whatsAppLink(
+        card.customerWhatsapp,
+        merchantOrderShareText({
+          reference: card.reference,
+          branchName: card.branchName,
+          fulfillment: card.fulfillment,
+          catalogKind: kind,
+          deliveryMethod:
+            card.deliveryMethod === "delivery" ? "delivery" : "pickup",
+          totalCents: card.totalCents,
+          paidCents: card.paidCents,
+          paymentMethod: card.paymentMethod,
+          paymentConfirmed: card.paymentConfirmed,
+          trackingUrl: `${appUrl.replace(/\/$/, "")}${orderPath(card.accessToken)}`,
+        }),
+      )
+    : null;
 
   return (
     <article className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
@@ -263,6 +276,9 @@ function KitchenTicket({
         <h3 className="font-semibold">{card.reference}</h3>
         <span className="text-sm text-muted-foreground">{minutes} min</span>
       </header>
+      <p className="text-sm text-muted-foreground">
+        Recibido: <time dateTime={card.createdAt}>{card.createdAtLabel}</time>
+      </p>
       <p className="text-sm">Nombre: {card.customerName ?? "No disponible"}</p>
       <ul className="text-sm">
         {card.lines.map((line) => (
@@ -344,7 +360,9 @@ function KitchenTicket({
                 ? "Pago parcial"
                 : "Pago pendiente"}
       </p>
-      <p className="text-sm text-muted-foreground">{originLabel}</p>
+      <p className="text-sm text-muted-foreground">
+        {card.origin === "comanda_caja" ? "Creado en caja" : originLabel}
+      </p>
       {card.fulfillment !== "delivered" ? (
         <button
           type="button"
@@ -392,12 +410,12 @@ function KitchenTicket({
           {pending ? "Actualizando…" : "Listo"}
         </Button>
       ) : null}
-      {card.fulfillment === "ready" || card.fulfillment === "delivered" ? (
+      {notice ? (
         <a
           href={notice}
           className="inline-flex h-12 items-center justify-center rounded-button border border-border px-5 text-center text-sm font-semibold"
         >
-          Avisar por WhatsApp
+          Compartir por WhatsApp
         </a>
       ) : null}
       {card.fulfillment === "ready" ? (

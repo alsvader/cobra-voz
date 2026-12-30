@@ -85,7 +85,7 @@ export const saleOrders = pgTable(
     check("sale_orders_total_positive", sql`${table.totalCents} > 0`),
     check(
       "sale_orders_payment_method",
-      sql`${table.paymentMethod} in ('codi', 'cash', 'transfer')`,
+      sql`${table.paymentMethod} in ('codi', 'cash', 'transfer', 'pending')`,
     ),
     check(
       "sale_orders_delivery_method",

@@ -1,8 +1,8 @@
 import { formatMxn } from "@/modules/charges/amount";
 
 /** Abre WhatsApp con el texto listo. El cliente o el operador pulsa Enviar. */
-export function whatsAppLink(phone: string, text: string): string {
-  return `https://wa.me/52${phone}?text=${encodeURIComponent(text)}`;
+export function whatsAppLink(phone: string | null, text: string): string {
+  return `https://wa.me/${phone ? `52${phone}` : ""}?text=${encodeURIComponent(text)}`;
 }
 
 export function customerShareText(input: {
@@ -13,7 +13,7 @@ export function customerShareText(input: {
   receivedCents: number | null;
   statusLabel: string;
   trackingUrl: string;
-  paymentMethod?: "codi" | "cash" | "transfer";
+  paymentMethod?: "codi" | "cash" | "transfer" | "pending";
   delivery?: {
     method: "pickup" | "delivery";
     address?: string | null;
@@ -61,7 +61,7 @@ export function customerShareText(input: {
     ...money,
     ...(input.paymentMethod
       ? [
-          `Método de pago: ${{ codi: "CoDi", cash: "Efectivo", transfer: "Transferencia" }[input.paymentMethod]}`,
+          `Método de pago: ${{ codi: "CoDi", cash: "Efectivo", transfer: "Transferencia", pending: "Por definir" }[input.paymentMethod]}`,
         ]
       : []),
     `Pago: ${input.statusLabel}`,
@@ -80,5 +80,45 @@ export function readyNoticeText(input: {
       ? `Tu pedido ${input.reference} está listo para entrega a domicilio desde ${input.branchName}.`
       : `Tu pedido ${input.reference} está listo para recoger en ${input.branchName}.`,
     input.trackingUrl,
+  ].join("\n");
+}
+
+/** Mensaje que el comercio comparte desde cualquier etapa del tablero. */
+export function merchantOrderShareText(input: {
+  reference: string;
+  branchName: string;
+  fulfillment: "pending" | "confirmed" | "preparing" | "ready" | "delivered";
+  catalogKind: "menu" | "catalog";
+  deliveryMethod: "pickup" | "delivery";
+  totalCents: number;
+  paidCents: number;
+  paymentMethod: string;
+  paymentConfirmed: boolean;
+  trackingUrl: string;
+}): string {
+  const stages = {
+    pending: "Por confirmar",
+    confirmed: input.catalogKind === "catalog" ? "Recibido" : "Confirmado",
+    preparing:
+      input.catalogKind === "catalog" ? "En surtido" : "En preparación",
+    ready:
+      input.deliveryMethod === "delivery"
+        ? "Listo para entrega a domicilio"
+        : "Listo para recoger",
+    delivered: "Entregado",
+  };
+  const payment =
+    input.paymentMethod === "codi"
+      ? [`Pago: ${input.paymentConfirmed ? "Confirmado" : "En revisión"}`]
+      : [
+          `Pagado: ${formatMxn(input.paidCents)}`,
+          `Saldo pendiente: ${formatMxn(Math.max(0, input.totalCents - input.paidCents))}`,
+        ];
+  return [
+    `Pedido ${input.reference} · ${input.branchName}`,
+    `Estado: ${stages[input.fulfillment]}`,
+    `Total: ${formatMxn(input.totalCents)}`,
+    ...payment,
+    `Consulta tu pedido y su estado actualizado: ${input.trackingUrl}`,
   ].join("\n");
 }

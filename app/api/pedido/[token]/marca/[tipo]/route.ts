@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { getDb } from "@/adapters/db/client";
 import { merchants, saleOrders } from "@/adapters/db/schema";
 import { readProductPhoto } from "@/adapters/storage/product-photos";
@@ -18,7 +18,7 @@ export async function GET(
     .where(
       and(
         eq(saleOrders.publicAccessToken, token),
-        eq(saleOrders.origin, "menu"),
+        inArray(saleOrders.origin, ["menu", "comanda_caja"]),
         isNull(merchants.disabledAt),
       ),
     )

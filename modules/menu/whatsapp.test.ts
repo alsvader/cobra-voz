@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { customerShareText, readyNoticeText, whatsAppLink } from "./whatsapp";
+import {
+  customerShareText,
+  merchantOrderShareText,
+  readyNoticeText,
+  whatsAppLink,
+} from "./whatsapp";
 
 describe("avisos de WhatsApp", () => {
   it("prepara el pedido para el número de la sucursal y distingue el centavo", () => {
@@ -44,6 +49,49 @@ describe("avisos de WhatsApp", () => {
         deliveryMethod: "delivery",
       }),
     ).toContain("listo para entrega a domicilio");
+  });
+
+  it.each([
+    ["pending", "Por confirmar"],
+    ["confirmed", "Confirmado"],
+    ["preparing", "En preparación"],
+    ["ready", "Listo para recoger"],
+    ["delivered", "Entregado"],
+  ] as const)("comparte el estado %s y el saldo", (fulfillment, status) => {
+    const text = merchantOrderShareText({
+      reference: "CV-123",
+      branchName: "Centro",
+      fulfillment,
+      catalogKind: "menu",
+      deliveryMethod: "pickup",
+      totalCents: 3000,
+      paidCents: 1000,
+      paymentMethod: "pending",
+      paymentConfirmed: false,
+      trackingUrl: "https://cobravoz.test/pedido/abc",
+    });
+    expect(text).toContain(`Estado: ${status}`);
+    expect(text).toContain("Saldo pendiente: $20.00");
+    expect(text).toContain("https://cobravoz.test/pedido/abc");
+  });
+
+  it("permite elegir destinatario si no hay teléfono y no inventa un saldo CoDi", () => {
+    const text = merchantOrderShareText({
+      reference: "CV-123",
+      branchName: "Centro",
+      fulfillment: "ready",
+      catalogKind: "catalog",
+      deliveryMethod: "delivery",
+      totalCents: 3000,
+      paidCents: 0,
+      paymentMethod: "codi",
+      paymentConfirmed: true,
+      trackingUrl: "https://cobravoz.test/pedido/abc",
+    });
+    expect(text).toContain("Listo para entrega a domicilio");
+    expect(text).toContain("Pago: Confirmado");
+    expect(text).not.toContain("Saldo pendiente:");
+    expect(whatsAppLink(null, text)).toContain("https://wa.me/?text=");
   });
 
   it("incluye entrega, anticipo y método cuando se proporcionan", () => {

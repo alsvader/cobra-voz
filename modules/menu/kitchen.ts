@@ -1,6 +1,7 @@
 import {
   and,
   asc,
+  desc,
   eq,
   gte,
   inArray,
@@ -47,14 +48,17 @@ export type KitchenCard = {
   branchName: string;
   lines: KitchenLine[];
   confirmedAt: string;
+  createdAt: string;
+  createdAtLabel: string;
   waitingMinutes: number;
   fulfillment: Exclude<
     (typeof saleOrders.$inferSelect)["fulfillmentStatus"],
     never
   >;
-  customerWhatsapp: string;
+  customerWhatsapp: string | null;
   customerName: string | null;
-  accessToken: string;
+  accessToken: string | null;
+  origin: "menu" | "comanda_caja";
   paymentConfirmed: boolean;
   manualPaymentReview: boolean;
   paymentMethod: string;
@@ -169,9 +173,15 @@ export async function listKitchen(
     .where(eq(merchants.id, merchantId))
     .limit(1);
   const day = businessDayRange(merchant?.timezone, now);
+  const receivedDate = new Intl.DateTimeFormat("es-MX", {
+    timeZone: day.timeZone,
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
   const orders = await db
     .select({
       id: saleOrders.id,
+      origin: saleOrders.origin,
       chargeId: saleOrders.chargeId,
       branchName: branches.name,
       confirmedAt: saleOrders.confirmedAt,
@@ -194,13 +204,17 @@ export async function listKitchen(
       and(
         eq(saleOrders.merchantId, merchantId),
         eq(saleOrders.branchId, branchId),
-        eq(saleOrders.origin, "menu"),
+        inArray(saleOrders.origin, ["menu", "comanda_caja"]),
         isNull(saleOrders.cancelledAt),
         or(
           and(
             eq(saleOrders.fulfillmentStatus, "pending"),
             or(
-              inArray(saleOrders.paymentMethod, ["cash", "transfer"]),
+              inArray(saleOrders.paymentMethod, [
+                "cash",
+                "transfer",
+                "pending",
+              ]),
               eq(charges.status, "paid"),
               sql`exists (select 1 from ${paymentIncidents} where ${paymentIncidents.chargeId} = ${saleOrders.chargeId} and ${paymentIncidents.type} = 'review_payment' and ${paymentIncidents.status} in ('open', 'investigating'))`,
             ),
@@ -218,7 +232,11 @@ export async function listKitchen(
                 lt(saleOrders.deliveredAt, day.end),
               ),
               and(
-                inArray(saleOrders.paymentMethod, ["cash", "transfer"]),
+                inArray(saleOrders.paymentMethod, [
+                  "cash",
+                  "transfer",
+                  "pending",
+                ]),
                 sql`(select coalesce(sum(${menuManualPayments.amountCents}), 0) from ${menuManualPayments} where ${menuManualPayments.saleOrderId} = ${saleOrders.id}) < ${saleOrders.totalCents}`,
               ),
             ),
@@ -226,7 +244,7 @@ export async function listKitchen(
         ),
       ),
     )
-    .orderBy(asc(saleOrders.confirmedAt), asc(saleOrders.id));
+    .orderBy(desc(saleOrders.createdAt), desc(saleOrders.id));
 
   if (orders.length === 0) return [];
   const manual = await db
@@ -262,9 +280,7 @@ export async function listKitchen(
     .orderBy(asc(saleLines.position));
 
   return orders.flatMap((order) => {
-    if (!order.customerWhatsapp || !order.accessToken) {
-      return [];
-    }
+    if (order.origin !== "menu" && order.origin !== "comanda_caja") return [];
     const payments = manual.filter((p) => p.orderId === order.id);
     const paidCents = payments.reduce(
       (sum, payment) => sum + payment.amount,
@@ -273,12 +289,15 @@ export async function listKitchen(
     return [
       {
         id: order.id,
+        origin: order.origin,
         reference: chargeReference(order.chargeId ?? order.id),
         branchName: order.branchName,
         lines: lines
           .filter((line) => line.saleOrderId === order.id)
           .map((line) => ({ name: line.name, quantity: line.quantity })),
         confirmedAt: (order.confirmedAt ?? order.createdAt).toISOString(),
+        createdAt: order.createdAt.toISOString(),
+        createdAtLabel: receivedDate.format(order.createdAt),
         waitingMinutes: Math.max(
           0,
           Math.floor(
@@ -338,7 +357,7 @@ export async function advanceKitchenOrder(
         eq(saleOrders.id, input.orderId),
         eq(saleOrders.merchantId, input.merchantId),
         eq(saleOrders.branchId, input.branchId),
-        eq(saleOrders.origin, "menu"),
+        inArray(saleOrders.origin, ["menu", "comanda_caja"]),
         isNull(saleOrders.cancelledAt),
       ),
     )
@@ -418,14 +437,18 @@ export async function acceptReviewedMenuOrder(
             eq(saleOrders.id, input.orderId),
             eq(saleOrders.merchantId, input.merchantId),
             eq(saleOrders.branchId, input.branchId),
-            eq(saleOrders.origin, "menu"),
+            inArray(saleOrders.origin, ["menu", "comanda_caja"]),
             isNull(saleOrders.cancelledAt),
             eq(saleOrders.fulfillmentStatus, "pending"),
             or(
               eq(saleOrders.reservationStatus, "released"),
               eq(saleOrders.reservationStatus, "none"),
               and(
-                inArray(saleOrders.paymentMethod, ["cash", "transfer"]),
+                inArray(saleOrders.paymentMethod, [
+                  "cash",
+                  "transfer",
+                  "pending",
+                ]),
                 eq(saleOrders.reservationStatus, "held"),
               ),
             ),
@@ -629,7 +652,7 @@ export async function cancelMenuOrder(
           eq(saleOrders.id, input.orderId),
           eq(saleOrders.merchantId, input.merchantId),
           eq(saleOrders.branchId, input.branchId),
-          eq(saleOrders.origin, "menu"),
+          inArray(saleOrders.origin, ["menu", "comanda_caja"]),
           isNull(saleOrders.cancelledAt),
         ),
       )

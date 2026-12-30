@@ -1,4 +1,4 @@
-import { and, asc, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Database } from "@/adapters/db/create-db";
 import {
   branches,
@@ -41,7 +41,7 @@ export type TrackedOrder = {
     photoUrl: string | null;
   }>;
   totalCents: number;
-  paymentMethod?: "codi" | "cash" | "transfer";
+  paymentMethod?: "codi" | "cash" | "transfer" | "pending";
   transferInstructions?: string | null;
   reservationExpiresAt?: string | null;
   reservationStatus?: string;
@@ -69,6 +69,7 @@ export async function getTrackedOrder(
   const [order] = await db
     .select({
       id: saleOrders.id,
+      origin: saleOrders.origin,
       createdAt: saleOrders.createdAt,
       merchantId: saleOrders.merchantId,
       totalCents: saleOrders.totalCents,
@@ -109,7 +110,7 @@ export async function getTrackedOrder(
     .where(
       and(
         eq(saleOrders.publicAccessToken, accessToken),
-        eq(saleOrders.origin, "menu"),
+        inArray(saleOrders.origin, ["menu", "comanda_caja"]),
         isNull(merchants.disabledAt),
       ),
     )
@@ -207,12 +208,14 @@ export async function getTrackedOrder(
     address: order.address,
     lines: lines.map(({ productId, hasPhoto, ...line }) => ({
       ...line,
-      photoUrl: hasPhoto
-        ? `/api/m/${order.publicCode}/foto/${productId}`
-        : null,
+      photoUrl:
+        hasPhoto && order.origin === "menu"
+          ? `/api/m/${order.publicCode}/foto/${productId}`
+          : null,
     })),
     totalCents: order.totalCents,
-    paymentMethod: order.paymentMethod as "codi" | "cash" | "transfer",
+    paymentMethod: order.paymentMethod as
+      "codi" | "cash" | "transfer" | "pending",
     transferInstructions: order.transferInstructions,
     reservationExpiresAt: order.reservationExpiresAt?.toISOString() ?? null,
     reservationStatus: order.reservationStatus,

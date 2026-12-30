@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { eq } from "drizzle-orm";
+import { merchantPreferences } from "@/adapters/db/schema";
 import { getDb } from "@/adapters/db/client";
 import { isMockPeyAllowed } from "@/adapters/pey";
 import { RegisterFrame } from "@/components/register/register-frame";
@@ -33,10 +35,15 @@ async function CartContent() {
   const { merchantId, userId } = await requireMerchantContext();
   const db = getDb();
   const branch = await findActiveBranchForUser(db, userId, merchantId);
-  const [offers, products, profile] = await Promise.all([
+  const [offers, products, profile, preferences] = await Promise.all([
     listBranchCatalog(db, merchantId, branch.id),
     listProducts(db, merchantId),
     getMerchantProfile(db, merchantId),
+    db
+      .select({ deliveryFeeCents: merchantPreferences.deliveryFeeCents })
+      .from(merchantPreferences)
+      .where(eq(merchantPreferences.merchantId, merchantId))
+      .limit(1),
   ]);
   const photoIds = products
     .filter((product) => product.photoObjectKey)
@@ -64,6 +71,7 @@ async function CartContent() {
         />
       ) : (
         <RegisterCart
+          deliveryFeeCents={preferences[0]?.deliveryFeeCents ?? 0}
           branchId={branch.id}
           branchName={branch.name}
           offers={offers}

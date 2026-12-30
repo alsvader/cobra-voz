@@ -924,3 +924,228 @@ function payNotice(
     paidAt: new Date("2026-12-08T18:05:00.000Z"),
   };
 }
+
+describe("comanda creada en caja", () => {
+  it("ordena cada columna por fecha de creación, de la más nueva a la más antigua", () =>
+    withRollback(db, async (tx) => {
+      const { createRegisterOrder } = await import("./order");
+      const { listKitchen, acceptReviewedMenuOrder } =
+        await import("@/modules/menu/kitchen");
+      const setup = await offerPair(tx);
+      const ids: string[] = [];
+      for (let index = 0; index < 4; index++) {
+        const result = await createRegisterOrder(tx as never, {
+          merchantId: setup.merchant.id,
+          branchId: setup.branchId,
+          idempotencyKey: key(),
+          customerName: `Cliente ${index}`,
+          deliveryMethod: "pickup",
+          expectedDeliveryFeeCents: 0,
+          lines: [
+            { productId: setup.tacoId, quantity: 1, unitPriceCents: 2000 },
+          ],
+        });
+        if (!result.ok) throw new Error(result.error);
+        ids.push(result.id);
+        await tx
+          .update(saleOrders)
+          .set({ createdAt: new Date(2026, 0, index + 1) })
+          .where(eq(saleOrders.id, result.id));
+      }
+      for (const id of [ids[0], ids[2]]) {
+        expect(
+          await acceptReviewedMenuOrder(tx as never, {
+            merchantId: setup.merchant.id,
+            branchId: setup.branchId,
+            orderId: id,
+          }),
+        ).toMatchObject({ ok: true });
+      }
+      const cards = await listKitchen(
+        tx as never,
+        setup.merchant.id,
+        setup.branchId,
+      );
+      const newest = cards.find((card) => card.id === ids[3]);
+      const createdAt = new Date(2026, 0, 4);
+      expect(newest?.createdAt).toBe(createdAt.toISOString());
+      expect(newest?.createdAtLabel).toBe(
+        new Intl.DateTimeFormat("es-MX", {
+          timeZone: "America/Mexico_City",
+          dateStyle: "medium",
+          timeStyle: "short",
+        }).format(createdAt),
+      );
+      expect(
+        cards
+          .filter((card) => card.fulfillment === "pending")
+          .map((card) => card.id),
+      ).toEqual([ids[3], ids[1]]);
+      expect(
+        cards
+          .filter((card) => card.fulfillment === "confirmed")
+          .map((card) => card.id),
+      ).toEqual([ids[2], ids[0]]);
+    }));
+
+  it("libera el apartado al vencer o cancelar antes de confirmar", () =>
+    withRollback(db, async (tx) => {
+      const { createRegisterOrder } = await import("./order");
+      const { releaseDueManualReservations } = await import("./reservation");
+      const { cancelMenuOrder, acceptReviewedMenuOrder } =
+        await import("@/modules/menu/kitchen");
+      const setup = await counted(tx);
+      const input = {
+        merchantId: setup.merchant.id,
+        branchId: setup.branchId,
+        idempotencyKey: key(),
+        customerName: "Cliente",
+        deliveryMethod: "pickup" as const,
+        expectedDeliveryFeeCents: 0,
+        lines: [{ productId: setup.tacoId, quantity: 1, unitPriceCents: 1000 }],
+      };
+      const order = await createRegisterOrder(tx as never, input);
+      if (!order.ok) throw new Error(order.error);
+      await tx
+        .update(saleOrders)
+        .set({ reservationExpiresAt: new Date(Date.now() - 1000) })
+        .where(eq(saleOrders.id, order.id));
+      await releaseDueManualReservations(tx as never, setup.merchant.id);
+      const [released] = await tx
+        .select()
+        .from(branchOffers)
+        .where(eq(branchOffers.productId, setup.tacoId));
+      expect(released.quantityOnHand).toBe(1);
+      expect(released.quantityReserved).toBe(0);
+      const replacement = await createRegisterOrder(tx as never, {
+        ...input,
+        idempotencyKey: key(),
+      });
+      if (!replacement.ok) throw new Error(replacement.error);
+      expect(
+        await acceptReviewedMenuOrder(tx as never, {
+          merchantId: setup.merchant.id,
+          branchId: setup.branchId,
+          orderId: order.id,
+        }),
+      ).toMatchObject({ ok: false, error: "stock" });
+      expect(
+        await cancelMenuOrder(tx as never, {
+          merchantId: setup.merchant.id,
+          branchId: setup.branchId,
+          orderId: replacement.id,
+        }),
+      ).toMatchObject({ ok: true });
+      const [restored] = await tx
+        .select()
+        .from(branchOffers)
+        .where(eq(branchOffers.productId, setup.tacoId));
+      expect(restored.quantityOnHand).toBe(1);
+      expect(restored.quantityReserved).toBe(0);
+    }));
+
+  it("acepta productos ocultos, descuenta inventario, registra pagos y lo restaura al cancelar", () =>
+    withRollback(db, async (tx) => {
+      const { createRegisterOrder } = await import("./order");
+      const {
+        listKitchen,
+        advanceKitchenOrder,
+        cancelMenuOrder,
+        acceptReviewedMenuOrder,
+      } = await import("@/modules/menu/kitchen");
+      const { recordManualMenuPayment } =
+        await import("@/modules/menu/manual-payments");
+      const setup = await counted(tx);
+      const input = {
+        merchantId: setup.merchant.id,
+        branchId: setup.branchId,
+        idempotencyKey: key(),
+        customerName: "Cliente",
+        deliveryMethod: "pickup" as const,
+        expectedDeliveryFeeCents: 0,
+        lines: [{ productId: setup.tacoId, quantity: 1, unitPriceCents: 1000 }],
+      };
+      const created = await createRegisterOrder(tx as never, input);
+      expect(created.ok).toBe(true);
+      if (!created.ok) throw new Error(created.error);
+      expect(await createRegisterOrder(tx as never, input)).toMatchObject({
+        ok: true,
+        id: created.id,
+        replayed: true,
+      });
+      expect(
+        await createRegisterOrder(tx as never, {
+          ...input,
+          customerName: "Otro",
+        }),
+      ).toMatchObject({ ok: false, error: "idempotency_conflict" });
+      const [offer] = await tx
+        .select()
+        .from(branchOffers)
+        .where(eq(branchOffers.productId, setup.tacoId));
+      expect(offer.quantityOnHand).toBe(1);
+      expect(offer.quantityReserved).toBe(1);
+      expect(
+        await createRegisterOrder(tx as never, {
+          ...input,
+          idempotencyKey: key(),
+        }),
+      ).toMatchObject({ ok: false, error: "stale" });
+      expect(
+        await listKitchen(tx as never, setup.merchant.id, setup.branchId),
+      ).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: created.id,
+            origin: "comanda_caja",
+            paymentMethod: "pending",
+            fulfillment: "pending",
+          }),
+        ]),
+      );
+      expect(
+        await recordManualMenuPayment(tx as never, {
+          merchantId: setup.merchant.id,
+          branchId: setup.branchId,
+          userId: null as never,
+          orderId: created.id,
+          idempotencyKey: key(),
+          amountCents: 500,
+          method: "cash",
+        }),
+      ).toMatchObject({ ok: true, balanceCents: 500 });
+      expect(
+        await acceptReviewedMenuOrder(tx as never, {
+          merchantId: setup.merchant.id,
+          branchId: setup.branchId,
+          orderId: created.id,
+        }),
+      ).toMatchObject({ ok: true });
+      const [consumed] = await tx
+        .select()
+        .from(branchOffers)
+        .where(eq(branchOffers.productId, setup.tacoId));
+      expect(consumed.quantityOnHand).toBe(0);
+      expect(consumed.quantityReserved).toBe(0);
+      expect(
+        await advanceKitchenOrder(tx as never, {
+          merchantId: setup.merchant.id,
+          branchId: setup.branchId,
+          orderId: created.id,
+          step: "preparing",
+        }),
+      ).toMatchObject({ ok: true });
+      expect(
+        await cancelMenuOrder(tx as never, {
+          merchantId: setup.merchant.id,
+          branchId: setup.branchId,
+          orderId: created.id,
+        }),
+      ).toMatchObject({ ok: true });
+      const [restored] = await tx
+        .select()
+        .from(branchOffers)
+        .where(eq(branchOffers.productId, setup.tacoId));
+      expect(restored.quantityOnHand).toBe(1);
+    }));
+});

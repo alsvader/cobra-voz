@@ -147,9 +147,9 @@ export async function releaseManualReservation(
     .where(
       and(
         eq(saleOrders.id, orderId),
-        eq(saleOrders.origin, "menu"),
+        inArray(saleOrders.origin, ["menu", "comanda_caja"]),
         eq(saleOrders.reservationStatus, "held"),
-        inArray(saleOrders.paymentMethod, ["cash", "transfer"]),
+        inArray(saleOrders.paymentMethod, ["cash", "transfer", "pending"]),
       ),
     )
     .returning();
@@ -170,8 +170,8 @@ export async function releaseDueManualReservations(
     .where(
       and(
         eq(saleOrders.reservationStatus, "held"),
-        eq(saleOrders.origin, "menu"),
-        inArray(saleOrders.paymentMethod, ["cash", "transfer"]),
+        inArray(saleOrders.origin, ["menu", "comanda_caja"]),
+        inArray(saleOrders.paymentMethod, ["cash", "transfer", "pending"]),
         lte(saleOrders.reservationExpiresAt, now),
         merchantId ? eq(saleOrders.merchantId, merchantId) : undefined,
       ),
@@ -205,9 +205,9 @@ export async function consumeManualReservation(
     .where(
       and(
         eq(saleOrders.id, orderId),
-        eq(saleOrders.origin, "menu"),
+        inArray(saleOrders.origin, ["menu", "comanda_caja"]),
         eq(saleOrders.reservationStatus, "held"),
-        inArray(saleOrders.paymentMethod, ["cash", "transfer"]),
+        inArray(saleOrders.paymentMethod, ["cash", "transfer", "pending"]),
       ),
     )
     .returning();

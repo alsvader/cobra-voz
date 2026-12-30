@@ -12,18 +12,28 @@ import { kitchenCatalogKind, listKitchen } from "@/modules/menu/kitchen";
 
 export const metadata: Metadata = {
   title: "Comandas",
-  description: "Pedidos pagados de la sucursal, hasta la entrega.",
+  description:
+    "Pedidos de la sucursal, desde su confirmación hasta la entrega.",
 };
 
-export default function KitchenPage() {
+export default function KitchenPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ etapa?: string }>;
+}) {
   return (
     <Suspense fallback={<KitchenSkeleton />}>
-      <KitchenContent />
+      <KitchenContent searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function KitchenContent() {
+async function KitchenContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ etapa?: string }>;
+}) {
+  const { etapa } = await searchParams;
   const { merchantId, branchId } = await requireMerchantContext();
   const db = getDb();
   const [kind, cards] = await Promise.all([
@@ -45,6 +55,7 @@ async function KitchenContent() {
     >
       <h1 className="mb-4 text-2xl font-bold">{title}</h1>
       <KitchenBoard
+        initialTab={etapa === "pendiente" ? "pending" : "confirmed"}
         kind={kind}
         cards={cards}
         appUrl={getPublicConfig().appUrl}
