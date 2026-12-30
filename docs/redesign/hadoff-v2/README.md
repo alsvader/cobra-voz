@@ -15,3 +15,6 @@ High-fidelity es objetivo visual de composición, no inspiración ni imagen embe
 ## Árbol
 00 guía; 01 contexto; 02 investigación; 03 auditoría UX F02; 04 estrategia; 05 sistema; 06 grupos (solo referencias vigentes); 07 revisión integral F07; 08 auditoría implementación (247 archivos originales + dictamen/prompt); 09 ejecución; 10 prompts; 11 QA; 12 PRD; 13 histórico NO NORMATIVO (no usar como fuente activa).
 La auditoría conserva links históricos al repositorio y referencias internas. Los paths de código/capturas allí descritos son procedencia histórica, no nuevas rutas del paquete. Originales oficiales de marca y requerimientos técnicos que no están en este entorno deben leerse del repo real. El ZIP no certifica funcionamiento.
+
+## Actualización de producto: catálogo e inventario
+El [PRD de unificación de productos e inventario](12_PRD/CobraVoz_PRD_04_Unificacion_Productos_Inventario.md) prevalece sobre indicaciones anteriores que separen ambos listados. Para ejecutarlo, usa el [prompt de implementación](10_Prompts/PROMPT_UNIFICACION_PRODUCTOS_INVENTARIO.md). Las referencias visuales anteriores siguen siendo útiles para el sistema de diseño, pero no determinan la estructura funcional sustituida por el PRD.

@@ -1,0 +1,79 @@
+# PRD y plan de implementación: productos e inventario
+
+**Estado:** decisiones de producto confirmadas; implementación pendiente · **Alcance:** administración de CobraVoz · **Base:** revisión estática del código disponible; no se consultaron datos de producción ni se ejecutaron flujos en navegador.
+
+## 1. Problema y objetivo
+
+El dueño encuentra dos listados del mismo catálogo y debe crear un producto, entrar a su ficha, asignarlo a una sucursal, activar el conteo y después registrar existencias. El inventario queda visualmente separado de la información principal. El objetivo es administrar cada producto una sola vez, capturar sus existencias iniciales por sucursal durante el alta y consultar y ajustar el inventario en el mismo espacio, conservando el menú y los pedidos existentes.
+
+**Resultado buscado:** una sola entrada de navegación «Productos», con información y acciones de inventario integradas; «Menú público» sigue siendo la configuración del canal de venta, no otro catálogo.
+
+## 2. Funcionamiento actual confirmado
+
+- **Datos:** `products` contiene una sola identidad por negocio, categoría, nombre, precio base, tipo y foto; `branch_offers` vincula ese producto con cada sucursal y guarda precio específico, disponibilidad, conteo, existencia, reservas y visibilidad pública. No hay dos colecciones de productos que fusionar. El tipo `item`/`bundle` es independiente del conteo, que hoy se decide por sucursal. Los paquetes no tienen componentes. ([esquema](../../../../adapters/db/schema/catalog.ts))
+- **Alta:** se capturan nombre, categoría, descripción, precio y tipo. `createProduct` crea el producto, pero no crea ofertas por sucursal ni existencias; después redirige a la ficha. La sucursal inicial sí se asegura en el negocio, pero no se asigna automáticamente al producto. Si falla el alta, el reintento solo recupera el nombre. ([formulario](../../../../components/catalog/product-form.tsx), [acciones](../../../../app/(aplicacion)/productos/actions.ts), [servicio](../../../../modules/catalog/service.ts), [sucursales](../../../../modules/branches/service.ts))
+- **Ficha:** permite asignar cada sucursal, configurar disponibilidad, precio, conteo y visibilidad y, por separado, ajustar unidades con motivo e historial. Activar conteo parte de cero. La sucursal activa se selecciona en la ficha cuando existe. ([ficha](../../../../app/(aplicacion)/productos/[id]/page.tsx))
+- **Listados:** Productos muestra el catálogo del negocio; Inventario es `/productos?vista=inventario`, muestra solo productos asignados a la sucursal activa y envía los ajustes a la ficha. Son dos vistas de los mismos datos, no dos registros independientes. Las opciones también aparecen en la subnavegación. ([página](../../../../app/(aplicacion)/productos/page.tsx), [navegación](../../../../components/catalog/catalog-tabs.tsx))
+- **Menú:** consulta el mismo producto y oferta de sucursal; exige producto no archivado y visibilidad pública. La sucursal debe estar publicada para aparecer en el menú público. El precio específico prevalece sobre el base; se muestra agotado si se marcó así o si las unidades disponibles son cero. **Disponibles = existencia física − reservadas.** ([servicio de menú](../../../../modules/menu/service.ts))
+- **Integridad:** los ajustes exigen entero distinto de cero y motivo, registran historial y no permiten reducir existencias por debajo de las reservas. Desactivar conteo está restringido si queda existencia, reservas o ciertos pedidos activos; quitar una oferta también puede bloquearse por historial o pedidos. Los pedidos de menú reservan y consumen unidades según su flujo. ([catálogo](../../../../modules/catalog/service.ts), [checkout](../../../../modules/menu/manual-checkout.ts), [pedidos](../../../../modules/menu/kitchen.ts))
+
+## 3. Alcance y decisiones propuestas
+
+1. Conservar `products` y `branch_offers` como modelo único: la separación física representa datos compartidos y datos por sucursal, no duplicados. No fusionar filas, cambiar identificadores ni duplicar información para el menú.
+2. Retirar «Inventario» como sección de navegación independiente. En «Productos», integrar existencias de la sucursal activa en el mismo listado, junto a precio y estado, con búsqueda y filtros de categoría y existencias. Mantener acceso a categorías y menú público.
+3. Alta en una sola operación: datos del producto, selección de sucursales y configuración independiente del conteo, existencias iniciales y visibilidad en menú en cada una. La sucursal activa habilitada aparece seleccionada por defecto; si solo existe la inicial, será esa. Se pueden seleccionar otras sucursales habilitadas. Explicar el nombre de la sucursal preseleccionada y permitir cambiarla. Requerir al menos una sucursal para nuevos productos.
+4. «Contar unidades» es una opción independiente por cada sucursal seleccionada y está separada de «Artículo/Paquete». Una sucursal puede contar unidades mientras otra no. Soportar conteo tanto de artículos como de paquetes independientes. El conteo no controla ingredientes ni componentes.
+5. Al activar conteo en una sucursal, pedir para ella un entero ≥ 0 explícito; cero significa agotado por existencias, no «sin configurar». Sin conteo no pedir cantidad ni mostrar cero como existencia. Las sucursales no seleccionadas no crean oferta ni stock. Ofrecer «Visible en el menú público» para cada sucursal seleccionada, desactivado por defecto. Activarlo configura `visiblePublicly` para esa oferta; la sucursal debe estar publicada para que el producto aparezca efectivamente en el menú. No publicar la sucursal automáticamente.
+6. La ficha presenta primero los datos compartidos y, a continuación, una sección integrada «Sucursales y existencias» con sucursal, estado, precio, existencia, reservado y disponible. Desde ahí se asigna, configura y ajusta; mantener historial y motivo para ajustes posteriores. Mantener el control de visibilidad en menú y la disponibilidad manual explícitos y separados del conteo.
+7. En el listado, distinguir «Sin conteo», «Sin asignar», «Agotado manualmente», «Agotado por existencias» y unidades disponibles. En contexto de sucursal, mostrar disponibles y permitir ver existencia física y reservas. No sumar cantidades de sucursales ni presentar un total global ambiguo. Para productos no asignados, ofrecer asignación desde la ficha.
+8. Mantener la URL antigua `?vista=inventario` con redirección a Productos; conservar contexto de sucursal activa y, cuando sea posible, un filtro de inventario equivalente. Revisar todos los enlaces, accesos móviles y pruebas. El filtro es una herramienta dentro del listado, no otro catálogo.
+
+## 4. Flujos y criterios de aceptación
+
+**Crear con conteo**
+- Dado un negocio con una sucursal habilitada, al abrir el alta se ve seleccionada y se puede introducir la cantidad inicial. Al guardar 12 unidades, existe un solo producto, una oferta en esa sucursal y 12 físicas, 0 reservadas y 12 disponibles; se ve en Productos y caja según sus reglas existentes.
+- Con varias sucursales, seleccionar A y B, activar el conteo en ambas e introducir 12 y 3 crea una sola identidad y dos ofertas con esas cantidades. Las no seleccionadas no reciben oferta. No se permite guardar cantidades vacías, negativas, decimales, fuera del rango entero de base de datos ni sucursales duplicadas, deshabilitadas o ajenas al comercio. La validación se repite en servidor.
+- Es posible activar conteo en A e introducir 12, y dejarlo desactivado en B: ambas ofertas pertenecen al mismo producto, A registra 12 y B no tiene cantidad. Cambiar una selección no modifica la configuración introducida en otras sucursales. Si no se cuenta, la oferta queda con `trackStock=false`, existencia `null` y reserva 0. Cambiar tipo no cambia la elección de conteo. El alta conserva todos los datos introducidos ante un error y evita envíos duplicados.
+- La creación de categoría si corresponde, producto, ofertas e historial inicial es atómica: un error revierte todo. Para cantidades iniciales positivas, registrar un ajuste con motivo estable «Existencia inicial» y usuario; para cero no insertar ajuste de delta cero (prohibido por el esquema). El alta debe ser segura ante reintentos o doble envío, mediante una clave idempotente validada en servidor.
+
+**Consultar y ajustar**
+- En Productos, al cambiar sucursal se actualizan existencias y estado de esa sucursal; un producto sin oferta no parece tener cero unidades. Búsqueda y filtros no ocultan inadvertidamente productos no asignados; los estados vacíos explican el filtro activo.
+- La ficha muestra unidades físicas, reservadas y disponibles de cada oferta contada. Un ajuste posterior requiere motivo y actualiza lista, ficha y menú; no puede dejar la existencia por debajo de lo reservado. Las restricciones de desactivar conteo y quitar ofertas se conservan y explican con una acción apropiada.
+- Productos anteriores con conteo distinto por sucursal se muestran y editan sin cambios automáticos. Archivar sigue ocultando el producto de los listados operativos y del menú según las reglas existentes.
+
+**Menú y pedidos**
+- Al dar de alta un producto, cada opción «Visible en el menú público» comienza desactivada y se puede activar por sucursal. El alta guarda esa elección sin publicar la sucursal: una oferta marcada como visible aparece cuando su sucursal está publicada; si no lo está, la interfaz lo explica. Las ofertas no seleccionadas para publicación permanecen ocultas. Una oferta visible en una sucursal publicada usa la misma identidad, información compartida y precio efectivo. Con 5 físicas y 2 reservadas muestra 3 disponibles; con 0 disponibles o agotado manualmente se muestra agotada. Sin conteo, la disponibilidad depende del estado manual.
+- Las reservas, confirmaciones, cancelaciones y restauraciones de pedidos conservan sus reglas y aislamiento por sucursal. Una venta concurrente y un ajuste no pueden comprometer más unidades que las disponibles. La navegación al menú, vista previa, enlace y QR conservan su funcionamiento.
+
+## 5. Diseño técnico y migración
+
+- Ampliar la entrada de `createProduct` con asignaciones tipadas y validadas en servidor. Resolver sucursales habilitadas pertenecientes al comercio y validar nombres, cantidad y rango antes de escribir. Ejecutar categoría, producto, ofertas y ajustes iniciales en una transacción; las restricciones de base de datos siguen siendo la última defensa. Diseñar y persistir una clave idempotente por comercio y solicitud; responder con el mismo producto ante reintentos y rechazar reutilización con datos diferentes.
+- Construir una consulta de listado que parta de todos los productos del comercio y haga unión izquierda con la oferta de la sucursal activa; incluir precio efectivo, estado, físicas y reservas. Conservar paginación si se incorpora y filtrar en servidor de forma coherente con los conteos. Evitar exponer productos de otro negocio.
+- Reutilizar los servicios de ajustes y configuración existentes; no sobreescribir cantidades directamente al editar información compartida. Mantener bloqueo/actualizaciones condicionales y transacciones para pedidos y ajustes. Revisar invalidación de caché y actualización de las vistas después de cada mutación.
+- **Datos existentes:** no hay fusión ni deduplicación de tablas. No crear ofertas ni asignar stock a productos existentes sin oferta; conservar IDs, precios, fotos, ajustes, reservas y publicación. No convertir configuraciones mixtas. Inventariar registros sin asignación, sucursales deshabilitadas y conteos mixtos antes del despliegue con consultas de solo lectura; contrastar conteos antes y después. No modificar pedidos históricos.
+- El único cambio de esquema previsto inicialmente es el soporte de idempotencia, sujeto al diseño técnico; desplegar migración aditiva antes de activar la nueva alta. Compatibilizar llamadas existentes a `createProduct` y sus pruebas durante el despliegue. Mantener la ruta antigua y desplegar detrás de una bandera si existe mecanismo disponible; si no, introducir uno o acordar un despliegue controlado. Revertir la interfaz sin revertir ni borrar datos nuevos; la versión anterior debe seguir leyendo ofertas y ajustes creados. Verificar compatibilidad de la migración antes del lanzamiento.
+
+## 6. Plan de implementación
+
+| Fase | Entregables | Salida verificable |
+|---|---|---|
+| 1. Definición | Diseñar el alta con sucursal activa, conteo y visibilidad independientes por sucursal; definir diseño móvil y estados. | Flujos y textos aprobados. |
+| 2. Dominio y persistencia | Alta transaccional e idempotente, validación por comercio, consulta unificada y migración aditiva necesaria. | Pruebas de base de datos y concurrencia aprobadas. |
+| 3. Experiencia | Alta por sucursal, listado único, ficha integrada, filtros y ruta anterior; actualizar navegación de escritorio y móvil. | Criterios de alta, consulta y ajustes aprobados en tamaños móviles y escritorio. |
+| 4. Integración | Verificar menú, caja y ciclo de pedidos; conservar reservas, visibilidad y precios. | Pruebas de regresión y aislamiento aprobadas. |
+| 5. Despliegue | Diagnóstico previo, activación controlada, monitoreo y verificación de datos. | Sin pérdida de ofertas, reservas ni ajustes; ruta anterior funcional y reversión probada. |
+
+## 7. Verificación y medición
+
+- **Servicio/BD:** creación con una y varias sucursales, cero y sin conteo, rechazo de entrada inválida o de otro negocio, reversión total por fallo, reintentos simultáneos, preservación de historial y configuraciones mixtas, reservas y concurrencia con ajustes/pedidos.
+- **Interfaz/E2E:** alta completa con uno y varios locales, conteo mixto y publicación selectiva por sucursal, recuperación ante error, búsqueda y filtros, cambio de sucursal, producto sin asignar, edición y ajuste con motivo, URL antigua, teclado y lector de pantalla, móvil y escritorio.
+- **Regresión:** menú público y vista previa, precio sobrescrito, agotamiento manual y por reservas, publicación, archivado, caja y ciclo de pedidos existentes. Usar las pruebas existentes en `modules/catalog/catalog.db.test.ts`, `modules/menu/menu.db.test.ts` y `modules/menu/menu-order.db.test.ts` como punto de partida.
+- **Indicadores propuestos:** proporción de productos nuevos asignados a una sucursal y con stock inicial cuando usan conteo; tasa de abandono y tiempo desde alta hasta producto listo para vender; uso de ajustes y visitas a la URL anterior; errores de alta, rechazos de stock y discrepancias de reservas. Instrumentar eventos sin datos personales, establecer línea base antes del cambio y fijar metas tras observarla; comparar por negocio con una o varias sucursales.
+
+## 8. Decisiones confirmadas y riesgos
+
+- **Sucursal predeterminada — confirmado:** preseleccionar la sucursal activa habilitada; si solo existe la inicial, será esa. El usuario puede cambiar la selección.
+- **Conteo — confirmado:** configurar por separado en cada sucursal durante el alta y la edición, conservando las configuraciones mixtas existentes.
+- **Publicación — confirmado:** ofrecer la visibilidad en menú por sucursal durante el alta, desactivada por defecto. La publicación de la sucursal sigue siendo independiente.
+- **Historial y retirada de sucursal:** registrar existencias iniciales positivas crea historial y, con la regla actual, impide eliminar físicamente esa oferta. Conservar el bloqueo y explicar el motivo; diseñar una desactivación lógica por sucursal como trabajo posterior si se necesita retirarla sin perder trazabilidad.
+- **Fuera de alcance:** recetas y consumo de ingredientes, paquetes compuestos, compras a proveedores, transferencias entre sucursales, inventario fraccionario, umbrales de reposición y deduplicación de productos ya existentes. No se modifican las reglas de venta salvo que la implementación revele una incompatibilidad que deba decidirse.
