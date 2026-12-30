@@ -27,7 +27,8 @@ export const PRODUCT_NAME_TAKEN_MESSAGE =
 export const PRODUCT_CATEGORY_MESSAGE =
   "Escribe la categoría, hasta 40 caracteres.";
 export const CATEGORY_TAKEN_MESSAGE = "Ya tienes una categoría con ese nombre.";
-export const PRODUCT_PRICE_MESSAGE = "Escribe un precio mayor que $0.00.";
+export const PRODUCT_PRICE_MESSAGE =
+  "Escribe un precio de venta mayor que $0.00.";
 export const STOCK_REASON_MESSAGE =
   "Escribe el motivo del ajuste, entre 2 y 140 caracteres.";
 

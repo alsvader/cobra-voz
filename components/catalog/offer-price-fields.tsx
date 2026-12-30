@@ -20,7 +20,7 @@ export function OfferPriceFields({
           checked={useBase}
           onChange={(event) => setUseBase(event.target.checked)}
         />
-        Usar el precio base
+        Usar el precio de venta
       </label>
       <TextField
         label="Precio de esta sucursal"
@@ -33,7 +33,7 @@ export function OfferPriceFields({
             : centsToInputValue(priceCentsOverride)
         }
         disabled={useBase}
-        hint="Solo si no usas el precio base."
+        hint="Solo si no usas el precio de venta."
       />
     </>
   );

@@ -69,7 +69,7 @@ for (const viewport of [
       // La sucursal activa hereda el precio base hasta que se elige otro modo.
       await expect(
         branchGroup(page, "Principal").getByRole("checkbox", {
-          name: "Usar el precio base",
+          name: "Usar el precio de venta",
         }),
       ).toBeChecked();
       await expect(
@@ -78,7 +78,7 @@ for (const viewport of [
       await page.getByLabel("Nombre", { exact: true }).fill("Nombre ocupado");
       await page.getByLabel("Categoría", { exact: true }).fill("Café");
       await page.getByLabel(/Descripción/).fill("Con leche");
-      await page.getByLabel("Precio base", { exact: true }).fill("50");
+      await page.getByLabel("Precio de venta", { exact: true }).fill("50");
       await page.getByLabel("Tipo").selectOption("bundle");
       const center = page
         .locator("div")
@@ -93,7 +93,7 @@ for (const viewport of [
       await page.getByRole("checkbox", { name: "Norte", exact: true }).check();
       // Un precio propio inválido bloquea el envío y señala la sucursal.
       await branchGroup(page, "Norte")
-        .getByRole("checkbox", { name: "Usar el precio base" })
+        .getByRole("checkbox", { name: "Usar el precio de venta" })
         .uncheck();
       await branchGroup(page, "Norte")
         .getByLabel("Precio de esta sucursal")
@@ -127,7 +127,7 @@ for (const viewport of [
       // El precio propio y el modo elegido sobreviven al error recuperable.
       await expect(
         branchGroup(page, "Norte").getByRole("checkbox", {
-          name: "Usar el precio base",
+          name: "Usar el precio de venta",
         }),
       ).not.toBeChecked();
       await expect(
@@ -135,7 +135,7 @@ for (const viewport of [
       ).toHaveValue("65.50");
       await expect(
         branchGroup(page, "Principal").getByRole("checkbox", {
-          name: "Usar el precio base",
+          name: "Usar el precio de venta",
         }),
       ).toBeChecked();
       await page.getByLabel("Nombre", { exact: true }).fill("Café especial");
@@ -166,7 +166,7 @@ for (const viewport of [
         viewport.width < 1024
           ? list.getByRole("link", { name: /Nombre ocupado/ })
           : list.getByRole("row").filter({ hasText: "Nombre ocupado" });
-      await expect(unassigned).toContainText("Precio base");
+      await expect(unassigned).toContainText("Precio de venta");
       await page.getByLabel("Filtrar existencias").selectOption("sin_asignar");
       await expect(page).toHaveURL(/existencias=sin_asignar/);
       await page.reload();
@@ -239,14 +239,14 @@ test("el alta captura el costo y la ficha muestra el margen por sucursal", async
     await page.goto("/productos/nuevo");
     await page.getByLabel("Nombre", { exact: true }).fill("Café con margen");
     await page.getByLabel("Categoría", { exact: true }).fill("Bebidas");
-    await page.getByLabel("Precio base", { exact: true }).fill("50");
+    await page.getByLabel("Precio de venta", { exact: true }).fill("50");
     // El costo es opcional; aquí sí se captura.
-    await page.getByLabel("Costo", { exact: true }).fill("30");
+    await page.getByLabel(/^Precio de compra/).fill("30");
     // Norte con precio propio: mismo costo, otro margen.
     await page.getByRole("checkbox", { name: "Norte", exact: true }).check();
     await page
       .getByRole("group", { name: "Configuración de Norte" })
-      .getByRole("checkbox", { name: "Usar el precio base" })
+      .getByRole("checkbox", { name: "Usar el precio de venta" })
       .uncheck();
     await page
       .getByRole("group", { name: "Configuración de Norte" })
@@ -276,7 +276,7 @@ test("el alta captura el costo y la ficha muestra el margen por sucursal", async
 
     // Persistió también al editar: el campo llega con el costo guardado.
     await expect(
-      page.getByRole("textbox", { name: "Costo", exact: true }),
+      page.getByRole("textbox", { name: "Precio de compra", exact: true }),
     ).toHaveValue("30.00");
   } finally {
     await db

@@ -10,7 +10,7 @@ import type { NewProductState } from "@/modules/catalog/new-product-state";
 
 type Branch = { id: string; name: string };
 
-/** Nombre del campo que marca «Usar el precio base» de una sucursal. */
+/** Nombre del campo que marca «Usar el precio de venta» de una sucursal. */
 export function basePriceToggleName(branchId: string): string {
   return `use-base-price-${branchId}`;
 }
@@ -174,7 +174,7 @@ function BranchFields({
   const [selected, setSelected] = useState(initiallySelected);
   const [tracked, setTracked] = useState(initiallyTracked);
   const [useBase, setUseBase] = useState(initiallyUseBase);
-  // Lo escrito se conserva al volver a «Usar el precio base» o al
+  // Lo escrito se conserva al volver a «Usar el precio de venta» o al
   // deseleccionar la sucursal; solo se envía con modo propio y sucursal
   // marcada.
   const [draftPrice, setDraftPrice] = useState(priceDraft);
@@ -248,8 +248,8 @@ function BranchFields({
         </div>
         <div className="flex flex-col gap-2 border-t border-border pt-3">
           <p className="text-sm text-muted-foreground">
-            Si usas el precio base, los cambios de ese precio también aplican
-            aquí. Un precio propio solo cambia {branch.name}.
+            Si usas el precio de venta, los cambios de ese precio también
+            aplican aquí. Un precio propio solo cambia {branch.name}.
           </p>
           <label className="flex min-h-11 items-center gap-3 text-base font-semibold">
             <input
@@ -262,7 +262,7 @@ function BranchFields({
                 report(selected, event.target.checked, draftPrice);
               }}
             />
-            Usar el precio base
+            Usar el precio de venta
           </label>
           {/* Lo escrito se conserva en el estado para reelecciones y cambios
               de modo; mientras se hereda o la sucursal no está marcada, el

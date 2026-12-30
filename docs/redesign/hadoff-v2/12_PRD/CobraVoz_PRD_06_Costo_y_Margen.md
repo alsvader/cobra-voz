@@ -43,16 +43,18 @@ Ambas columnas tienen un `check` que admite `null` o un entero entre `0` y `9999
 
 ## Interfaz
 
-**Alta y edición** (`components/catalog/product-form.tsx`). Campo «Costo (opcional)» junto al precio base, con sufijo MXN y la ayuda «Lo que te cuesta adquirirlo. Solo lo ves tú; con esto calculamos tu margen». Un valor inválido bloquea el guardado y anuncia el error; vacío no bloquea.
+**Alta y edición** (`components/catalog/product-form.tsx`). Campo «Precio de compra (opcional)» **antes** del «Precio de venta», con sufijo MXN y la ayuda «Lo que te cuesta comprarlo. Solo lo ves tú; con esto calculamos tu margen». Un valor inválido bloquea el guardado y anuncia el error; vacío no bloquea.
 
-**Ficha** (`app/(aplicacion)/productos/[id]/page.tsx`). Bajo el encabezado de cada oferta: «Cuesta $30.00 · Margen $20.00 (40 %)». Con pérdida, el margen usa el tono de advertencia y se agrega «Cuesta más de lo que cobras en {sucursal}». Sin costo, solo la invitación.
+**Nombres visibles.** La interfaz dice «Precio de compra» para `cost_cents` y «Precio de venta» para `base_price_cents`. Los identificadores del dominio (`costCents`, `basePriceCents`) no cambian: el renombre es solo de copia, para no romper el contrato ni la base. El control de sucursal dice «Usar el precio de venta».
+
+**Ficha** (`app/(aplicacion)/productos/[id]/page.tsx`). Bajo el encabezado de cada oferta: «Precio de compra $30.00 · Margen $20.00 (40 %)». Con pérdida, el margen usa el tono de advertencia y se agrega «El precio de compra es mayor que el de venta en {sucursal}». Sin costo, solo la invitación.
 
 ## Criterios de aceptación
 
-- Alta con precio base $50 y costo $30: la ficha muestra margen $20.00 (40 %).
+- Alta con precio de venta $50 y precio de compra $30: la ficha muestra margen $20.00 (40 %).
 - La misma alta con una sucursal a $65.50 muestra margen $35.50 (54 %) con el mismo costo.
-- Costo vacío no bloquea el alta y la ficha no muestra margen.
-- Costo `0` se acepta; costo negativo, con más de dos decimales o superior a $999,999.99 se rechaza sin escribir nada.
+- Precio de compra vacío no bloquea el alta y la ficha no muestra margen.
+- Precio de compra `0` se acepta; negativo, con más de dos decimales o superior a $999,999.99 se rechaza sin escribir nada.
 - Cambiar el costo del producto no modifica el margen de las ventas ya registradas.
 - El costo no aparece en el menú público ni en el catálogo de caja.
 - Un reintento idéntico de un alta previa al costo devuelve el mismo producto; cambiar el costo con la misma clave da conflicto.
@@ -63,7 +65,7 @@ Ambas columnas tienen un `check` que admite `null` o un entero entre `0` y `9999
 |---|---|
 | `modules/catalog/margin.test.ts` | Cálculo de margen, pérdida, falta de costo, precio cero |
 | `modules/catalog/product-cost.db.test.ts` | Persistencia, límites, margen por sucursal, edición, hash previo, costo congelado |
-| `components/catalog/product-form.test.tsx` | Costo opcional, inválido, cero, edición |
+| `components/catalog/product-form.test.tsx` | Precio de compra opcional, inválido, cero, edición y orden compra→venta |
 | `e2e/productos-unificados.spec.ts` | Alta con costo, margen por sucursal, costo ausente del menú público |
 
 ## Fuera de alcance

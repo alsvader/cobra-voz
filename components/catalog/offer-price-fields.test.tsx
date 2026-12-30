@@ -8,7 +8,7 @@ describe("precio de la oferta", () => {
     const user = userEvent.setup();
     render(<OfferPriceFields priceCentsOverride={null} />);
     const checkbox = screen.getByRole("checkbox", {
-      name: "Usar el precio base",
+      name: "Usar el precio de venta",
     });
     const price = screen.getByRole("textbox", {
       name: "Precio de esta sucursal",

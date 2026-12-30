@@ -43,7 +43,7 @@ describe("alta de producto", () => {
     const button = screen.getByRole("button", { name: "Crear producto" });
     const name = screen.getByRole("textbox", { name: "Nombre" });
     const category = screen.getByRole("combobox", { name: "Categoría" });
-    const price = screen.getByRole("textbox", { name: "Precio base" });
+    const price = screen.getByRole("textbox", { name: "Precio de venta" });
     expect(button).toBeDisabled();
     await user.type(name, "Taco");
     await user.type(category, "Nueva categoría");
@@ -115,7 +115,7 @@ describe("alta de producto", () => {
     expect(description.tagName).toBe("TEXTAREA");
     expect(description).toHaveAttribute("maxlength", "280");
 
-    const price = screen.getByRole("textbox", { name: "Precio base" });
+    const price = screen.getByRole("textbox", { name: "Precio de venta" });
     expect(price.parentElement).toHaveTextContent("MXN");
   });
 
@@ -226,9 +226,9 @@ describe("alta de producto", () => {
       />,
     );
     const button = screen.getByRole("button", { name: "Crear producto" });
-    const cost = screen.getByRole("textbox", { name: /Costo/ });
+    const cost = screen.getByRole("textbox", { name: /Precio de compra/ });
     // «(opcional)» queda fuera del nombre accesible, como en TextField.
-    expect(cost).toHaveAccessibleName("Costo");
+    expect(cost).toHaveAccessibleName("Precio de compra");
     expect(cost).toHaveAccessibleDescription(
       expect.stringContaining("Solo lo ves tú"),
     );
@@ -238,12 +238,17 @@ describe("alta de producto", () => {
       screen.getByRole("combobox", { name: "Categoría" }),
       "Tacos",
     );
-    await user.type(screen.getByRole("textbox", { name: "Precio base" }), "50");
+    await user.type(
+      screen.getByRole("textbox", { name: "Precio de venta" }),
+      "50",
+    );
     // Sin costo capturado el alta sigue disponible.
     expect(button).toBeEnabled();
     await user.type(cost, "30.505");
     expect(button).toBeDisabled();
-    expect(screen.getByText(/Escribe el costo solo con números/)).toBeVisible();
+    expect(
+      screen.getByText(/Escribe el precio de compra solo con números/),
+    ).toBeVisible();
     expect(cost).toHaveAttribute("aria-invalid", "true");
     await user.clear(cost);
     await user.type(cost, "30.50");
@@ -267,10 +272,15 @@ describe("alta de producto", () => {
       screen.getByRole("combobox", { name: "Categoría" }),
       "Tacos",
     );
-    await user.type(screen.getByRole("textbox", { name: /Costo/ }), "0");
-    expect(screen.getByRole("button", { name: "Crear producto" })).toBeEnabled();
+    await user.type(
+      screen.getByRole("textbox", { name: /Precio de compra/ }),
+      "0",
+    );
     expect(
-      screen.queryByText(/Escribe el costo solo con números/),
+      screen.getByRole("button", { name: "Crear producto" }),
+    ).toBeEnabled();
+    expect(
+      screen.queryByText(/Escribe el precio de compra solo con números/),
     ).not.toBeInTheDocument();
   });
 
@@ -285,9 +295,31 @@ describe("alta de producto", () => {
         categories={["Tacos"]}
       />,
     );
-    expect(screen.getByRole("textbox", { name: /Costo/ })).toHaveValue("30.00");
-    expect(screen.getByRole("textbox", { name: "Precio base" })).toHaveValue(
-      "50.00",
+    expect(
+      screen.getByRole("textbox", { name: /Precio de compra/ }),
+    ).toHaveValue("30.00");
+    expect(
+      screen.getByRole("textbox", { name: "Precio de venta" }),
+    ).toHaveValue("50.00");
+  });
+
+  it("el precio de compra aparece antes que el de venta", () => {
+    render(
+      <ProductForm
+        action={vi.fn()}
+        error={null}
+        defaults={defaults}
+        submitLabel="Crear producto"
+        categories={["Tacos"]}
+      />,
     );
+    const inputs = Array.from(
+      document.querySelectorAll<HTMLInputElement>("form input[name]"),
+    );
+    const costIndex = inputs.findIndex((input) => input.name === "cost");
+    const priceIndex = inputs.findIndex((input) => input.name === "price");
+    expect(costIndex).toBeGreaterThanOrEqual(0);
+    expect(priceIndex).toBeGreaterThanOrEqual(0);
+    expect(costIndex).toBeLessThan(priceIndex);
   });
 });

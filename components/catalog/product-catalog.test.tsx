@@ -40,7 +40,7 @@ describe("catálogo de productos", () => {
 
     const [cafe, paquete] = rows();
     expect(cafe).toHaveAttribute("href", `/productos/${products[0].id}`);
-    expect(cafe).toHaveTextContent("Precio base");
+    expect(cafe).toHaveTextContent("Precio de venta");
     expect(cafe).toHaveTextContent("$42.00");
     expect(cafe).toHaveTextContent("2 sucursales");
     expect(cafe.querySelector("img")).toHaveAttribute(
@@ -78,13 +78,13 @@ describe("catálogo de productos", () => {
     );
     expect(rows()[0]).toHaveTextContent("$50.00");
     expect(rows()[1]).toHaveTextContent("Sin asignar");
-    expect(rows()[1]).toHaveTextContent("Precio base");
+    expect(rows()[1]).toHaveTextContent("Precio de venta");
     expect(rows()[1]).not.toHaveTextContent("Precio de sucursal");
     const table = screen.getByRole("table", { hidden: true });
     const unassignedRow = within(table).getAllByRole("row", {
       hidden: true,
     })[2];
-    expect(unassignedRow).toHaveTextContent("Precio base");
+    expect(unassignedRow).toHaveTextContent("Precio de venta");
     fireEvent.change(screen.getByLabelText("Filtrar existencias"), {
       target: { value: "sin_asignar" },
     });
@@ -180,7 +180,13 @@ describe("catálogo de productos", () => {
       within(table)
         .getAllByRole("columnheader")
         .map((cell) => cell.textContent),
-    ).toEqual(["Producto", "Categoría", "Precio base", "Sucursales", "Editar"]);
+    ).toEqual([
+      "Producto",
+      "Categoría",
+      "Precio de venta",
+      "Sucursales",
+      "Editar",
+    ]);
     const [cafe] = within(table).getAllByRole("row").slice(1);
     const cells = within(cafe).getAllByRole("cell");
     expect(within(cells[0]).getByRole("link")).toHaveAttribute(

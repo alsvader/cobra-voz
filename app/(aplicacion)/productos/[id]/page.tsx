@@ -374,7 +374,7 @@ function MarginSummary({
   return (
     <div className="flex flex-col gap-1">
       <dl className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm tabular-nums">
-        <dt className="text-muted-foreground">Cuesta</dt>
+        <dt className="text-muted-foreground">Precio de compra</dt>
         <dd className="font-semibold text-foreground">
           {formatMxn(costCents)}
         </dd>
@@ -394,7 +394,7 @@ function MarginSummary({
       </dl>
       {loss ? (
         <p className="text-sm text-status-warning">
-          Cuesta más de lo que cobras en {branchName}.
+          El precio de compra es mayor que el de venta en {branchName}.
         </p>
       ) : null}
     </div>

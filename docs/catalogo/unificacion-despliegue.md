@@ -16,7 +16,9 @@ El hash idempotente solo incluye `priceCentsOverride` cuando hay precio propio. 
 
 La migración `0033_producto_costo_margen.sql` es **aditiva y nullable**: agrega `products.cost_cents` y `sale_lines.unit_cost_cents`, con un `check` que admite `null` o un entero entre `0` y `99999999`. No reescribe productos, ofertas ni ventas existentes, así que todas las filas previas quedan con costo desconocido y margen no calculable.
 
-El costo es **del producto**, no de la sucursal: la sucursal solo varía el precio. Por eso el mismo producto puede rendir margen distinto en cada sucursal (`margen = precio efectivo − costo`) sin duplicar el costo. El costo es **opcional**; `null` significa «no capturado» y la ficha no muestra margen, en lugar de un cero que sería falso.
+El costo es **del producto**, no de la sucursal: la sucursal solo varía el precio de venta. Por eso el mismo producto puede rendir margen distinto en cada sucursal (`margen = precio efectivo − costo`) sin duplicar el costo. El costo es **opcional**; `null` significa «no capturado» y la ficha no muestra margen, en lugar de un cero que sería falso.
+
+En la interfaz el costo se llama **«Precio de compra»** y el precio base **«Precio de venta»**; en código y base siguen siendo `cost_cents` y `base_price_cents`.
 
 `sale_lines.unit_cost_cents` congela el costo al vender. Si el proveedor sube el costo después, el margen de las ventas anteriores no cambia; nunca se recalcula con el costo actual. Una venta con costo desconocido queda con `null` y tampoco inventa margen. El costo no participa en la detección de líneas `stale` de `priceLines`: cambiarlo no invalida un carrito abierto.
 

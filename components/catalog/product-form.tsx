@@ -97,8 +97,11 @@ export function ProductForm({
         name="description"
         defaultValue={defaults.description}
       />
+      {/* Compra antes que venta: es el orden en que el comerciante razona el
+          margen, y deja el precio de venta junto a las sucursales. */}
+      <CostField defaultValue={defaults.cost} />
       <TextField
-        label="Precio base"
+        label="Precio de venta"
         name="price"
         inputMode="decimal"
         required
@@ -106,7 +109,6 @@ export function ProductForm({
         suffix="MXN"
         hint="Pesos mexicanos. Cada sucursal puede usar otro precio."
       />
-      <CostField defaultValue={defaults.cost} />
       <label className="flex flex-col gap-2 text-base font-semibold text-foreground">
         Tipo
         <select
@@ -209,7 +211,7 @@ function costIsAcceptable(raw: string): boolean {
 }
 
 /**
- * Costo de adquisición. Opcional: sin él no se muestra margen, en lugar de un
+ * Precio de compra. Opcional: sin él no se muestra margen, en lugar de un
  * cero falso. Solo lo ve el comercio; nunca viaja al menú público ni a la caja.
  */
 function CostField({ defaultValue }: { defaultValue: string }) {
@@ -218,13 +220,13 @@ function CostField({ defaultValue }: { defaultValue: string }) {
   const errorId = `${id}-error`;
   const [error, setError] = useState<string | null>(null);
   const message = error
-    ? "Escribe el costo solo con números, por ejemplo 30 o 30.50."
+    ? "Escribe el precio de compra solo con números, por ejemplo 30 o 30.50."
     : null;
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-baseline gap-x-1.5">
         <label htmlFor={id} className="text-base font-semibold text-foreground">
-          Costo
+          Precio de compra
         </label>
         <span id={`${id}-optional`} className="text-base text-muted-foreground">
           (opcional)
@@ -261,7 +263,7 @@ function CostField({ defaultValue }: { defaultValue: string }) {
         </span>
       </div>
       <p id={hintId} className="text-sm text-muted-foreground">
-        Lo que te cuesta adquirirlo. Solo lo ves tú; con esto calculamos tu
+        Lo que te cuesta comprarlo. Solo lo ves tú; con esto calculamos tu
         margen.
       </p>
       {message ? (

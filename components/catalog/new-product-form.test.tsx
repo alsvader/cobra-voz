@@ -51,7 +51,10 @@ async function fillRequired() {
     screen.getByRole("combobox", { name: "Categoría" }),
     "Bebidas",
   );
-  await user.type(screen.getByRole("textbox", { name: "Precio base" }), "50");
+  await user.type(
+    screen.getByRole("textbox", { name: "Precio de venta" }),
+    "50",
+  );
 }
 
 describe("alta por sucursal", () => {
@@ -69,7 +72,10 @@ describe("alta por sucursal", () => {
       screen.getByRole("textbox", { name: /Descripción/ }),
       "De olla",
     );
-    await user.type(screen.getByRole("textbox", { name: "Precio base" }), "50");
+    await user.type(
+      screen.getByRole("textbox", { name: "Precio de venta" }),
+      "50",
+    );
     await user.selectOptions(
       screen.getByRole("combobox", { name: "Tipo" }),
       "bundle",
@@ -138,7 +144,7 @@ describe("alta por sucursal", () => {
     await fillRequired();
     const center = group("Centro");
     expect(
-      within(center).getByRole("checkbox", { name: "Usar el precio base" }),
+      within(center).getByRole("checkbox", { name: "Usar el precio de venta" }),
     ).toBeChecked();
     expect(
       within(center).queryByLabelText("Precio de esta sucursal"),
@@ -158,7 +164,7 @@ describe("alta por sucursal", () => {
     await fillRequired();
     await user.click(
       within(group("Centro")).getByRole("checkbox", {
-        name: "Usar el precio base",
+        name: "Usar el precio de venta",
       }),
     );
     const price = priceField("Centro");
@@ -200,7 +206,7 @@ describe("alta por sucursal", () => {
     await user.click(screen.getByRole("checkbox", { name: "Norte" }));
     const north = group("Norte");
     await user.click(
-      within(north).getByRole("checkbox", { name: "Usar el precio base" }),
+      within(north).getByRole("checkbox", { name: "Usar el precio de venta" }),
     );
     await user.type(priceField("Norte"), "65.50");
     await user.click(submit());
@@ -209,7 +215,7 @@ describe("alta por sucursal", () => {
     expect(screen.getByRole("checkbox", { name: "Norte" })).toBeChecked();
     expect(
       within(restoredNorth).getByRole("checkbox", {
-        name: "Usar el precio base",
+        name: "Usar el precio de venta",
       }),
     ).not.toBeChecked();
     expect(priceField("Norte")).toHaveValue("65.50");
@@ -225,7 +231,7 @@ describe("alta por sucursal", () => {
     setup();
     const center = group("Centro");
     const toggle = within(center).getByRole("checkbox", {
-      name: "Usar el precio base",
+      name: "Usar el precio de venta",
     });
     await user.click(toggle);
     await user.type(priceField("Centro"), "70");
@@ -249,7 +255,7 @@ describe("alta por sucursal", () => {
     await fillRequired();
     const center = group("Centro");
     const toggle = within(center).getByRole("checkbox", {
-      name: "Usar el precio base",
+      name: "Usar el precio de venta",
     });
     await user.click(toggle);
     await user.type(priceField("Centro"), "70");
@@ -259,12 +265,12 @@ describe("alta por sucursal", () => {
     expect(await screen.findByText("Error de prueba")).toBeInTheDocument();
     expect(
       within(group("Centro")).getByRole("checkbox", {
-        name: "Usar el precio base",
+        name: "Usar el precio de venta",
       }),
     ).toBeChecked();
     await user.click(
       within(group("Centro")).getByRole("checkbox", {
-        name: "Usar el precio base",
+        name: "Usar el precio de venta",
       }),
     );
     expect(priceField("Centro")).toHaveValue("70");
@@ -277,7 +283,7 @@ describe("alta por sucursal", () => {
     await user.click(screen.getByRole("checkbox", { name: "Norte" }));
     const north = group("Norte");
     await user.click(
-      within(north).getByRole("checkbox", { name: "Usar el precio base" }),
+      within(north).getByRole("checkbox", { name: "Usar el precio de venta" }),
     );
     await user.type(priceField("Norte"), "0");
     expect(submit()).toBeDisabled();
@@ -297,7 +303,7 @@ describe("alta por sucursal", () => {
     await user.click(screen.getByRole("checkbox", { name: "Norte" }));
     const north = group("Norte");
     await user.click(
-      within(north).getByRole("checkbox", { name: "Usar el precio base" }),
+      within(north).getByRole("checkbox", { name: "Usar el precio de venta" }),
     );
     const price = priceField("Norte");
     expect(price).toHaveAccessibleName("Precio de esta sucursal");
@@ -326,7 +332,7 @@ describe("mensajes del precio de sucursal", () => {
       "El precio de Norte debe ser mayor que $0.00.",
     );
     expect(branchPriceMessage("", "Norte")).toBe(
-      "Escribe el precio de Norte o marca «Usar el precio base».",
+      "Escribe el precio de Norte o marca «Usar el precio de venta».",
     );
     expect(branchPriceMessage("1000000", "Norte")).toBe(
       "El precio de Norte no puede superar $999,999.99.",

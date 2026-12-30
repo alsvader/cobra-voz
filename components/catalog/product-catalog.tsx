@@ -204,7 +204,7 @@ export function ProductCatalog({
                       Categoría
                     </th>
                     <th scope="col" className="px-4 py-3">
-                      {branchName ? "Precio" : "Precio base"}
+                      {branchName ? "Precio" : "Precio de venta"}
                     </th>
                     <th scope="col" className="px-4 py-3">
                       {branchName ? "Existencias" : "Sucursales"}
@@ -248,7 +248,7 @@ export function ProductCatalog({
                         )}
                         {branchName && !offerMap.has(product.id) ? (
                           <span className="block text-sm text-ink-500">
-                            Precio base
+                            Precio de venta
                           </span>
                         ) : null}
                       </td>
@@ -320,7 +320,7 @@ function ProductRow({
         </span>
         <span className="flex min-w-0 flex-col">
           <span className="text-xs text-ink-500">
-            {showStock && offer ? "Precio de sucursal" : "Precio base"}
+            {showStock && offer ? "Precio de sucursal" : "Precio de venta"}
           </span>
           <span className="text-base font-bold text-foreground tabular-nums">
             {formatMxn(offer?.effectivePriceCents ?? product.basePriceCents)}

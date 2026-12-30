@@ -22,7 +22,7 @@ const MAX_LABEL = `$${(MAX_AMOUNT_CENTS / 100).toLocaleString("es-MX", {
  * la sucursal; si no se conoce, se usa el nombre del campo.
  */
 export const BRANCH_PRICE_MESSAGES: Record<AmountError, string> = {
-  empty: "Escribe el precio de {sucursal} o marca «Usar el precio base».",
+  empty: "Escribe el precio de {sucursal} o marca «Usar el precio de venta».",
   invalid_format: "Escribe solo números, por ejemplo 65 o 65.50.",
   decimal_comma: "Usa punto para los centavos, por ejemplo 65.50.",
   too_many_decimals: "Usa máximo dos decimales, por ejemplo 65.50.",
