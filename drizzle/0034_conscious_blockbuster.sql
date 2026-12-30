@@ -1,0 +1,1 @@
+ALTER TABLE "merchants" ADD COLUMN "menu_festive_enabled" boolean DEFAULT false NOT NULL;

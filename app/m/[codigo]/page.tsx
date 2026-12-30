@@ -119,6 +119,7 @@ async function MenuContent({
         edgeToEdge
         publicCode={menu.publicCode}
         merchantName={menu.merchantName}
+        festiveEnabled={menu.festiveEnabled}
         logoUrl={
           menu.hasLogo ? `/api/m/${menu.publicCode}/marca/logo` : undefined
         }

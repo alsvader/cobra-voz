@@ -239,6 +239,13 @@
       "when": 1798657483176,
       "tag": "0033_producto_costo_margen",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798661299450,
+      "tag": "0034_conscious_blockbuster",
+      "breakpoints": true
     }
   ]
 }

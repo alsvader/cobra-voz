@@ -61,6 +61,30 @@ describe("menú público", () => {
     window.sessionStorage.clear();
   });
 
+  it("muestra la decoración solo cuando está activada y permite agregar productos", async () => {
+    const user = userEvent.setup();
+    const props = {
+      publicCode: "c".repeat(32),
+      merchantName: "Tienda",
+      title: "Menú",
+      branches: [centro],
+      branch: centro,
+      offers,
+    };
+    const view = render(<PublicMenu {...props} />);
+    expect(screen.queryByTestId("festive-snow")).not.toBeInTheDocument();
+    view.rerender(<PublicMenu {...props} festiveEnabled />);
+    expect(screen.getByTestId("festive-snow")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    expect(screen.getByText("¡Felices fiestas!")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
+    expect(screen.getAllByText(/Tu pedido \(1\)/).length).toBeGreaterThan(0);
+    view.rerender(<PublicMenu {...props} festiveEnabled={false} />);
+    expect(screen.queryByTestId("festive-snow")).not.toBeInTheDocument();
+  });
+
   it("abre el seguimiento si el navegador bloquea el historial local", async () => {
     const user = userEvent.setup();
     const code = "c".repeat(32);

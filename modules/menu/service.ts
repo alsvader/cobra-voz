@@ -64,6 +64,7 @@ export type PublicMenu =
       merchantName: string;
       hasLogo: boolean;
       hasBanner: boolean;
+      festiveEnabled: boolean;
       catalogKind: CatalogKind;
       publicCode: string;
       branches: PublicBranch[];
@@ -90,6 +91,7 @@ export type MenuBranchDesk = {
 };
 
 export type MenuDesk = {
+  festiveEnabled: boolean;
   hasLogo: boolean;
   hasBanner: boolean;
   publicCode: string;
@@ -256,6 +258,7 @@ export async function getPublicMenu(
       name: merchants.name,
       logo: merchants.menuLogoKey,
       banner: merchants.menuBannerKey,
+      festiveEnabled: merchants.menuFestiveEnabled,
       catalogKind: merchantPreferences.publicCatalogKind,
       suggestedDepositPercent: merchantPreferences.suggestedDepositPercent,
       deliveryFeeCents: merchantPreferences.deliveryFeeCents,
@@ -298,6 +301,7 @@ export async function getPublicMenu(
     merchantName: merchant.name,
     hasLogo: !!merchant.logo,
     hasBanner: !!merchant.banner,
+    festiveEnabled: merchant.festiveEnabled,
     catalogKind,
     publicCode,
     branches: cards,
@@ -381,6 +385,7 @@ export async function getMenuDesk(
       name: merchants.name,
       logo: merchants.menuLogoKey,
       banner: merchants.menuBannerKey,
+      festiveEnabled: merchants.menuFestiveEnabled,
       whatsappPhone: merchants.whatsappPhone,
       catalogKind: merchantPreferences.publicCatalogKind,
       suggestedDepositPercent: merchantPreferences.suggestedDepositPercent,
@@ -420,6 +425,7 @@ export async function getMenuDesk(
     publicCode: merchant.publicCode,
     hasLogo: !!merchant.logo,
     hasBanner: !!merchant.banner,
+    festiveEnabled: merchant.festiveEnabled,
     merchantName: merchant.name,
     whatsappPhone: merchant.whatsappPhone,
     catalogKind: asCatalogKind(merchant.catalogKind),

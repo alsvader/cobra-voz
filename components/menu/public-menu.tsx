@@ -14,6 +14,10 @@ import {
   Utensils,
   Trash2,
 } from "lucide-react";
+import {
+  FestiveDecorations,
+  FestiveSnow,
+} from "@/components/menu/festive-decorations";
 import { Button } from "@/components/ui/button";
 import {
   CatalogSearch,
@@ -69,6 +73,7 @@ export function PublicMenu({
   pilotFixedCent = false,
   initialReviewing = false,
   edgeToEdge = false,
+  festiveEnabled = false,
   suggestedDepositPercent = 0,
   deliveryFeeCents = 0,
 }: {
@@ -85,6 +90,7 @@ export function PublicMenu({
   pilotFixedCent?: boolean;
   initialReviewing?: boolean;
   edgeToEdge?: boolean;
+  festiveEnabled?: boolean;
   suggestedDepositPercent?: number;
   deliveryFeeCents?: number;
 }) {
@@ -731,6 +737,7 @@ export function PublicMenu({
 
   return (
     <div className={cn("flex flex-col", !edgeToEdge && "gap-5 py-2")}>
+      {festiveEnabled && <FestiveSnow />}
       <header className="bg-[#102e2b] text-white">
         <div className="relative z-30 bg-[#062d2b]">
           <div className="relative z-40 mx-auto flex min-h-16 max-w-[1600px] items-center gap-3 px-4 sm:px-6 lg:px-6">
@@ -904,7 +911,13 @@ export function PublicMenu({
               <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/55 to-black/20" />
             </>
           ) : null}
-          <div className="relative mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-6">
+          {festiveEnabled && <FestiveDecorations />}
+          <div
+            className={cn(
+              "relative mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-6",
+              festiveEnabled && "pt-7",
+            )}
+          >
             <h1 className="font-serif text-[34px] leading-tight font-semibold text-white sm:text-5xl">
               {merchantName}
             </h1>
@@ -931,6 +944,11 @@ export function PublicMenu({
               <p className="relative mt-3 flex items-center gap-2 font-semibold text-white/90">
                 <MapPin aria-hidden="true" className="size-5 text-white/80" />
                 {branch.name}
+              </p>
+            )}
+            {festiveEnabled && (
+              <p className="mt-4 inline-block rounded-full border border-[#d5ad62] bg-[#731f2a] px-4 py-1 font-serif text-base text-[#fff4db]">
+                ¡Felices fiestas!
               </p>
             )}
             {branch.address ? (

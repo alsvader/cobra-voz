@@ -133,6 +133,23 @@ describe("menú público por sucursal", () => {
       const one = await getPublicMenu(tx as never, code);
       expect(one.kind).toBe("open");
       if (one.kind !== "open") return;
+      expect(one.festiveEnabled).toBe(false);
+      await tx
+        .update(merchants)
+        .set({ menuFestiveEnabled: true })
+        .where(eq(merchants.id, merchant.id));
+      expect(await getPublicMenu(tx as never, code)).toMatchObject({
+        kind: "open",
+        festiveEnabled: true,
+      });
+      await tx
+        .update(merchants)
+        .set({ menuFestiveEnabled: false })
+        .where(eq(merchants.id, merchant.id));
+      expect(await getPublicMenu(tx as never, code)).toMatchObject({
+        kind: "open",
+        festiveEnabled: false,
+      });
       expect(one.branch.name).toBe("Principal");
       expect(one.branch.address).toBe("Calle Centro 1");
       expect(one.offers.map((offer) => offer.name)).toEqual(["Taco de pastor"]);

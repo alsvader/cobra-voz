@@ -6,6 +6,7 @@ import { getDb } from "@/adapters/db/client";
 import { CatalogShell } from "@/components/catalog/catalog-shell";
 import { CatalogFrame } from "@/components/catalog/catalog-frame";
 import { CatalogTabs } from "@/components/catalog/catalog-tabs";
+import { FestiveMenuSwitch } from "@/components/menu/festive-menu-switch";
 import { MenuLinkQr } from "@/components/menu/menu-link-qr";
 import { MenuBranchSelector } from "@/components/menu/menu-branch-selector";
 import { BusinessSavedNotice } from "@/components/menu/business-saved-notice";
@@ -181,6 +182,8 @@ async function Desk({ searchParams }: { searchParams: Search }) {
             </Button>
           </form>
         </div>
+
+        <FestiveMenuSwitch initialEnabled={desk.festiveEnabled} />
 
         <MenuBranchSelector
           key={initialBranchId}

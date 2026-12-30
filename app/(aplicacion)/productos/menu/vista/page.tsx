@@ -72,6 +72,7 @@ async function Preview({ searchParams }: { searchParams: Search }) {
         edgeToEdge
         publicCode={desk.publicCode}
         merchantName={desk.merchantName}
+        festiveEnabled={desk.festiveEnabled}
         logoUrl={desk.hasLogo ? "/api/configuracion/marca/logo" : undefined}
         bannerUrl={
           desk.hasBanner ? "/api/configuracion/marca/banner" : undefined

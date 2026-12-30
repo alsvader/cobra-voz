@@ -40,6 +40,9 @@ export const merchants = pgTable(
     whatsappPhone: text("whatsapp_phone"),
     menuLogoKey: text("menu_logo_key"),
     menuBannerKey: text("menu_banner_key"),
+    menuFestiveEnabled: boolean("menu_festive_enabled")
+      .notNull()
+      .default(false),
     ...timestamps,
   },
   (table) => [
