@@ -18,3 +18,6 @@ La auditoría conserva links históricos al repositorio y referencias internas. 
 
 ## Actualización de producto: catálogo e inventario
 El [PRD de unificación de productos e inventario](12_PRD/CobraVoz_PRD_04_Unificacion_Productos_Inventario.md) prevalece sobre indicaciones anteriores que separen ambos listados. Para ejecutarlo, usa el [prompt de implementación](10_Prompts/PROMPT_UNIFICACION_PRODUCTOS_INVENTARIO.md). Las referencias visuales anteriores siguen siendo útiles para el sistema de diseño, pero no determinan la estructura funcional sustituida por el PRD.
+
+## Actualización de producto: alta adaptable y precio por sucursal
+El [PRD de alta de producto y precio por sucursal](12_PRD/CobraVoz_PRD_05_Alta_Producto_Precio_Sucursal.md) especifica la mejora del formulario y complementa el PRD de unificación. Usa el [prompt de implementación](10_Prompts/PROMPT_ALTA_PRODUCTO_PRECIO_SUCURSAL.md) para ejecutarlo.
