@@ -21,3 +21,6 @@ El [PRD de unificación de productos e inventario](12_PRD/CobraVoz_PRD_04_Unific
 
 ## Actualización de producto: alta adaptable y precio por sucursal
 El [PRD de alta de producto y precio por sucursal](12_PRD/CobraVoz_PRD_05_Alta_Producto_Precio_Sucursal.md) especifica la mejora del formulario y complementa el PRD de unificación. Usa el [prompt de implementación](10_Prompts/PROMPT_ALTA_PRODUCTO_PRECIO_SUCURSAL.md) para ejecutarlo.
+
+## Actualización de producto: precio de compra y margen
+El [PRD de costo y margen](12_PRD/CobraVoz_PRD_06_Costo_y_Margen.md) agrega el precio de compra por producto y el margen por sucursal, y congela el costo en cada venta. **Implementado**: no requiere prompt de ejecución. En la interfaz el costo se llama «Precio de compra» y el precio base «Precio de venta»; en código y base siguen siendo `cost_cents` y `base_price_cents`.

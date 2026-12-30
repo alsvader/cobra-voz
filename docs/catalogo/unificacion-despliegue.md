@@ -12,19 +12,19 @@ La herencia se guarda como `null`, nunca como una copia del precio base: si desp
 
 El hash idempotente solo incluye `priceCentsOverride` cuando hay precio propio. Así, un alta sin override produce exactamente el mismo JSON y el mismo `payload_hash` que antes del despliegue: un reintento de una solicitud ya registrada sigue devolviendo el mismo producto. Cualquier cambio de precio propio —incluido quitarlo o agregarlo— cambia el hash y se rechaza como `idempotency_conflict`. `creationRequestHash` en `modules/catalog/service.ts` fija esa normalización y la prueba `reintenta sin override solicitudes registradas antes del precio por sucursal` la compara contra el hash anterior.
 
-## Costo de adquisición y margen
+## Precio de compra y margen
 
-La migración `0033_producto_costo_margen.sql` es **aditiva y nullable**: agrega `products.cost_cents` y `sale_lines.unit_cost_cents`, con un `check` que admite `null` o un entero entre `0` y `99999999`. No reescribe productos, ofertas ni ventas existentes, así que todas las filas previas quedan con costo desconocido y margen no calculable.
+La migración `0033_producto_costo_margen.sql` es **aditiva y nullable**: agrega `products.cost_cents` y `sale_lines.unit_cost_cents`, con un `check` que admite `null` o un entero entre `0` y `99999999`. No reescribe productos, ofertas ni ventas existentes, así que todas las filas previas quedan con precio de compra desconocido y margen no calculable.
 
-El costo es **del producto**, no de la sucursal: la sucursal solo varía el precio de venta. Por eso el mismo producto puede rendir margen distinto en cada sucursal (`margen = precio efectivo − costo`) sin duplicar el costo. El costo es **opcional**; `null` significa «no capturado» y la ficha no muestra margen, en lugar de un cero que sería falso.
+En la interfaz el precio de compra se llama **«Precio de compra»** y el precio base **«Precio de venta»**; en código y base siguen siendo `cost_cents` y `base_price_cents`.
 
-En la interfaz el costo se llama **«Precio de compra»** y el precio base **«Precio de venta»**; en código y base siguen siendo `cost_cents` y `base_price_cents`.
+El precio de compra es **del producto**, no de la sucursal: la sucursal solo varía el precio de venta. Por eso el mismo producto puede rendir margen distinto en cada sucursal (`margen = precio efectivo − precio de compra`) sin duplicar el dato. Es **opcional**; `null` significa «no capturado» y la ficha no muestra margen, en lugar de un cero que sería falso.
 
-`sale_lines.unit_cost_cents` congela el costo al vender. Si el proveedor sube el costo después, el margen de las ventas anteriores no cambia; nunca se recalcula con el costo actual. Una venta con costo desconocido queda con `null` y tampoco inventa margen. El costo no participa en la detección de líneas `stale` de `priceLines`: cambiarlo no invalida un carrito abierto.
+`sale_lines.unit_cost_cents` congela el precio de compra al vender. Si el proveedor lo sube después, el margen de las ventas anteriores no cambia; nunca se recalcula con el valor actual. Una venta sin precio de compra queda con `null` y tampoco inventa margen. El valor no participa en la detección de líneas `stale` de `priceLines`: cambiarlo no invalida un carrito abierto.
 
-El costo nunca sale del ámbito del comercio: `listBranchCatalog` (caja) y el menú público no lo seleccionan, y hay una prueba E2E que lo verifica. La captura acepta `0` (muestra o donación), a diferencia del precio de venta, que exige ser mayor que cero.
+El precio de compra nunca sale del ámbito del comercio: `listBranchCatalog` (caja) y el menú público no lo seleccionan, y hay una prueba E2E que lo verifica. La captura acepta `0` (muestra o donación), a diferencia del precio de venta, que exige ser mayor que cero.
 
-`creationRequestHash` omite `costCents` cuando es `null`, igual que hace con `priceCentsOverride`: un alta sin costo conserva el hash de las solicitudes ya registradas, y agregar o cambiar el costo con la misma clave produce `idempotency_conflict`. La prueba `conserva el hash de las altas registradas antes del costo` lo compara contra el hash previo.
+`creationRequestHash` omite `costCents` cuando es `null`, igual que hace con `priceCentsOverride`: un alta sin precio de compra conserva el hash de las solicitudes ya registradas, y agregar o cambiar el valor con la misma clave produce `idempotency_conflict`. La prueba `conserva el hash de las altas registradas antes del costo` lo compara contra el hash previo.
 
 ## Diagnóstico previo y posterior
 
@@ -56,10 +56,26 @@ select (select count(*) from products) as productos,
        (select count(*) from branch_offers) as ofertas,
        (select count(*) from stock_adjustments) as ajustes,
        (select count(*) from branch_offers where quantity_reserved > 0) as ofertas_con_reservas;
+
+-- Cobertura del precio de compra tras la migración 0033.
+select count(*) as productos,
+       count(*) filter (where cost_cents is not null) as con_precio_de_compra,
+       count(*) filter (where cost_cents is null) as sin_precio_de_compra
+from products where archived_at is null;
+
+-- Ventas con costo congelado, por origen. Las anteriores a la migración
+-- quedan en null y no se recalculan.
+select so.origin,
+       count(*) filter (where sl.unit_cost_cents is not null) as con_costo,
+       count(*) filter (where sl.unit_cost_cents is null) as sin_costo
+from sale_lines sl join sale_orders so on so.id = sl.sale_order_id
+group by so.origin;
 ```
 
 ## Secuencia controlada y reversión
 
-No existe una bandera de activación específica para este cambio. Antes de cualquier lanzamiento debe acordarse una ventana de despliegue controlado, una persona responsable y una línea base; este documento no constituye aprobación para desplegar. Aplicar primero la migración, verificar su presencia y la compatibilidad de permisos, y después actualizar la aplicación. Comprobar un alta segura, menú, caja, ajustes y ruta anterior; vigilar errores y reservas. No realizar pagos reales durante la comprobación.
+No existe una bandera de activación específica para este cambio. Antes de cualquier lanzamiento debe acordarse una ventana de despliegue controlado, una persona responsable y una línea base; este documento no constituye aprobación para desplegar. Aplicar primero las migraciones, verificar su presencia y la compatibilidad de permisos, y después actualizar la aplicación. Comprobar un alta segura, menú, caja, ajustes y ruta anterior; vigilar errores y reservas. No realizar pagos reales durante la comprobación.
 
-Si se necesita revertir, volver a la versión anterior de la aplicación manteniendo la tabla y todas las filas nuevas. La interfaz anterior seguirá leyendo los productos, ofertas y ajustes; no borrar la tabla ni deshacer reservas o pedidos. Conservar la migración aplicada para que los reintentos de la versión nueva sigan siendo idempotentes si se vuelve a activar. El inventario antiguo y las configuraciones mixtas permanecen intactos.
+Si se necesita revertir, volver a la versión anterior de la aplicación manteniendo las tablas y todas las filas nuevas. La interfaz anterior seguirá leyendo los productos, ofertas y ajustes; no borrar `product_creation_requests` ni deshacer reservas o pedidos. Conservar las migraciones aplicadas para que los reintentos de la versión nueva sigan siendo idempotentes si se vuelve a activar. El inventario antiguo y las configuraciones mixtas permanecen intactos.
+
+La migración `0033` añade columnas nullable, así que la versión anterior de la aplicación las ignora sin error. Al revertir, las ventas nuevas conservan su `unit_cost_cents`; la versión anterior simplemente no lo lee.
