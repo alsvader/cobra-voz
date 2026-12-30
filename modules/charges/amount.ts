@@ -108,6 +108,42 @@ const WHOLE_FORMAT = new Intl.NumberFormat("es-MX", {
   maximumFractionDigits: 0,
 });
 
+/**
+ * Valida un costo de adquisición ya calculado.
+ *
+ * A diferencia de un precio de venta, `0` es legítimo: una muestra, una
+ * donación o un producto que el negocio no compra. El techo es el mismo.
+ */
+export function isValidCostCents(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isSafeInteger(value) &&
+    value >= 0 &&
+    value <= MAX_AMOUNT_CENTS
+  );
+}
+
+/**
+ * Costo de adquisición escrito por el comerciante.
+ *
+ * Reutiliza el parser de importes (mismo formato, mismos decimales, mismo
+ * techo) y solo relaja la regla de «mayor que cero»: `0` se acepta.
+ */
+export function parseCostToCents(input: string): ParsedAmount {
+  const text = input.replace(/\s+/g, "").replace(/^\$/, "");
+  if (text === "") return { ok: false, error: "empty" };
+  // `0`, `0.0` y `0.00` llegan aquí como cero: el parser de importes los
+  // rechazaría por no ser positivos. La coma decimal sigue rechazándose,
+  // igual que en un precio.
+  if (/^0+(?:\.0*)?$/.test(text)) return { ok: true, cents: 0 };
+  return parseAmountToCents(input);
+}
+
+/** `true` si el texto puede guardarse como costo (admite `0`). */
+export function isValidCostInput(input: string): boolean {
+  return parseCostToCents(input).ok;
+}
+
 /** `15050` → «$150.50» (miles con coma, siempre dos decimales). */
 export function formatMxn(cents: number): string {
   const whole = Math.trunc(cents / 100);

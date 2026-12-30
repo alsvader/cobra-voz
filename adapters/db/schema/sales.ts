@@ -203,6 +203,11 @@ export const saleLines = pgTable(
     quantity: integer("quantity").notNull(),
     unitPriceCents: integer("unit_price_cents").notNull(),
     lineTotalCents: integer("line_total_cents").notNull(),
+    /**
+     * Costo congelado al vender. Si el costo del producto sube después, el
+     * margen de esta venta no cambia. `null` = no se conocía el costo.
+     */
+    unitCostCents: integer("unit_cost_cents"),
     trackStock: boolean("track_stock").notNull(),
     position: integer("position").notNull(),
   },
@@ -210,6 +215,10 @@ export const saleLines = pgTable(
     index("sale_lines_order_idx").on(table.saleOrderId, table.position),
     check("sale_lines_quantity_positive", sql`${table.quantity} > 0`),
     check("sale_lines_unit_price_positive", sql`${table.unitPriceCents} > 0`),
+    check(
+      "sale_lines_unit_cost_non_negative",
+      sql`${table.unitCostCents} is null or (${table.unitCostCents} >= 0 and ${table.unitCostCents} <= 99999999)`,
+    ),
     check(
       "sale_lines_total_matches",
       sql`${table.lineTotalCents} = ${table.quantity} * ${table.unitPriceCents}`,

@@ -9,6 +9,7 @@ const defaults = {
   category: "",
   description: "",
   price: "",
+  cost: "",
   kind: "item" as const,
 };
 
@@ -211,5 +212,82 @@ describe("alta de producto", () => {
     const notice = screen.getByRole("alert");
     expect(notice.className).toMatch(/lg:col-span-2/);
     expect(document.querySelector("form")!.firstElementChild).toBe(notice);
+  });
+
+  it("el costo es opcional: vacío no bloquea, inválido sí", async () => {
+    const user = userEvent.setup();
+    render(
+      <ProductForm
+        action={vi.fn()}
+        error={null}
+        defaults={defaults}
+        submitLabel="Crear producto"
+        categories={["Tacos"]}
+      />,
+    );
+    const button = screen.getByRole("button", { name: "Crear producto" });
+    const cost = screen.getByRole("textbox", { name: /Costo/ });
+    // «(opcional)» queda fuera del nombre accesible, como en TextField.
+    expect(cost).toHaveAccessibleName("Costo");
+    expect(cost).toHaveAccessibleDescription(
+      expect.stringContaining("Solo lo ves tú"),
+    );
+    expect(cost.parentElement).toHaveTextContent("MXN");
+    await user.type(screen.getByRole("textbox", { name: "Nombre" }), "Taco");
+    await user.type(
+      screen.getByRole("combobox", { name: "Categoría" }),
+      "Tacos",
+    );
+    await user.type(screen.getByRole("textbox", { name: "Precio base" }), "50");
+    // Sin costo capturado el alta sigue disponible.
+    expect(button).toBeEnabled();
+    await user.type(cost, "30.505");
+    expect(button).toBeDisabled();
+    expect(screen.getByText(/Escribe el costo solo con números/)).toBeVisible();
+    expect(cost).toHaveAttribute("aria-invalid", "true");
+    await user.clear(cost);
+    await user.type(cost, "30.50");
+    expect(button).toBeEnabled();
+    expect(cost).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("acepta costo cero, que un precio rechazaría", async () => {
+    const user = userEvent.setup();
+    render(
+      <ProductForm
+        action={vi.fn()}
+        error={null}
+        defaults={{ ...defaults, price: "50" }}
+        submitLabel="Crear producto"
+        categories={["Tacos"]}
+      />,
+    );
+    await user.type(screen.getByRole("textbox", { name: "Nombre" }), "Taco");
+    await user.type(
+      screen.getByRole("combobox", { name: "Categoría" }),
+      "Tacos",
+    );
+    await user.type(screen.getByRole("textbox", { name: /Costo/ }), "0");
+    expect(screen.getByRole("button", { name: "Crear producto" })).toBeEnabled();
+    expect(
+      screen.queryByText(/Escribe el costo solo con números/),
+    ).not.toBeInTheDocument();
+  });
+
+  it("la edición muestra el costo guardado sin alterar el precio", () => {
+    render(
+      <ProductForm
+        action={vi.fn()}
+        error={null}
+        productId="11111111-1111-4111-8111-111111111111"
+        defaults={{ ...defaults, name: "Taco", price: "50.00", cost: "30.00" }}
+        submitLabel="Guardar ficha"
+        categories={["Tacos"]}
+      />,
+    );
+    expect(screen.getByRole("textbox", { name: /Costo/ })).toHaveValue("30.00");
+    expect(screen.getByRole("textbox", { name: "Precio base" })).toHaveValue(
+      "50.00",
+    );
   });
 });

@@ -11,7 +11,7 @@ import {
   stockAdjustments,
 } from "@/adapters/db/schema";
 import { branches } from "@/adapters/db/schema/merchants";
-import { isValidAmountCents } from "@/modules/charges/amount";
+import { isValidAmountCents, isValidCostCents } from "@/modules/charges/amount";
 
 const NAME_MIN = 2;
 const NAME_MAX = 80;
@@ -48,6 +48,7 @@ export type CatalogError =
   | "invalid_category"
   | "invalid_description"
   | "invalid_price"
+  | "invalid_cost"
   | "name_taken"
   | "not_found"
   | "branch_not_found"
@@ -69,6 +70,8 @@ export type ProductInput = {
   description: string | null;
   basePriceCents: number;
   kind: ProductKind;
+  /** Costo de adquisición. `null` o ausente = margen desconocido. */
+  costCents?: number | null;
 };
 
 export type ProductSummary = {
@@ -76,6 +79,8 @@ export type ProductSummary = {
   name: string;
   category: string;
   basePriceCents: number;
+  /** Costo de adquisición. `null` = margen desconocido. */
+  costCents: number | null;
   kind: ProductKind;
   photoObjectKey: string | null;
   archivedAt: Date | null;
@@ -89,6 +94,8 @@ export type OfferView = {
   availability: OfferAvailability;
   priceCentsOverride: number | null;
   effectivePriceCents: number;
+  /** Costo heredado del producto; se repite aquí para calcular el margen. */
+  costCents: number | null;
   trackStock: boolean;
   quantityOnHand: number | null;
   quantityReserved: number;
@@ -103,6 +110,7 @@ export type ProductDetail = {
   category: string;
   description: string | null;
   basePriceCents: number;
+  costCents: number | null;
   kind: ProductKind;
   photoObjectKey: string | null;
   archivedAt: Date | null;
@@ -152,6 +160,15 @@ export function parseProductInput(input: ProductInput): ParsedProduct {
   if (!isValidAmountCents(input.basePriceCents)) {
     return { ok: false, error: "invalid_price" };
   }
+  // El costo admite `0`; un valor presente que no sea un costo válido se
+  // rechaza aquí aunque el cliente o la acción lo hayan dejado pasar.
+  if (
+    input.costCents !== undefined &&
+    input.costCents !== null &&
+    !isValidCostCents(input.costCents)
+  ) {
+    return { ok: false, error: "invalid_cost" };
+  }
   return {
     ok: true,
     value: {
@@ -160,6 +177,7 @@ export function parseProductInput(input: ProductInput): ParsedProduct {
       description: description === "" ? null : description,
       basePriceCents: input.basePriceCents,
       kind: input.kind,
+      costCents: input.costCents ?? null,
     },
   };
 }
@@ -206,6 +224,7 @@ export async function listProducts(
       name: products.name,
       category: productCategories.name,
       basePriceCents: products.basePriceCents,
+      costCents: products.costCents,
       kind: products.kind,
       photoObjectKey: products.photoObjectKey,
       archivedAt: products.archivedAt,
@@ -265,6 +284,7 @@ export async function listProductsForBranch(
       name: products.name,
       category: productCategories.name,
       basePriceCents: products.basePriceCents,
+      costCents: products.costCents,
       kind: products.kind,
       photoObjectKey: products.photoObjectKey,
       archivedAt: products.archivedAt,
@@ -309,6 +329,7 @@ export async function listProductsForBranch(
       name: row.name,
       category: row.category,
       basePriceCents: row.basePriceCents,
+      costCents: row.costCents,
       kind: row.kind,
       photoObjectKey: row.photoObjectKey,
       archivedAt: row.archivedAt,
@@ -364,6 +385,7 @@ export async function getProduct(
     category: category.name,
     description: product.description,
     basePriceCents: product.basePriceCents,
+    costCents: product.costCents,
     kind: product.kind,
     photoObjectKey: product.photoObjectKey,
     archivedAt: product.archivedAt,
@@ -375,7 +397,7 @@ async function listOffers(
   db: Database,
   merchantId: string,
   productId: string,
-  product: { basePriceCents: number; photoObjectKey: string | null },
+  product: { basePriceCents: number; photoObjectKey: string | null; costCents: number | null },
 ): Promise<OfferView[]> {
   const rows = await db
     .select({
@@ -404,6 +426,7 @@ async function listOffers(
       product.basePriceCents,
       row.priceCentsOverride,
     ),
+    costCents: product.costCents,
     photoObjectKey: product.photoObjectKey,
   }));
 }
@@ -475,6 +498,7 @@ export async function createProduct(
           name: parsed.value.name,
           description: parsed.value.description,
           basePriceCents: parsed.value.basePriceCents,
+          costCents: parsed.value.costCents,
           kind: parsed.value.kind,
         })
         .returning({ id: products.id });
@@ -512,11 +536,12 @@ type NormalizedBranchOffer = {
  * Identidad del payload idempotente.
  *
  * Las solicitudes registradas antes de admitir precio por sucursal se
- * hashearon sin `priceCentsOverride`. Para que un reintento sin override siga
- * devolviendo el mismo producto, la clave solo aparece cuando hay precio
- * propio: un alta heredada produce exactamente el mismo JSON (y el mismo
- * hash) que antes. Un precio explícito —aunque coincida con el base— cambia
- * el hash y por tanto se detecta como conflicto.
+ * hashearon sin `priceCentsOverride`, y las anteriores al costo se hashearon
+ * sin `costCents`. Para que un reintento siga devolviendo el mismo producto,
+ * cada clave solo aparece cuando tiene valor: un alta sin override y sin costo
+ * produce exactamente el mismo JSON (y el mismo hash) que antes. Un precio
+ * propio o un costo explícito cambian el hash y por tanto se detectan como
+ * conflicto.
  */
 export function creationRequestHash(
   product: ProductInput,
@@ -532,8 +557,15 @@ export function creationRequestHash(
         }
       : { ...assignment },
   );
+  const { costCents, ...productWithoutCost } = product;
   return createHash("sha256")
-    .update(JSON.stringify({ product, assignments: normalized }))
+    .update(
+      JSON.stringify({
+        product:
+          costCents == null ? productWithoutCost : { ...product, costCents },
+        assignments: normalized,
+      }),
+    )
     .digest("hex");
 }
 
@@ -649,6 +681,7 @@ export async function createProductWithBranches(
           name: parsed.value.name,
           description: parsed.value.description,
           basePriceCents: parsed.value.basePriceCents,
+          costCents: parsed.value.costCents,
           kind: parsed.value.kind,
         })
         .returning({ id: products.id });
@@ -714,6 +747,7 @@ export async function updateProduct(
           categoryId: category.categoryId,
           description: parsed.value.description,
           basePriceCents: parsed.value.basePriceCents,
+          costCents: parsed.value.costCents,
           kind: parsed.value.kind,
           updatedAt: new Date(),
         })

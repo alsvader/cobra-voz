@@ -12,6 +12,8 @@ export const CATALOG_ERRORS: Record<string, string> = {
   invalid_category: PRODUCT_CATEGORY_MESSAGE,
   invalid_description: "La descripción puede tener hasta 280 caracteres.",
   invalid_price: PRODUCT_PRICE_MESSAGE,
+  invalid_cost:
+    "Revisa el costo: debe ser un importe en pesos, con máximo dos decimales y hasta $999,999.99.",
   invalid_branch_price:
     "Revisa el precio propio de cada sucursal seleccionada: debe ser mayor que $0.00, con máximo dos decimales y hasta $999,999.99.",
   name_taken: PRODUCT_NAME_TAKEN_MESSAGE,

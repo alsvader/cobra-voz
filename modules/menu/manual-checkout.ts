@@ -189,6 +189,7 @@ export async function createManualMenuOrder(
           quantity: line.quantity,
           unitPriceCents: line.unitPriceCents,
           lineTotalCents: line.quantity * line.unitPriceCents,
+          unitCostCents: line.unitCostCents,
           trackStock: line.trackStock,
           position,
         })),

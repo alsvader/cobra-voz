@@ -1,14 +1,20 @@
+import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { createDb } from "../adapters/db/create-db";
 import {
   branchOffers,
   branches,
+  merchants,
   productCategories,
   productCreationRequests,
   products,
   stockAdjustments,
 } from "../adapters/db/schema";
-import { createProduct } from "../modules/catalog/service";
+import {
+  createProduct,
+  createProductWithBranches,
+} from "../modules/catalog/service";
+import { getPublicMenu, saveBranchPublication } from "../modules/menu/service";
 import { assertLocalDatabase } from "../scripts/db/local-guard";
 import { expect, signIn, test } from "./support/fixtures";
 import type { Page } from "@playwright/test";
@@ -216,6 +222,147 @@ for (const viewport of [
     }
   });
 }
+
+test("el alta captura el costo y la ficha muestra el margen por sucursal", async ({
+  page,
+  tenant,
+}) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const url = process.env.DATABASE_URL!;
+  assertLocalDatabase(url);
+  const { db, close } = createDb(url, { max: 2 });
+  const merchantId = tenant.merchantId!;
+  try {
+    await db.insert(branches).values({ merchantId, name: "Norte" });
+    await signIn(page, tenant);
+    await page.goto("/productos/nuevo");
+    await page.getByLabel("Nombre", { exact: true }).fill("Café con margen");
+    await page.getByLabel("Categoría", { exact: true }).fill("Bebidas");
+    await page.getByLabel("Precio base", { exact: true }).fill("50");
+    // El costo es opcional; aquí sí se captura.
+    await page.getByLabel("Costo", { exact: true }).fill("30");
+    // Norte con precio propio: mismo costo, otro margen.
+    await page.getByRole("checkbox", { name: "Norte", exact: true }).check();
+    await page
+      .getByRole("group", { name: "Configuración de Norte" })
+      .getByRole("checkbox", { name: "Usar el precio base" })
+      .uncheck();
+    await page
+      .getByRole("group", { name: "Configuración de Norte" })
+      .getByLabel("Precio de esta sucursal")
+      .fill("65.50");
+    await page.getByRole("button", { name: "Crear producto" }).click();
+    await expect(page).toHaveURL(/\/productos\/[0-9a-f-]+$/);
+
+    // Principal: cobra $50.00, cuesta $30.00, margen $20.00 (40 %).
+    await expect(page.getByText("Cobra $50.00")).toBeVisible();
+    await expect(page.getByText(/\$20\.00 \(40 %\)/)).toBeVisible();
+    await expect(page.getByText(/\$35\.50 \(54 %\)/)).toBeHidden();
+
+    // Norte: mismo costo, precio propio, margen distinto.
+    await page.getByRole("button", { name: "Norte", exact: true }).click();
+    await expect(page.getByText("Cobra $65.50")).toBeVisible();
+    await expect(page.getByText(/\$35\.50 \(54 %\)/)).toBeVisible();
+    await expect(page.getByText(/\$20\.00 \(40 %\)/)).toBeHidden();
+
+    // El costo se guarda y no se confunde con el precio.
+    const [product] = await db
+      .select()
+      .from(products)
+      .where(eq(products.merchantId, merchantId));
+    expect(product.costCents).toBe(3000);
+    expect(product.basePriceCents).toBe(5000);
+
+    // Persistió también al editar: el campo llega con el costo guardado.
+    await expect(
+      page.getByRole("textbox", { name: "Costo", exact: true }),
+    ).toHaveValue("30.00");
+  } finally {
+    await db
+      .delete(productCreationRequests)
+      .where(eq(productCreationRequests.merchantId, merchantId));
+    await db
+      .delete(stockAdjustments)
+      .where(eq(stockAdjustments.merchantId, merchantId));
+    await db
+      .delete(branchOffers)
+      .where(eq(branchOffers.merchantId, merchantId));
+    await db.delete(products).where(eq(products.merchantId, merchantId));
+    await db
+      .delete(productCategories)
+      .where(eq(productCategories.merchantId, merchantId));
+    await close();
+  }
+});
+
+test("el costo nunca se muestra en el menú público", async ({ tenant }) => {
+  test.setTimeout(90_000);
+  const url = process.env.DATABASE_URL!;
+  assertLocalDatabase(url);
+  const { db, close } = createDb(url, { max: 2 });
+  const merchantId = tenant.merchantId!;
+  try {
+    const [branch] = await db
+      .select()
+      .from(branches)
+      .where(eq(branches.merchantId, merchantId));
+    const created = await createProductWithBranches(
+      db,
+      merchantId,
+      tenant.userId,
+      randomUUID(),
+      {
+        name: "Producto con costo privado",
+        category: "Bebidas",
+        description: null,
+        basePriceCents: 5500,
+        kind: "item",
+        costCents: 3000,
+      },
+      [
+        {
+          branchId: branch.id,
+          trackStock: true,
+          quantityOnHand: 10,
+          visiblePublicly: true,
+        },
+      ],
+    );
+    if (!created.ok) throw new Error(created.error);
+    await saveBranchPublication(db, merchantId, branch.id, {
+      address: "Calle 1",
+      whatsappPhone: "",
+      published: true,
+      ordersPaused: false,
+    });
+    const [merchant] = await db
+      .select({ publicCode: merchants.publicCode })
+      .from(merchants)
+      .where(eq(merchants.id, merchantId));
+    const menu = await getPublicMenu(db, merchant.publicCode!, branch.id);
+    if (menu.kind !== "open") throw new Error("menú no publicado");
+    // El menú público expone el precio de venta y nada del costo.
+    expect(menu.offers[0]).toMatchObject({ priceCents: 5500 });
+    expect(JSON.stringify(menu)).not.toContain("costCents");
+    expect(JSON.stringify(menu)).not.toContain("3000");
+  } finally {
+    await db
+      .delete(productCreationRequests)
+      .where(eq(productCreationRequests.merchantId, merchantId));
+    await db
+      .delete(stockAdjustments)
+      .where(eq(stockAdjustments.merchantId, merchantId));
+    await db
+      .delete(branchOffers)
+      .where(eq(branchOffers.merchantId, merchantId));
+    await db.delete(products).where(eq(products.merchantId, merchantId));
+    await db
+      .delete(productCategories)
+      .where(eq(productCategories.merchantId, merchantId));
+    await close();
+  }
+});
 
 test("el alta usa dos columnas desde 1024 px y una en móvil", async ({
   page,

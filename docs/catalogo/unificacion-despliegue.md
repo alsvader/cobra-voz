@@ -12,6 +12,18 @@ La herencia se guarda como `null`, nunca como una copia del precio base: si desp
 
 El hash idempotente solo incluye `priceCentsOverride` cuando hay precio propio. Así, un alta sin override produce exactamente el mismo JSON y el mismo `payload_hash` que antes del despliegue: un reintento de una solicitud ya registrada sigue devolviendo el mismo producto. Cualquier cambio de precio propio —incluido quitarlo o agregarlo— cambia el hash y se rechaza como `idempotency_conflict`. `creationRequestHash` en `modules/catalog/service.ts` fija esa normalización y la prueba `reintenta sin override solicitudes registradas antes del precio por sucursal` la compara contra el hash anterior.
 
+## Costo de adquisición y margen
+
+La migración `0033_producto_costo_margen.sql` es **aditiva y nullable**: agrega `products.cost_cents` y `sale_lines.unit_cost_cents`, con un `check` que admite `null` o un entero entre `0` y `99999999`. No reescribe productos, ofertas ni ventas existentes, así que todas las filas previas quedan con costo desconocido y margen no calculable.
+
+El costo es **del producto**, no de la sucursal: la sucursal solo varía el precio. Por eso el mismo producto puede rendir margen distinto en cada sucursal (`margen = precio efectivo − costo`) sin duplicar el costo. El costo es **opcional**; `null` significa «no capturado» y la ficha no muestra margen, en lugar de un cero que sería falso.
+
+`sale_lines.unit_cost_cents` congela el costo al vender. Si el proveedor sube el costo después, el margen de las ventas anteriores no cambia; nunca se recalcula con el costo actual. Una venta con costo desconocido queda con `null` y tampoco inventa margen. El costo no participa en la detección de líneas `stale` de `priceLines`: cambiarlo no invalida un carrito abierto.
+
+El costo nunca sale del ámbito del comercio: `listBranchCatalog` (caja) y el menú público no lo seleccionan, y hay una prueba E2E que lo verifica. La captura acepta `0` (muestra o donación), a diferencia del precio de venta, que exige ser mayor que cero.
+
+`creationRequestHash` omite `costCents` cuando es `null`, igual que hace con `priceCentsOverride`: un alta sin costo conserva el hash de las solicitudes ya registradas, y agregar o cambiar el costo con la misma clave produce `idempotency_conflict`. La prueba `conserva el hash de las altas registradas antes del costo` lo compara contra el hash previo.
+
 ## Diagnóstico previo y posterior
 
 Ejecutar estas consultas **solo de lectura**, en el entorno elegido y con los permisos adecuados. Comparar los resultados para cada comercio antes y después de la ventana de despliegue; considerar altas, ventas y ajustes legítimos ocurridos durante ella. No hay que crear ofertas retrospectivas.

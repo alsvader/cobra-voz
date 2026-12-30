@@ -288,6 +288,7 @@ export async function checkoutRegisterSale(
           quantity: line.quantity,
           unitPriceCents: line.unitPriceCents,
           lineTotalCents: line.quantity * line.unitPriceCents,
+          unitCostCents: line.unitCostCents,
           trackStock: line.trackStock,
           position,
         })),
@@ -479,6 +480,8 @@ type Priced =
         name: string;
         quantity: number;
         unitPriceCents: number;
+        /** Costo del producto al momento de vender; `null` si no se capturó. */
+        unitCostCents: number | null;
         trackStock: boolean;
       }>;
     }
@@ -499,6 +502,7 @@ export async function priceLines(
       name: products.name,
       archivedAt: products.archivedAt,
       basePriceCents: products.basePriceCents,
+      costCents: products.costCents,
       availability: branchOffers.availability,
       priceCentsOverride: branchOffers.priceCentsOverride,
       trackStock: branchOffers.trackStock,
@@ -577,6 +581,9 @@ export async function priceLines(
       name: row.name,
       quantity: line.quantity,
       unitPriceCents: price,
+      // El costo no participa en la comparación de `stale`: un cambio de
+      // costo no invalida un carrito abierto, solo se congela el vigente.
+      unitCostCents: row.costCents ?? null,
       trackStock: row.trackStock,
     });
   }

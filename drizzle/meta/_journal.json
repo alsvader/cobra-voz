@@ -232,6 +232,13 @@
       "when": 1798611798221,
       "tag": "0032_stormy_ted_forrester",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798657483176,
+      "tag": "0033_producto_costo_margen",
+      "breakpoints": true
     }
   ]
 }

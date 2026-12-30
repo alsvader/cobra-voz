@@ -29,6 +29,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TextField } from "@/components/ui/text-field";
 import { centsToInputValue, formatMxn } from "@/modules/charges/amount";
 import {
+  formatMarginPercent,
+  isLoss,
+  marginOf,
+} from "@/modules/catalog/margin";
+import {
   getProduct,
   listCategories,
   listStockAdjustments,
@@ -223,6 +228,10 @@ async function DetailContent({
                 category: product.category,
                 description: product.description ?? "",
                 price: centsToInputValue(product.basePriceCents),
+                cost:
+                  product.costCents == null
+                    ? ""
+                    : centsToInputValue(product.costCents),
                 kind: product.kind,
               }}
             />
@@ -258,6 +267,7 @@ function OfferForm({
   productId: string;
   offer: OfferView;
 }) {
+  const margin = marginOf(offer.effectivePriceCents, offer.costCents);
   return (
     <div className="flex flex-col gap-4">
       <header className="flex items-center justify-between gap-3">
@@ -266,6 +276,11 @@ function OfferForm({
           Cobra {formatMxn(offer.effectivePriceCents)}
         </p>
       </header>
+      <MarginSummary
+        branchName={offer.branchName}
+        costCents={offer.costCents}
+        margin={margin}
+      />
       <p className="text-sm text-muted-foreground">
         {offer.availability === "sold_out"
           ? "Agotado manualmente"
@@ -328,6 +343,60 @@ function OfferForm({
           Quitar de {offer.branchName}
         </Button>
       </form>
+    </div>
+  );
+}
+
+/**
+ * Margen de la sucursal. El costo es del producto, pero el precio es de la
+ * oferta: la misma mercancía puede rendir distinto en cada sucursal.
+ *
+ * Sin costo no se muestra un margen en cero (sería falso), solo la invitación
+ * a capturarlo.
+ */
+function MarginSummary({
+  branchName,
+  costCents,
+  margin,
+}: {
+  branchName: string;
+  costCents: number | null;
+  margin: ReturnType<typeof marginOf>;
+}) {
+  if (costCents == null || margin == null) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        Agrega el costo del producto para ver el margen de {branchName}.
+      </p>
+    );
+  }
+  const loss = isLoss(margin.marginCents);
+  return (
+    <div className="flex flex-col gap-1">
+      <dl className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm tabular-nums">
+        <dt className="text-muted-foreground">Cuesta</dt>
+        <dd className="font-semibold text-foreground">
+          {formatMxn(costCents)}
+        </dd>
+        <dt className="text-muted-foreground">Margen</dt>
+        <dd
+          className={
+            loss
+              ? "font-semibold text-status-warning"
+              : "font-semibold text-foreground"
+          }
+        >
+          {formatMxn(margin.marginCents)}
+          {margin.marginPercent != null
+            ? ` (${formatMarginPercent(margin.marginPercent)})`
+            : ""}
+        </dd>
+      </dl>
+      {loss ? (
+        <p className="text-sm text-status-warning">
+          Cuesta más de lo que cobras en {branchName}.
+        </p>
+      ) : null}
     </div>
   );
 }

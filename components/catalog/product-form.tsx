@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { TextField } from "@/components/ui/text-field";
 import { cn } from "@/lib/utils";
-import { parseAmountToCents } from "@/modules/charges/amount";
+import { isValidCostInput, parseAmountToCents } from "@/modules/charges/amount";
 import type { ProductKind } from "@/modules/catalog/service";
 
 export function ProductForm({
@@ -27,6 +27,8 @@ export function ProductForm({
     category: string;
     description: string;
     price: string;
+    /** Costo de adquisición; vacío = no capturado (margen desconocido). */
+    cost: string;
     kind: ProductKind;
   };
   submitLabel: string;
@@ -49,7 +51,8 @@ export function ProductForm({
     () =>
       defaults.name.trim().length >= 2 &&
       defaults.category.trim().length > 0 &&
-      parseAmountToCents(defaults.price).ok,
+      parseAmountToCents(defaults.price).ok &&
+      costIsAcceptable(defaults.cost),
   );
   const canSubmit = canCreate && extraValid;
 
@@ -103,6 +106,7 @@ export function ProductForm({
         suffix="MXN"
         hint="Pesos mexicanos. Cada sucursal puede usar otro precio."
       />
+      <CostField defaultValue={defaults.cost} />
       <label className="flex flex-col gap-2 text-base font-semibold text-foreground">
         Tipo
         <select
@@ -147,20 +151,23 @@ export function ProductForm({
         const category = String(fields.get("category") ?? "").trim();
         const description = String(fields.get("description") ?? "").trim();
         const price = parseAmountToCents(String(fields.get("price") ?? ""));
+        const cost = String(fields.get("cost") ?? "");
         const valid =
           name.length >= 2 &&
           name.length <= 80 &&
           category.length >= 1 &&
           category.length <= 40 &&
           description.length <= 280 &&
-          price.ok;
+          price.ok &&
+          costIsAcceptable(cost);
         setCanCreate(valid);
       }}
       onReset={() => {
         setCanCreate(
           defaults.name.trim().length >= 2 &&
             defaults.category.trim().length > 0 &&
-            parseAmountToCents(defaults.price).ok,
+            parseAmountToCents(defaults.price).ok &&
+            costIsAcceptable(defaults.cost),
         );
       }}
     >
@@ -193,6 +200,76 @@ export function ProductForm({
         </>
       )}
     </form>
+  );
+}
+
+/** `true` si el costo está vacío (opcional) o es un importe válido, con `0`. */
+function costIsAcceptable(raw: string): boolean {
+  return raw.trim() === "" || isValidCostInput(raw);
+}
+
+/**
+ * Costo de adquisición. Opcional: sin él no se muestra margen, en lugar de un
+ * cero falso. Solo lo ve el comercio; nunca viaja al menú público ni a la caja.
+ */
+function CostField({ defaultValue }: { defaultValue: string }) {
+  const id = useId();
+  const hintId = `${id}-hint`;
+  const errorId = `${id}-error`;
+  const [error, setError] = useState<string | null>(null);
+  const message = error
+    ? "Escribe el costo solo con números, por ejemplo 30 o 30.50."
+    : null;
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-baseline gap-x-1.5">
+        <label htmlFor={id} className="text-base font-semibold text-foreground">
+          Costo
+        </label>
+        <span id={`${id}-optional`} className="text-base text-muted-foreground">
+          (opcional)
+        </span>
+      </div>
+      <div className="relative">
+        <input
+          id={id}
+          name="cost"
+          inputMode="decimal"
+          defaultValue={defaultValue}
+          autoComplete="off"
+          aria-invalid={message ? true : undefined}
+          aria-describedby={
+            message ? `${hintId} ${errorId}` : `${hintId} ${id}-optional`
+          }
+          className={cn(
+            "h-12 w-full rounded-md border bg-surface px-4 pr-16 text-base text-foreground placeholder:text-ink-400",
+            message ? "border-status-error" : "border-border",
+          )}
+          placeholder="0.00"
+          onInput={(event) => {
+            const value = event.currentTarget.value;
+            setError(
+              value.trim() !== "" && !isValidCostInput(value) ? "x" : null,
+            );
+          }}
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-base text-ink-500"
+        >
+          MXN
+        </span>
+      </div>
+      <p id={hintId} className="text-sm text-muted-foreground">
+        Lo que te cuesta adquirirlo. Solo lo ves tú; con esto calculamos tu
+        margen.
+      </p>
+      {message ? (
+        <p id={errorId} className="text-sm font-semibold text-status-error">
+          {message}
+        </p>
+      ) : null}
+    </div>
   );
 }
 

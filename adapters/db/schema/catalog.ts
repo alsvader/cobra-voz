@@ -61,6 +61,13 @@ export const products = pgTable(
     name: text("name").notNull(),
     description: text("description"),
     basePriceCents: integer("base_price_cents").notNull(),
+    /**
+     * Lo que cuesta al negocio adquirirlo. `null` = no capturado, así que el
+     * margen es desconocido (nunca se muestra un cero falso). El costo es del
+     * producto: el mismo producto puede rendir margen distinto por sucursal
+     * según el precio propio de cada una.
+     */
+    costCents: integer("cost_cents"),
     /** Clave en el bucket privado. La foto es una sola para todas las sucursales. */
     photoObjectKey: text("photo_object_key"),
     /** `bundle` es un paquete con nombre y precio propios, sin componentes. */
@@ -91,6 +98,10 @@ export const products = pgTable(
     check(
       "products_base_price_positive",
       sql`${table.basePriceCents} > 0 and ${table.basePriceCents} <= 99999999`,
+    ),
+    check(
+      "products_cost_non_negative",
+      sql`${table.costCents} is null or (${table.costCents} >= 0 and ${table.costCents} <= 99999999)`,
     ),
     check(
       "products_photo_object_key",

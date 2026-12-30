@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { getDb } from "@/adapters/db/client";
 import { uploadProductPhoto } from "@/adapters/storage/product-photos";
 import { loginUrl, productPath, ROUTES } from "@/lib/routes";
-import { parseAmountToCents } from "@/modules/charges/amount";
+import { parseAmountToCents, parseCostToCents } from "@/modules/charges/amount";
 import {
   PRODUCT_PHOTO_MAX_BYTES,
   sniffImageType,
@@ -53,13 +53,19 @@ function kindOf(value: FormDataEntryValue | null): ProductKind {
 
 function productFields(formData: FormData) {
   const price = parseAmountToCents(String(formData.get("price") ?? ""));
+  const rawCost = String(formData.get("cost") ?? "").trim();
+  // Vacío = no capturado (margen desconocido); con valor debe ser un costo
+  // válido, que a diferencia del precio admite 0.
+  const cost = rawCost === "" ? null : parseCostToCents(rawCost);
   return {
     name: String(formData.get("productName") ?? ""),
     category: String(formData.get("category") ?? ""),
     description: String(formData.get("description") ?? ""),
     basePriceCents: price.ok ? price.cents : 0,
+    costCents: cost === null ? null : cost.ok ? cost.cents : NaN,
     kind: kindOf(formData.get("kind")),
     priceError: price.ok ? null : ("invalid_price" as const),
+    costError: cost !== null && !cost.ok ? ("invalid_cost" as const) : null,
   };
 }
 
@@ -85,6 +91,7 @@ export async function createUnifiedProductAction(
   });
   const fields = productFields(formData);
   if (fields.priceError) return fail(fields.priceError);
+  if (fields.costError) return fail(fields.costError);
   if (formData.get("kind") !== "item" && formData.get("kind") !== "bundle")
     return fail("invalid_kind");
   const ids = formData.getAll("branch").map(String);
@@ -138,7 +145,7 @@ export async function updateProductAction(formData: FormData) {
   const context = await requireUser();
   const productId = String(formData.get("productId") ?? "");
   const fields = productFields(formData);
-  const failure = fields.priceError;
+  const failure = fields.priceError ?? fields.costError;
   if (!failure) {
     const result = await updateProduct(getDb(), context.merchantId, productId, {
       ...fields,

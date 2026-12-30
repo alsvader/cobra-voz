@@ -139,6 +139,7 @@ export function NewProductForm({
         category: value("category"),
         description: value("description"),
         price: value("price"),
+        cost: value("cost"),
         kind: value("kind") === "bundle" ? "bundle" : "item",
       }}
     >
