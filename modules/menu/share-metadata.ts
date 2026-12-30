@@ -13,8 +13,8 @@ export function menuShareMetadata(code: string, data: MenuShareData): Metadata {
   const base = appOrigin().replace(/\/$/, "");
   const url = `${base}/m/${encodeURIComponent(code)}`;
   const image = published
-    ? `${base}/api/m/${encodeURIComponent(code)}/og`
-    : `${base}/api/m/og-unavailable`;
+    ? `${base}/api/m/${encodeURIComponent(code)}/og?v=2`
+    : `${base}/api/m/og-unavailable?v=2`;
   const alt = published
     ? `${noun} digital de ${data.name}`
     : "Menú no disponible";

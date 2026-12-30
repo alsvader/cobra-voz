@@ -20,7 +20,7 @@ describe("metadatos del menú público", () => {
       url: `https://cobravoz.example/m/${code}`,
       images: [
         {
-          url: `https://cobravoz.example/api/m/${code}/og`,
+          url: `https://cobravoz.example/api/m/${code}/og?v=2`,
           width: 1200,
           height: 630,
         },
@@ -28,7 +28,7 @@ describe("metadatos del menú público", () => {
     });
     expect(result.twitter).toMatchObject({
       card: "summary_large_image",
-      images: [{ url: `https://cobravoz.example/api/m/${code}/og` }],
+      images: [{ url: `https://cobravoz.example/api/m/${code}/og?v=2` }],
     });
     expect(JSON.stringify(result)).not.toContain("secret/logo");
     expect(result.robots).toEqual({ index: false, follow: false });
@@ -38,7 +38,7 @@ describe("metadatos del menú público", () => {
       const result = menuShareMetadata(code, { kind });
       expect(result.title).toBe("Menú no disponible");
       expect(result.openGraph).toMatchObject({
-        images: [{ url: "https://cobravoz.example/api/m/og-unavailable" }],
+        images: [{ url: "https://cobravoz.example/api/m/og-unavailable?v=2" }],
       });
     }
   });

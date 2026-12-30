@@ -15,7 +15,6 @@ const data = {
   logoKey: "logo",
   bannerKey: "banner",
 };
-
 async function png(color: string) {
   return sharp({
     create: { width: 32, height: 32, channels: 3, background: color },
@@ -23,7 +22,6 @@ async function png(color: string) {
     .png()
     .toBuffer();
 }
-
 async function render() {
   const response = await renderMenuShareImage(data);
   expect(response.headers.get("cache-control")).toContain("no-store");
@@ -35,48 +33,53 @@ async function render() {
   });
   return buffer;
 }
+async function pixel(buffer: Buffer, x: number, y: number) {
+  const { data: pixels, info } = await sharp(buffer)
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  return [
+    ...pixels.subarray((y * info.width + x) * 3, (y * info.width + x) * 3 + 3),
+  ];
+}
 
 describe("imagen social del menú", () => {
   beforeEach(() => vi.mocked(readProductPhoto).mockReset());
-
-  it("genera una imagen cuando falta o no se puede leer el branding", async () => {
+  it("usa la imagen predeterminada si falta o está corrupto el branding", async () => {
     vi.mocked(readProductPhoto).mockResolvedValue(null);
     const missing = await render();
     vi.mocked(readProductPhoto).mockResolvedValue({
       bytes: new Uint8Array([1, 2, 3]),
       contentType: "image/png",
     });
-    const corrupt = await render();
-    expect(corrupt.equals(missing)).toBe(true);
+    expect((await render()).equals(missing)).toBe(true);
   });
-
-  it("incluye la portada y el logotipo del comercio", async () => {
+  it("muestra la portada completa sin taparla con texto ni logotipo", async () => {
     const banner = await png("#ff0000");
-    const logo = await png("#0000ff");
-    vi.mocked(readProductPhoto).mockImplementation(async (key) => ({
-      bytes: key === "logo" ? logo : banner,
+    vi.mocked(readProductPhoto).mockResolvedValue({
+      bytes: banner,
       contentType: "image/png",
-    }));
-    const branded = await render();
-    const { data: pixels, info } = await sharp(branded)
-      .removeAlpha()
-      .raw()
-      .toBuffer({ resolveWithObject: true });
-    const pixel = (x: number, y: number) => [
-      ...pixels.subarray(
-        (y * info.width + x) * 3,
-        (y * info.width + x) * 3 + 3,
-      ),
-    ];
-    const background = pixel(10, 10);
-    const logoPixel = pixel(960, 170);
-    expect(background[0]).toBeGreaterThan(background[1] + 30);
-    expect(logoPixel[2]).toBeGreaterThan(logoPixel[0] + 30);
-    expect(
-      vi
-        .mocked(readProductPhoto)
-        .mock.calls.map(([key]) => key)
-        .sort(),
-    ).toEqual(["banner", "logo"]);
+    });
+    const image = await render();
+    for (const [x, y] of [
+      [300, 20],
+      [600, 315],
+      [900, 610],
+    ]) {
+      expect(await pixel(image, x, y)).toEqual([255, 0, 0]);
+    }
+    expect(vi.mocked(readProductPhoto).mock.calls.map(([key]) => key)).toEqual([
+      "banner",
+    ]);
+    expect(await pixel(image, 10, 315)).toEqual([246, 248, 245]);
+  });
+  it("incluye el logotipo en la imagen predeterminada cuando no hay portada", async () => {
+    const logo = await png("#0000ff");
+    vi.mocked(readProductPhoto).mockImplementation(async (key) =>
+      key === "logo" ? { bytes: logo, contentType: "image/png" } : null,
+    );
+    const withLogo = await render();
+    vi.mocked(readProductPhoto).mockResolvedValue(null);
+    expect(withLogo.equals(await render())).toBe(false);
   });
 });

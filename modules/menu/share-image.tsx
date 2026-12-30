@@ -8,25 +8,19 @@ import { readProductPhoto } from "@/adapters/storage/product-photos";
 import { PRIVATE_CACHE_CONTROL } from "@/lib/security/responses";
 import type { MenuShareData } from "./share";
 
-async function imageData(
-  key: string | null,
-  width: number,
-  height: number,
-  fit: "cover" | "contain",
-) {
+async function imageData(key: string | null, width: number, height: number) {
   if (!key) return null;
   try {
     const photo = await readProductPhoto(key);
     if (!photo) return null;
-    const png = await sharp(photo.bytes, {
+    return await sharp(photo.bytes, {
       limitInputPixels: 20_000_000,
       failOn: "error",
     })
       .rotate()
-      .resize(width, height, { fit, withoutEnlargement: true })
+      .resize(width, height, { fit: "contain", background: "#f6f8f5" })
       .png()
       .toBuffer();
-    return `data:image/png;base64,${png.toString("base64")}`;
   } catch {
     return null;
   }
@@ -34,10 +28,21 @@ async function imageData(
 
 export async function renderMenuShareImage(data: MenuShareData) {
   const published = data.kind === "published";
-  const [font, banner, logo] = await Promise.all([
+  const banner = await imageData(published ? data.bannerKey : null, 1200, 630);
+  // La portada es la imagen principal: nunca se tapa con texto ni con el logo.
+  if (banner) {
+    return new Response(new Uint8Array(banner), {
+      headers: {
+        "Content-Type": "image/png",
+        "Cache-Control": PRIVATE_CACHE_CONTROL,
+      },
+    });
+  }
+
+  const [font, background, logo] = await Promise.all([
     readFile(join(process.cwd(), "brand/fonts/DMSans-Bold.woff")),
-    imageData(published ? data.bannerKey : null, 1200, 630, "cover"),
-    imageData(published ? data.logoKey : null, 250, 150, "contain"),
+    readFile(join(process.cwd(), "public/brand/social/menu-default.jpg")),
+    imageData(published ? data.logoKey : null, 180, 130),
   ]);
   const name = published
     ? Array.from(data.name).slice(0, 80).join("")
@@ -46,6 +51,10 @@ export async function renderMenuShareImage(data: MenuShareData) {
     published && data.catalogKind === "catalog"
       ? "Catálogo digital"
       : "Menú digital";
+  const backgroundSrc = `data:image/jpeg;base64,${background.toString("base64")}`;
+  const logoSrc = logo
+    ? `data:image/png;base64,${logo.toString("base64")}`
+    : null;
   return new ImageResponse(
     <div
       style={{
@@ -53,83 +62,72 @@ export async function renderMenuShareImage(data: MenuShareData) {
         height: 630,
         display: "flex",
         position: "relative",
-        backgroundColor: "#e3f1ef",
-        color: "#172d32",
-        fontFamily: "DM Sans",
         overflow: "hidden",
+        fontFamily: "DM Sans",
+        color: "#172d32",
       }}
     >
-      {banner && (
-        <img
-          src={banner}
-          alt=""
-          width={1200}
-          height={630}
-          style={{
-            position: "absolute",
-            width: 1200,
-            height: 630,
-            objectFit: "cover",
-          }}
-        />
-      )}
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          backgroundColor: banner ? "rgba(12, 39, 39, 0.52)" : "transparent",
-          display: "flex",
-        }}
+      <img
+        src={backgroundSrc}
+        alt=""
+        width={1200}
+        height={630}
+        style={{ position: "absolute", inset: 0 }}
       />
       <div
         style={{
           position: "absolute",
-          left: 58,
-          right: 58,
-          top: 58,
-          bottom: 58,
+          left: 100,
+          right: 100,
+          top: 138,
+          bottom: 120,
           display: "flex",
           flexDirection: "column",
-          justifyContent: "space-between",
-          backgroundColor: "#ffffff",
-          borderRadius: 28,
-          padding: "42px 50px",
+          alignItems: "center",
+          justifyContent: "center",
+          textAlign: "center",
         }}
       >
+        {logoSrc && (
+          <img
+            src={logoSrc}
+            alt=""
+            width={180}
+            height={130}
+            style={{ objectFit: "contain", marginBottom: 12 }}
+          />
+        )}
         <div
           style={{
             display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            height: 150,
+            color: "#08796f",
+            fontSize: 26,
+            marginBottom: 16,
           }}
         >
-          <span style={{ color: "#078c7b", fontSize: 29 }}>
-            {published ? noun : "CobraVoz"}
-          </span>
-          {logo && (
-            <img
-              src={logo}
-              alt=""
-              width={250}
-              height={150}
-              style={{ objectFit: "contain" }}
-            />
-          )}
+          {published ? noun : "CobraVoz"}
         </div>
         <div
           style={{
             display: "flex",
-            fontSize: name.length > 45 ? 48 : 68,
+            justifyContent: "center",
+            fontSize: name.length > 45 ? 45 : 62,
             lineHeight: 1.1,
-            maxHeight: 245,
+            maxHeight: 200,
             overflow: "hidden",
             overflowWrap: "break-word",
           }}
         >
           {name}
         </div>
-        <div style={{ display: "flex", color: "#506369", fontSize: 24 }}>
+        <div
+          style={{
+            display: "flex",
+            color: "#506369",
+            fontSize: 23,
+            marginTop: 20,
+          }}
+        >
           {published
             ? "Disponible en CobraVoz"
             : "Vuelve a intentarlo más tarde"}
