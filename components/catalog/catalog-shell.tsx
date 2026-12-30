@@ -11,6 +11,7 @@ export function CatalogShell({
   mobileHeader,
   current = "productos",
   children,
+  edgeToEdge = false,
 }: {
   title?: string;
   backHref?: string;
@@ -18,10 +19,12 @@ export function CatalogShell({
   mobileHeader?: ReactNode;
   current?: "productos" | "menu";
   children: ReactNode;
+  edgeToEdge?: boolean;
 }) {
   return (
     <AppShell
       frame="workspace"
+      className={edgeToEdge ? "[&_main]:p-0" : undefined}
       sideNav={
         <>
           <AppSidebar current={current} />
@@ -36,7 +39,9 @@ export function CatalogShell({
       }
     >
       {title && backHref ? (
-        <div className={mobileHeader ? "hidden md:block" : undefined}>
+        <div
+          className={`${mobileHeader ? "hidden md:block" : ""} ${edgeToEdge ? "px-4 py-4 min-[360px]:px-5 md:px-6 md:py-6 xl:px-8" : ""}`}
+        >
           <PageHeader title={title} backHref={backHref} backLabel={backLabel} />
         </div>
       ) : null}

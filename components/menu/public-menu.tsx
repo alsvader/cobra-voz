@@ -34,7 +34,7 @@ import { newIdempotencyKey } from "@/modules/charges/client";
 import { normalizeMxPhone } from "@/modules/charges/phone";
 import type { PublicBranch, PublicOffer } from "@/modules/menu/service";
 import { cn } from "@/lib/utils";
-import { orderPath, publicMenuPath } from "@/lib/routes";
+import { menuPreviewPath, orderPath, publicMenuPath } from "@/lib/routes";
 import {
   ORDERS_EVENT,
   orderTimestamp,
@@ -339,6 +339,7 @@ export function PublicMenu({
       };
     },
     () => {
+      if (preview) return null;
       if (attemptWriteFailed.current[attemptKey])
         return attemptFallback.current[attemptKey] ?? null;
       try {
@@ -350,6 +351,7 @@ export function PublicMenu({
     () => null,
   );
   useEffect(() => {
+    if (preview) return;
     const legacyKey = `${storageKey}.intento`;
     try {
       const legacy = window.localStorage.getItem(legacyKey);
@@ -370,7 +372,7 @@ export function PublicMenu({
     } catch {
       /* Se conserva el intento anterior si no se puede migrar. */
     }
-  }, [storageKey]);
+  }, [preview, storageKey]);
   function saveAttempt(value: string | null) {
     attemptFallback.current[attemptKey] = value;
     try {
@@ -588,11 +590,15 @@ export function PublicMenu({
   function goToBranch(branchId: string) {
     setPendingBranchId(null);
     clearCart();
-    router.push(publicMenuPath(publicCode, branchId));
+    router.push(
+      preview
+        ? menuPreviewPath(branchId)
+        : publicMenuPath(publicCode, branchId),
+    );
   }
 
   async function pay() {
-    if (submitting.current) return;
+    if (preview || submitting.current) return;
     if (!attempt && cartChanges.length) {
       setMessage(
         "Revisa y acepta los cambios en tu pedido antes de continuar.",
@@ -1260,7 +1266,7 @@ export function PublicMenu({
                   <span className="text-xs font-semibold">MXN</span>
                 </span>
               </div>
-              {!preview && (!branch.ordersPaused || attempt) ? (
+              {!branch.ordersPaused || attempt ? (
                 <form
                   className="mt-1 flex flex-col gap-4 border-t border-[#ddd7ce] pt-4"
                   noValidate
@@ -1419,7 +1425,9 @@ export function PublicMenu({
                     size="lg"
                     className="cursor-pointer bg-[#103b36] text-base font-bold hover:bg-[#1c514b] active:bg-[#062d2b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-auto disabled:cursor-not-allowed"
                     disabled={
-                      busy || (!attempt && (lines.length === 0 || !validPhone))
+                      preview ||
+                      busy ||
+                      (!attempt && (lines.length === 0 || !validPhone))
                     }
                   >
                     {!busy && !attempt ? <QrCode aria-hidden="true" /> : null}

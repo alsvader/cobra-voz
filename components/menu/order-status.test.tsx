@@ -209,6 +209,36 @@ describe("seguimiento del pedido", () => {
     expect(screen.getByText("Café · Centro")).toBeInTheDocument();
   });
 
+  it("distingue el total comercial del importe recibido en el piloto", () => {
+    render(
+      <OrderStatus
+        order={{
+          ...order,
+          totalCents: 15500,
+          receivedCents: 1,
+          paymentStatus: "paid",
+          paymentMethod: "codi",
+          paymentUrl: null,
+          fulfillment: "confirmed",
+        }}
+        trackingUrl="https://example.com/pedido"
+      />,
+    );
+    const status = screen.getByRole("region", {
+      name: "Estado del pago y pedido",
+    });
+    const products = screen.getByRole("region", {
+      name: "Productos del pedido",
+    });
+    expect(within(status).getByText(/Importe recibido:/)).toHaveTextContent(
+      "$0.01 MXN",
+    );
+    expect(within(products).getByText("$155.00 MXN")).toBeInTheDocument();
+    expect(
+      within(status).queryByRole("link", { name: "Continuar al pago" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("destaca el estado actual con el verde intenso", () => {
     const { container } = render(
       <OrderStatus

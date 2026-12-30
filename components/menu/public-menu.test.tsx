@@ -427,7 +427,7 @@ describe("menú público", () => {
     expect(screen.getByText("Sin foto")).toBeInTheDocument();
   });
 
-  it("la vista previa filtra y calcula el total sin ofrecer pago ni último pedido", async () => {
+  it("la vista previa filtra y muestra el pedido sin permitir emitirlo", async () => {
     const user = userEvent.setup();
     const publicCode = "b".repeat(32);
     window.localStorage.setItem(
@@ -446,8 +446,8 @@ describe("menú público", () => {
       />,
     );
     expect(
-      screen.queryByRole("button", { name: "Pagar con CoDi" }),
-    ).not.toBeInTheDocument();
+      screen.getByRole("button", { name: "Pagar con CoDi" }),
+    ).toBeDisabled();
     expect(
       screen.queryByRole("link", { name: "Ver mi último pedido" }),
     ).not.toBeInTheDocument();
@@ -469,9 +469,104 @@ describe("menú público", () => {
       ),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Pagar con CoDi" }),
-    ).not.toBeInTheDocument();
+      screen.getByRole("button", { name: "Pagar con CoDi" }),
+    ).toBeDisabled();
+    expect(screen.getByLabelText("Nombre")).toBeInTheDocument();
+    expect(screen.getByLabelText("WhatsApp")).toBeInTheDocument();
     window.localStorage.removeItem(`cobravoz.pedido.${publicCode}`);
+  });
+
+  it("la vista previa refleja la configuración y nunca envía pedidos", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const branch = {
+      ...centro,
+      menuDeliveryEnabled: true,
+      menuCodiEnabled: false,
+      menuCashEnabled: true,
+      menuTransferEnabled: true,
+      menuTransferInstructions: "Cuenta de prueba",
+    };
+    render(
+      <PublicMenu
+        publicCode="demo"
+        merchantName="Taquería"
+        title="Menú"
+        branches={[branch]}
+        branch={branch}
+        offers={offers}
+        suggestedDepositPercent={50}
+        deliveryFeeCents={500}
+        preview
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
+    await user.selectOptions(
+      screen.getByLabelText("Modalidad de entrega"),
+      "delivery",
+    );
+    expect(screen.getByLabelText("Dirección de entrega")).toBeInTheDocument();
+    expect(screen.getByText("Entrega: $5.00")).toBeInTheDocument();
+    expect(screen.getByText(/Anticipo sugerido \(50%\):/)).toHaveTextContent(
+      "$12.50",
+    );
+    await user.selectOptions(
+      screen.getByLabelText("Método de pago"),
+      "transfer",
+    );
+    expect(screen.getByText("Cuenta de prueba")).toBeInTheDocument();
+    const button = screen.getByRole("button", { name: "Registrar pedido" });
+    expect(button).toBeDisabled();
+    fireEvent.submit(button.closest("form")!);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("la vista previa ignora y conserva un intento real pendiente", async () => {
+    const user = userEvent.setup();
+    const code = "a".repeat(32);
+    const attemptKey = `cobravoz.pedido.${code}.${centro.id}.intento`;
+    window.sessionStorage.setItem(attemptKey, "intento-real");
+    render(
+      <PublicMenu
+        publicCode={code}
+        merchantName="Taquería"
+        title="Menú"
+        branches={[centro]}
+        branch={centro}
+        offers={offers}
+        preview
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
+    expect(
+      screen.getByRole("button", { name: "Pagar con CoDi" }),
+    ).toBeDisabled();
+    expect(screen.getByLabelText("Nombre")).toBeEnabled();
+    expect(window.sessionStorage.getItem(attemptKey)).toBe("intento-real");
+  });
+
+  it("al cambiar de sucursal permanece en la vista previa", async () => {
+    const user = userEvent.setup();
+    render(
+      <PublicMenu
+        publicCode="demo"
+        merchantName="Taquería"
+        title="Menú"
+        branches={[centro, plaza]}
+        branch={centro}
+        offers={offers}
+        preview
+      />,
+    );
+    await user.selectOptions(
+      screen.getByLabelText("Cambiar sucursal"),
+      plaza.id,
+    );
+    expect(push).toHaveBeenCalledWith(
+      `/productos/menu/vista?sucursal=${plaza.id}`,
+    );
   });
 
   it("la vista previa explica cuando la sucursal no tiene artículos visibles", () => {
@@ -490,8 +585,8 @@ describe("menú público", () => {
       screen.getByText("Esta sucursal todavía no tiene artículos visibles."),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Pagar con CoDi" }),
-    ).not.toBeInTheDocument();
+      screen.getByRole("button", { name: "Pagar con CoDi", hidden: true }),
+    ).toBeDisabled();
   });
 
   it("muestra precio y existencias, y no deja pedir lo agotado", async () => {

@@ -133,6 +133,59 @@ function threeLines(ids: string[]) {
 }
 
 describe("pedido del menú", () => {
+  it("aísla comandas y abonos por comercio y sucursal", () =>
+    withRollback(db, async (tx) => {
+      const owner = await publishedMenu(tx);
+      const other = await publishedMenu(tx);
+      const order = await createManualMenuOrder(tx as never, {
+        merchantId: owner.merchant.id,
+        branchId: owner.branchId,
+        idempotencyKey: randomUUID(),
+        whatsapp: "5512345678",
+        customerName: "Ana",
+        lines: [threeLines(owner.productIds)[0]],
+        paymentMethod: "cash",
+        deliveryMethod: "pickup",
+        deliveryAddress: null,
+      });
+      if (!order.ok || !order.accessToken) throw new Error("pedido");
+      expect(
+        await listKitchen(tx as never, other.merchant.id, other.branchId),
+      ).toEqual([]);
+      expect(
+        await listKitchen(tx as never, owner.merchant.id, other.branchId),
+      ).toEqual([]);
+      expect(
+        await recordManualMenuPayment(tx as never, {
+          merchantId: other.merchant.id,
+          branchId: other.branchId,
+          userId: other.userId,
+          orderId: order.id,
+          idempotencyKey: randomUUID(),
+          amountCents: 1000,
+          method: "cash",
+        }),
+      ).toMatchObject({ ok: false, error: "not_found" });
+      expect(
+        await acceptReviewedMenuOrder(tx as never, {
+          merchantId: owner.merchant.id,
+          branchId: other.branchId,
+          orderId: order.id,
+        }),
+      ).toMatchObject({ ok: false, error: "not_found" });
+      expect(
+        await cancelMenuOrder(tx as never, {
+          merchantId: other.merchant.id,
+          branchId: other.branchId,
+          orderId: order.id,
+        }),
+      ).toMatchObject({ ok: false });
+      expect(await getTrackedOrder(tx as never, "0".repeat(32))).toBeNull();
+      expect(
+        await getTrackedOrder(tx as never, order.accessToken),
+      ).toMatchObject({ totalCents: 1000, fulfillment: "pending" });
+    }));
+
   it("aparta inventario por el plazo de la sucursal y revisa pagos tardíos", () =>
     withRollback(db, async (tx) => {
       const setup = await publishedMenu(tx);

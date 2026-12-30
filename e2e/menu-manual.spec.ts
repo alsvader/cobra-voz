@@ -145,6 +145,82 @@ test("pedido a domicilio con abonos manuales", async ({ page, tenant }) => {
       trackStock: false,
       visiblePublicly: true,
     });
+    // La vista previa muestra el mismo formulario configurado sin emitir pedidos.
+    await page.goto(`/productos/menu/vista?sucursal=${branch.id}`);
+    await expect(
+      page.getByText("Vista previa · No genera pedidos").first(),
+    ).toBeVisible();
+    const addPreview = page.getByRole("button", { name: "Agregar Baguette" });
+    await addPreview.focus();
+    await expect(addPreview).toBeFocused();
+    await page.keyboard.press("Enter");
+    const previewCart = page.getByRole("button", {
+      name: /Ver pedido, 1 producto/,
+    });
+    await previewCart.focus();
+    await page.keyboard.press("Enter");
+    const previewName = page.getByLabel("Nombre", { exact: true });
+    await expect(previewName).toBeVisible();
+    await previewName.focus();
+    await page.keyboard.press("Tab");
+    await expect(page.getByLabel("WhatsApp")).toBeFocused();
+    await expect(page.getByLabel("WhatsApp")).toBeVisible();
+    await page.getByRole("button", { name: "Eliminar todos" }).click();
+    const clearDialog = page.getByRole("alertdialog");
+    await expect(clearDialog).toBeVisible();
+    await expect(
+      clearDialog.getByRole("button", { name: "Cancelar" }),
+    ).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(clearDialog).not.toBeVisible();
+    await expect(page.getByLabel("Nombre", { exact: true })).toBeVisible();
+    await expect(
+      page.getByLabel("Método de pago").locator("option"),
+    ).toHaveText(["CoDi", "Efectivo", "Transferencia"]);
+    await page.getByLabel("Modalidad de entrega").selectOption("delivery");
+    await expect(page.getByText("Entrega: $80.00")).toBeVisible();
+    await expect(page.getByText(/Anticipo sugerido \(50%\):/)).toContainText(
+      "$540.00",
+    );
+    await expect(
+      page.getByRole("button", { name: "Pagar con CoDi" }),
+    ).toBeDisabled();
+    const originalViewport = page.viewportSize();
+    for (const width of [320, 390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: width === 768 ? 1024 : 800 });
+      await expect(page.getByLabel("Nombre", { exact: true })).toBeVisible();
+      await expect(page.getByLabel("Método de pago")).toBeVisible();
+      const fieldBox = await page.getByLabel("Método de pago").boundingBox();
+      expect(
+        fieldBox?.height,
+        `Tamaño táctil a ${width}px`,
+      ).toBeGreaterThanOrEqual(44);
+      const overflow = await page.evaluate(() => {
+        const main = document.querySelector("main");
+        return Math.max(
+          document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+          main ? main.scrollWidth - main.clientWidth : 0,
+        );
+      });
+      expect(
+        overflow,
+        `Desbordamiento horizontal a ${width}px`,
+      ).toBeLessThanOrEqual(1);
+    }
+    if (originalViewport) await page.setViewportSize(originalViewport);
+    await page.goto(`/productos/menu/vista?sucursal=${otherBranch.id}`);
+    await page.getByRole("button", { name: "Agregar Baguette" }).click();
+    await page.getByRole("button", { name: /Ver pedido, 1 producto/ }).click();
+    await expect(
+      page.getByLabel("Método de pago").locator("option"),
+    ).toHaveText(["Efectivo"]);
+    await expect(
+      page.getByLabel("Modalidad de entrega").locator("option"),
+    ).toHaveText(["Pasar a recoger"]);
+    await expect(
+      page.getByRole("button", { name: "Registrar pedido" }),
+    ).toBeDisabled();
     await page.goto(`/m/${merchant.publicCode}?sucursal=${otherBranch.id}`);
     await page.getByRole("button", { name: "Agregar Baguette" }).click();
     await page.getByRole("button", { name: /Ver pedido, 1 producto/ }).click();
@@ -191,6 +267,11 @@ test("pedido a domicilio con abonos manuales", async ({ page, tenant }) => {
     ).toBeVisible();
     await page.getByRole("button", { name: "Registrar pedido" }).click();
     await expect(page).toHaveURL(/\/pedido\//);
+    const manualTrackingUrl = page.url();
+    const trackingMain = page.getByRole("main");
+    await expect(trackingMain).toHaveAttribute("tabindex", "0");
+    await trackingMain.focus();
+    await expect(trackingMain).toBeFocused();
     await expect(
       page.getByText(/Instrucciones de transferencia: Contacta al negocio/),
     ).toBeVisible();
@@ -228,6 +309,19 @@ test("pedido a domicilio con abonos manuales", async ({ page, tenant }) => {
     await ticket.getByLabel("Método recibido").selectOption("transfer");
     await ticket.getByRole("button", { name: "Registrar pago" }).click();
     await expect(ticket.getByText(/Falta: \$540.00/)).toBeVisible();
+    const pendingShare = decodeURIComponent(
+      (await ticket
+        .getByRole("link", { name: "Compartir por WhatsApp" })
+        .getAttribute("href")) ?? "",
+    );
+    expect(pendingShare).toContain("Estado: Por confirmar");
+    expect(pendingShare).toContain("Saldo pendiente: $540.00");
+    await page.goto(manualTrackingUrl);
+    await expect(
+      page.getByRole("region", { name: "Productos del pedido" }),
+    ).toContainText("Pagado: $540.00 · Falta: $540.00");
+    await page.goto("/comandas");
+    await page.getByRole("button", { name: /Por confirmar/ }).click();
     await ticket.getByRole("button", { name: "Confirmar pedido" }).click();
     await page.getByRole("button", { name: /Confirmadas/ }).click();
     await expect(ticket.getByText(/Falta: \$540.00/)).toBeVisible();
@@ -235,6 +329,22 @@ test("pedido a domicilio con abonos manuales", async ({ page, tenant }) => {
     await ticket.getByLabel("Método recibido").selectOption("cash");
     await ticket.getByRole("button", { name: "Registrar pago" }).click();
     await expect(ticket.getByText(/Falta: \$0.00/)).toBeVisible();
+    const confirmedShare = decodeURIComponent(
+      (await ticket
+        .getByRole("link", { name: "Compartir por WhatsApp" })
+        .getAttribute("href")) ?? "",
+    );
+    expect(confirmedShare).toContain("Estado: Confirmado");
+    expect(confirmedShare).toContain("Saldo pendiente: $0.00");
+    await page.goto(manualTrackingUrl);
+    await expect(
+      page.getByRole("region", { name: "Productos del pedido" }),
+    ).toContainText("Pagado: $1,080.00 · Falta: $0.00");
+    await expect(
+      page.getByText("Pago confirmado", { exact: true }),
+    ).toBeVisible();
+    await page.goto("/comandas");
+    await page.getByRole("button", { name: /Confirmadas/ }).click();
     await ticket.getByText("Ver abonos").click();
     await expect(ticket.getByText(/\$540.00 · Efectivo/)).toBeVisible();
     const historicalOrder = await createManualMenuOrder(db, {

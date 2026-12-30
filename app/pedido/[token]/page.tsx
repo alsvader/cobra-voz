@@ -67,7 +67,11 @@ async function OrderContent({
       : null;
 
   return (
-    <AppShell frame="workspace" className="bg-[#f8f5ef] [&_main]:p-0">
+    <AppShell
+      frame="workspace"
+      mainTabIndex={0}
+      className="bg-[#f8f5ef] [&_main]:p-0"
+    >
       <OrderPoll active={waiting} />
       <OrderStatus
         order={
@@ -85,7 +89,11 @@ async function OrderContent({
 
 function OrderSkeleton() {
   return (
-    <AppShell frame="workspace" className="bg-[#f8f5ef] [&_main]:p-0">
+    <AppShell
+      frame="workspace"
+      mainTabIndex={0}
+      className="bg-[#f8f5ef] [&_main]:p-0"
+    >
       <TrackingSkeletonContent />
     </AppShell>
   );

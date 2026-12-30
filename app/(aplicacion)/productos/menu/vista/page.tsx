@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { isMockPeyAllowed } from "@/adapters/pey";
 import { getDb } from "@/adapters/db/client";
 import { CatalogShell } from "@/components/catalog/catalog-shell";
 import { PublicMenu } from "@/components/menu/public-menu";
@@ -51,6 +52,7 @@ async function Preview({ searchParams }: { searchParams: Search }) {
 
   return (
     <CatalogShell
+      edgeToEdge
       current="menu"
       title="Vista previa"
       backHref={`${ROUTES.menuDesk}?sucursal=${encodeURIComponent(branchId)}`}
@@ -66,6 +68,8 @@ async function Preview({ searchParams }: { searchParams: Search }) {
       }
     >
       <PublicMenu
+        key={preview.branch.id}
+        edgeToEdge
         publicCode={desk.publicCode}
         merchantName={desk.merchantName}
         logoUrl={desk.hasLogo ? "/api/configuracion/marca/logo" : undefined}
@@ -73,9 +77,19 @@ async function Preview({ searchParams }: { searchParams: Search }) {
           desk.hasBanner ? "/api/configuracion/marca/banner" : undefined
         }
         title={labels.noun}
-        branches={[preview.branch]}
+        branches={desk.branches.filter(
+          (branch) => branch.published || branch.id === preview.branch.id,
+        )}
         branch={preview.branch}
         offers={preview.offers}
+        suggestedDepositPercent={desk.suggestedDepositPercent}
+        deliveryFeeCents={desk.deliveryFeeCents}
+        pilotFixedCent={
+          !isMockPeyAllowed({
+            NEXT_PUBLIC_APP_ENV: process.env.NEXT_PUBLIC_APP_ENV,
+            VERCEL_ENV: process.env.VERCEL_ENV,
+          })
+        }
         preview
       />
     </CatalogShell>

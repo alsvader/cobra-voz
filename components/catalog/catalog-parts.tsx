@@ -34,7 +34,7 @@ export function ProductThumb({
         className={cn(
           size,
           quietFallback
-            ? "flex items-center justify-center bg-[#eee9df] text-[#a49d90]"
+            ? "flex items-center justify-center bg-[#eee9df] text-[#6a6256]"
             : "flex items-center justify-center bg-surface-subtle text-ink-500",
         )}
       >

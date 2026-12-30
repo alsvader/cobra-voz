@@ -14,6 +14,8 @@ export type AppShellProps = Omit<ComponentProps<"div">, "children"> & {
   sideNav?: ReactNode;
   /** Cabecera transversal de workspace (G01); no altera las tareas enfocadas. */
   workspaceHeader?: ReactNode;
+  /** Permite desplazar la región principal con teclado cuando se requiere. */
+  mainTabIndex?: 0;
   children: ReactNode;
 };
 
@@ -27,6 +29,7 @@ export function AppShell({
   frame = "focused",
   sideNav,
   workspaceHeader,
+  mainTabIndex,
   children,
   className,
   ...props
@@ -45,7 +48,14 @@ export function AppShell({
           {sideNav}
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             {header}
-            <main className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4 print:overflow-visible min-[360px]:px-5 md:px-6 md:py-6 xl:px-8">
+            <main
+              tabIndex={mainTabIndex}
+              className={cn(
+                "flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4 print:overflow-visible min-[360px]:px-5 md:px-6 md:py-6 xl:px-8",
+                mainTabIndex === 0 &&
+                  "focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary",
+              )}
+            >
               {children}
             </main>
             {bottomNav}
