@@ -54,7 +54,8 @@ export function OrderStatus({
   );
   const purchasesHref = `${menuBase}/compras${branchId ? `?sucursal=${encodeURIComponent(branchId)}` : ""}`;
   const menuBranches = order.menuBranches ?? [];
-  const publicCode = /^\/m\/([0-9a-f]{32})$/.exec(menuBase)?.[1];
+  const publicCode =
+    order.publicCode ?? /^\/m\/([0-9a-f]{32})$/.exec(menuBase)?.[1];
   const draftKey =
     publicCode && branchId
       ? `cobravoz.carrito.${publicCode}.${branchId}`
@@ -132,7 +133,9 @@ export function OrderStatus({
   }, [navigationOpen]);
   const [logoFailed, setLogoFailed] = useState(false);
   useEffect(() => {
-    const publicCode = /^\/m\/([0-9a-f]{32})(?:\?|$)/.exec(order.menuPath)?.[1];
+    const publicCode =
+      order.publicCode ??
+      /^\/m\/([0-9a-f]{32})(?:\?|$)/.exec(order.menuPath)?.[1];
     if (!publicCode) return;
     const timestamp = Date.parse(order.createdAt);
     rememberViewedOrder(publicCode, {
@@ -143,6 +146,7 @@ export function OrderStatus({
     });
   }, [
     order.menuPath,
+    order.publicCode,
     order.accessToken,
     order.createdAt,
     order.reference,

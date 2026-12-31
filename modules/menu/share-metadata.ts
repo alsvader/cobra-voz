@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { appOrigin, SITE_NAME } from "@/lib/share-metadata";
 import type { MenuShareData } from "./share";
 
-export function menuShareMetadata(code: string, data: MenuShareData): Metadata {
+export function menuShareMetadata(
+  code: string,
+  data: MenuShareData,
+  publicCode = code,
+): Metadata {
   const published = data.kind === "published";
   const noun =
     published && data.catalogKind === "catalog" ? "Catálogo" : "Menú";
@@ -13,7 +17,7 @@ export function menuShareMetadata(code: string, data: MenuShareData): Metadata {
   const base = appOrigin().replace(/\/$/, "");
   const url = `${base}/m/${encodeURIComponent(code)}`;
   const image = published
-    ? `${base}/api/m/${encodeURIComponent(code)}/og?v=2`
+    ? `${base}/api/m/${encodeURIComponent(publicCode)}/og?v=2`
     : `${base}/api/m/og-unavailable?v=2`;
   const alt = published
     ? `${noun} digital de ${data.name}`

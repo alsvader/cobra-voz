@@ -62,6 +62,7 @@ function syncReviewUrl(reviewing: boolean) {
 
 export function PublicMenu({
   publicCode,
+  publicSlug = publicCode,
   merchantName,
   logoUrl,
   bannerUrl,
@@ -78,6 +79,7 @@ export function PublicMenu({
   deliveryFeeCents = 0,
 }: {
   publicCode: string;
+  publicSlug?: string;
   merchantName: string;
   logoUrl?: string;
   bannerUrl?: string;
@@ -599,7 +601,7 @@ export function PublicMenu({
     router.push(
       preview
         ? menuPreviewPath(branchId)
-        : publicMenuPath(publicCode, branchId),
+        : publicMenuPath(publicSlug, branchId),
     );
   }
 
@@ -789,7 +791,7 @@ export function PublicMenu({
               </button>
               {!preview && hasOrders ? (
                 <a
-                  href={`${publicMenuPath(publicCode)}/compras?sucursal=${encodeURIComponent(branch.id)}`}
+                  href={`${publicMenuPath(publicSlug)}/compras?sucursal=${encodeURIComponent(branch.id)}`}
                   className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-semibold transition-[background-color,border-color,scale] duration-150 ease-out-strong hover:bg-white/15 active:scale-[0.97] active:bg-white/25"
                 >
                   <ReceiptText aria-hidden="true" className="size-4" />
@@ -870,7 +872,7 @@ export function PublicMenu({
                 </button>
                 {!preview ? (
                   <a
-                    href={`${publicMenuPath(publicCode)}/compras?sucursal=${encodeURIComponent(branch.id)}`}
+                    href={`${publicMenuPath(publicSlug)}/compras?sucursal=${encodeURIComponent(branch.id)}`}
                     className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2 font-semibold transition-colors duration-150 ease-out-strong hover:bg-white/10 active:bg-white/15"
                   >
                     <ReceiptText aria-hidden="true" className="size-4" />

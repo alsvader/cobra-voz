@@ -33,6 +33,26 @@ describe("metadatos del menú público", () => {
     expect(JSON.stringify(result)).not.toContain("secret/logo");
     expect(result.robots).toEqual({ index: false, follow: false });
   });
+  it("publica el slug canónico y mantiene la imagen con el código estable", () => {
+    const result = menuShareMetadata(
+      "cafe-central",
+      {
+        kind: "published",
+        name: "Café Central",
+        catalogKind: "menu",
+        logoKey: null,
+        bannerKey: null,
+      },
+      code,
+    );
+    expect(result.alternates).toMatchObject({
+      canonical: "https://cobravoz.example/m/cafe-central",
+    });
+    expect(result.openGraph).toMatchObject({
+      url: "https://cobravoz.example/m/cafe-central",
+      images: [{ url: `https://cobravoz.example/api/m/${code}/og?v=2` }],
+    });
+  });
   it("usa una imagen y texto neutrales para menús no disponibles", () => {
     for (const kind of ["missing", "unavailable"] as const) {
       const result = menuShareMetadata(code, { kind });

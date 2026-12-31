@@ -1,6 +1,10 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
+import {
+  resolvePublicMenuIdentity,
+  menuQueryString,
+} from "@/modules/menu/public-identity";
 import { AppShell } from "@/components/ui/app-shell";
 import { Notice } from "@/components/ui/notice";
 import { MenuPageSkeletonContent } from "@/components/menu/loading-skeletons";
@@ -13,27 +17,40 @@ import { publicMenuPath } from "@/lib/routes";
 import { getPublicMenuShareData } from "@/modules/menu/share";
 import { menuShareMetadata } from "@/modules/menu/share-metadata";
 
-type Search = Promise<{ sucursal?: string; vista?: string }>;
+type Search = Promise<{
+  sucursal?: string;
+  vista?: string;
+  [key: string]: string | string[] | undefined;
+}>;
 type Params = Promise<{ codigo: string }>;
 
 export async function generateMetadata({ params }: { params: Params }) {
   const { codigo } = await params;
+  const identity = await resolvePublicMenuIdentity(getDb(), codigo);
   return menuShareMetadata(
-    codigo,
-    await getPublicMenuShareData(getDb(), codigo),
+    identity?.publicSlug ?? codigo,
+    await getPublicMenuShareData(getDb(), identity?.publicCode ?? codigo),
+    identity?.publicCode,
   );
 }
 
-export default function PublicMenuPage({
+export const instant = false;
+
+export default async function PublicMenuPage({
   params,
   searchParams,
 }: {
   params: Params;
   searchParams: Search;
 }) {
+  const [{ codigo }, query] = await Promise.all([params, searchParams]);
+  const identity = await resolvePublicMenuIdentity(getDb(), codigo);
+  if (!identity) notFound();
+  if (codigo !== identity.publicSlug)
+    permanentRedirect(`/m/${identity.publicSlug}${menuQueryString(query)}`);
   return (
     <Suspense fallback={null}>
-      <MenuBoundary params={params} searchParams={searchParams} />
+      <MenuBoundary params={params} searchParams={Promise.resolve(query)} />
     </Suspense>
   );
 }
@@ -70,7 +87,13 @@ async function MenuContent({
   query: Awaited<Search>;
 }) {
   const { codigo } = await params;
-  const menu = await getPublicMenu(getDb(), codigo, query.sucursal);
+  const identity = await resolvePublicMenuIdentity(getDb(), codigo);
+  if (!identity) notFound();
+  const menu = await getPublicMenu(
+    getDb(),
+    identity.publicCode,
+    query.sucursal,
+  );
   if (menu.kind === "missing") notFound();
 
   if (menu.kind === "unavailable") {
@@ -99,7 +122,7 @@ async function MenuContent({
             {menu.branches.map((branch) => (
               <li key={branch.id}>
                 <Link
-                  href={`${publicMenuPath(menu.publicCode, branch.id)}${query.vista === "pedido" ? "&vista=pedido" : ""}`}
+                  href={`${publicMenuPath(identity.publicSlug, branch.id)}${query.vista === "pedido" ? "&vista=pedido" : ""}`}
                   className="flex flex-col gap-1 rounded-lg border border-border bg-surface px-4 py-3"
                 >
                   <span className="font-semibold">{branch.name}</span>
@@ -122,6 +145,7 @@ async function MenuContent({
       <PublicMenu
         edgeToEdge
         publicCode={menu.publicCode}
+        publicSlug={identity.publicSlug}
         merchantName={menu.merchantName}
         festiveEnabled={menu.festiveEnabled}
         logoUrl={

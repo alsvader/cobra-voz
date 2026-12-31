@@ -65,7 +65,7 @@ async function Desk({ searchParams }: { searchParams: Search }) {
   ]);
   if (!desk) return null;
   const labels = catalogLabels(desk.catalogKind);
-  const url = `${getPublicConfig().appUrl.replace(/\/$/, "")}${publicMenuPath(desk.publicCode)}`;
+  const url = `${getPublicConfig().appUrl.replace(/\/$/, "")}${publicMenuPath(desk.publicSlug)}`;
   const initialBranchId =
     desk.branches.find((branch) => branch.id === query.sucursal)?.id ??
     desk.branches.find((branch) => branch.id === active.id)?.id ??

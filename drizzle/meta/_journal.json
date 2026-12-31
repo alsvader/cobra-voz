@@ -246,6 +246,13 @@
       "when": 1798661299450,
       "tag": "0034_conscious_blockbuster",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798733262073,
+      "tag": "0035_deep_wendigo",
+      "breakpoints": true
     }
   ]
 }

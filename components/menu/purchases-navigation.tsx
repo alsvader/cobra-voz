@@ -16,6 +16,7 @@ import type { PublicBranch } from "@/modules/menu/service";
 /** Navegación del historial: cambiar de sucursal no altera borradores del carrito. */
 export function PurchasesNavigation({
   publicCode,
+  publicSlug = publicCode,
   branchId,
   merchantName,
   branches,
@@ -23,6 +24,7 @@ export function PurchasesNavigation({
   logoUrl,
 }: {
   publicCode: string;
+  publicSlug?: string;
   branchId?: string;
   merchantName: string;
   branches: PublicBranch[];
@@ -33,8 +35,8 @@ export function PurchasesNavigation({
   const [logoFailed, setLogoFailed] = useState(false);
   const navRef = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
-  const menuHref = publicMenuPath(publicCode, branchId);
-  const purchasesHref = `${publicMenuPath(publicCode)}/compras${branchId ? `?sucursal=${encodeURIComponent(branchId)}` : ""}`;
+  const menuHref = publicMenuPath(publicSlug, branchId);
+  const purchasesHref = `${publicMenuPath(publicSlug)}/compras${branchId ? `?sucursal=${encodeURIComponent(branchId)}` : ""}`;
   const cartHref = `${menuHref}${menuHref.includes("?") ? "&" : "?"}vista=pedido`;
   const key = branchId ? `cobravoz.carrito.${publicCode}.${branchId}` : null;
   const snapshot = useSyncExternalStore(
@@ -139,7 +141,7 @@ export function PurchasesNavigation({
                   {branches.map((item) => (
                     <a
                       key={item.id}
-                      href={`${publicMenuPath(publicCode)}/compras?sucursal=${encodeURIComponent(item.id)}`}
+                      href={`${publicMenuPath(publicSlug)}/compras?sucursal=${encodeURIComponent(item.id)}`}
                       className="flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold transition-colors hover:bg-white/15 active:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                     >
                       {item.name}
@@ -215,7 +217,7 @@ export function PurchasesNavigation({
                 branches.map((item) => (
                   <a
                     key={item.id}
-                    href={`${publicMenuPath(publicCode)}/compras?sucursal=${encodeURIComponent(item.id)}`}
+                    href={`${publicMenuPath(publicSlug)}/compras?sucursal=${encodeURIComponent(item.id)}`}
                     aria-current={item.id === branchId ? "location" : undefined}
                     className="flex min-h-11 items-center gap-2 rounded-lg px-2 font-semibold transition-colors hover:bg-white/10 active:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                   >

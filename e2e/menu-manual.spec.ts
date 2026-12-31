@@ -66,6 +66,41 @@ test("pedido a domicilio con abonos manuales", async ({ page, tenant }) => {
     });
     await signIn(page, tenant);
     await page.goto("/productos/menu");
+    // Un QR anterior sigue apuntando al mismo negocio y conserva el carrito.
+    await page.evaluate(
+      ({ code, branchId, productId }) => {
+        localStorage.setItem(
+          `cobravoz.carrito.${code}.${branchId}`,
+          JSON.stringify({ [productId]: 2 }),
+        );
+      },
+      {
+        code: merchant.publicCode,
+        branchId: branch.id,
+        productId: product.productId,
+      },
+    );
+    const oldUrl = `/m/${merchant.publicCode}?sucursal=${branch.id}&vista=pedido&ref=qr`;
+    const legacyResponse = await page.request.get(oldUrl, { maxRedirects: 0 });
+    expect(legacyResponse.status()).toBe(308);
+    expect(legacyResponse.headers().location).toContain(
+      `/m/${merchant.publicSlug}?sucursal=${branch.id}&vista=pedido&ref=qr`,
+    );
+    await page.goto(oldUrl);
+    await expect(page).toHaveURL(new RegExp(`/m/${merchant.publicSlug}\\?`));
+    // La interfaz debe recuperar las dos unidades y el subtotal, no solo
+    // conservar la clave en localStorage.
+    await expect(page.getByText(/Subtotal:\s*\$2,000\.00/)).toBeVisible();
+    await page.goto(`/m/${merchant.publicSlug}/compras?sucursal=${branch.id}`);
+    await page.getByRole("button", { name: "Abrir menú" }).click();
+    await page.getByRole("link", { name: "Tu pedido (2)" }).click();
+    await expect(page.getByText(/Subtotal:\s*\$2,000\.00/)).toBeVisible();
+    await page.evaluate(
+      ({ code, branchId }) =>
+        localStorage.removeItem(`cobravoz.carrito.${code}.${branchId}`),
+      { code: merchant.publicCode, branchId: branch.id },
+    );
+    await page.goto("/productos/menu");
     const percent = page.getByLabel("Anticipo sugerido (%)");
     const deliveryFee = page.getByLabel("Costo de entrega a domicilio (MXN)");
     // Anticipo y entrega son opcionales: vacíos se guardan como cero.

@@ -58,8 +58,9 @@ export async function updateSession(request: NextRequest): Promise<SessionUpdate
 export function redirectWithSession(
   update: SessionUpdate,
   destination: URL,
+  status = 307,
 ): NextResponse {
-  const redirect = NextResponse.redirect(destination);
+  const redirect = NextResponse.redirect(destination, status);
   for (const cookie of update.response.cookies.getAll()) {
     redirect.cookies.set(cookie);
   }

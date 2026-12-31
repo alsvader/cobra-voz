@@ -12,10 +12,12 @@ import { fetchPurchases, type Purchase } from "@/modules/menu/purchases-client";
 
 export function Purchases({
   publicCode,
+  publicSlug = publicCode,
   branchId,
   header,
 }: {
   publicCode: string;
+  publicSlug?: string;
   branchId?: string;
   header?: {
     merchantName: string;
@@ -51,6 +53,7 @@ export function Purchases({
     <div className="flex min-h-full flex-col">
       <PurchasesNavigation
         publicCode={publicCode}
+        publicSlug={publicSlug}
         branchId={branchId}
         merchantName={header?.merchantName ?? "Mis compras"}
         logoUrl={header?.logoUrl}
@@ -59,7 +62,7 @@ export function Purchases({
       />
       <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col px-4 py-4 sm:px-6 lg:px-8">
         <a
-          href={publicMenuPath(publicCode, branchId)}
+          href={publicMenuPath(publicSlug, branchId)}
           className="inline-flex min-h-11 cursor-pointer items-center gap-2 self-start rounded-md text-sm font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <ArrowLeft aria-hidden="true" className="size-5" />
@@ -112,7 +115,7 @@ export function Purchases({
               Aún no hay compras guardadas en este navegador.
             </p>
             <a
-              href={publicMenuPath(publicCode, branchId)}
+              href={publicMenuPath(publicSlug, branchId)}
               className="inline-flex min-h-11 items-center rounded-md px-2 font-semibold text-primary underline underline-offset-4 hover:text-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               Ir al menú

@@ -24,9 +24,7 @@ export async function POST(
   );
   return privateJson({
     orders: orders
-      .filter(
-        (order) => order && order.menuPath.split("?")[0] === `/m/${codigo}`,
-      )
+      .filter((order) => order && order.publicCode === codigo)
       .map((order) => ({
         token: order!.accessToken,
         reference: order!.reference,

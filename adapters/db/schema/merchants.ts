@@ -36,6 +36,8 @@ export const merchants = pgTable(
     publicCode: text("public_code")
       .notNull()
       .default(sql`replace(gen_random_uuid()::text, '-', '')`),
+    /** Dirección pública legible, asignada de forma estable por la base. */
+    publicSlug: text("public_slug").notNull().default(""),
     /** WhatsApp del negocio. Respaldo si la sucursal no tiene el suyo. */
     whatsappPhone: text("whatsapp_phone"),
     menuLogoKey: text("menu_logo_key"),
@@ -47,6 +49,11 @@ export const merchants = pgTable(
   },
   (table) => [
     unique("merchants_public_code_key").on(table.publicCode),
+    unique("merchants_public_slug_key").on(table.publicSlug),
+    check(
+      "merchants_public_slug_format",
+      sql`${table.publicSlug} ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and length(${table.publicSlug}) <= 80 and ${table.publicSlug} !~ '^[0-9a-f]{32}$' and ${table.publicSlug} <> 'og-unavailable'`,
+    ),
     check(
       "merchants_public_code_token",
       sql`${table.publicCode} ~ '^[0-9a-f]{32}$'`,

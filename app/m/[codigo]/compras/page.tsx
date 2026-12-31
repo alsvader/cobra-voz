@@ -1,3 +1,8 @@
+import { notFound, permanentRedirect } from "next/navigation";
+import {
+  resolvePublicMenuIdentity,
+  menuQueryString,
+} from "@/modules/menu/public-identity";
 import { Suspense } from "react";
 import { AppShell } from "@/components/ui/app-shell";
 import { Purchases } from "@/components/menu/purchases";
@@ -5,13 +10,25 @@ import { PurchasesSkeletonContent } from "@/components/menu/loading-skeletons";
 import { getDb } from "@/adapters/db/client";
 import { getPublicMenu } from "@/modules/menu/service";
 
-export default function Page({
+export const instant = false;
+
+export default async function Page({
   params,
   searchParams,
 }: {
   params: Promise<{ codigo: string }>;
-  searchParams: Promise<{ sucursal?: string }>;
+  searchParams: Promise<{
+    sucursal?: string;
+    [key: string]: string | string[] | undefined;
+  }>;
 }) {
+  const [{ codigo }, query] = await Promise.all([params, searchParams]);
+  const identity = await resolvePublicMenuIdentity(getDb(), codigo);
+  if (!identity) notFound();
+  if (codigo !== identity.publicSlug)
+    permanentRedirect(
+      `/m/${identity.publicSlug}/compras${menuQueryString(query)}`,
+    );
   return (
     <Suspense
       fallback={
@@ -29,14 +46,24 @@ async function Content({
   searchParams,
 }: {
   params: Promise<{ codigo: string }>;
-  searchParams: Promise<{ sucursal?: string }>;
+  searchParams: Promise<{
+    sucursal?: string;
+    [key: string]: string | string[] | undefined;
+  }>;
 }) {
   const [{ codigo }, query] = await Promise.all([params, searchParams]);
-  const menu = await getPublicMenu(getDb(), codigo, query.sucursal);
+  const identity = await resolvePublicMenuIdentity(getDb(), codigo);
+  if (!identity) notFound();
+  const menu = await getPublicMenu(
+    getDb(),
+    identity.publicCode,
+    query.sucursal,
+  );
   return (
     <AppShell frame="workspace" className="bg-[#f8f5ef] [&_main]:p-0">
       <Purchases
-        publicCode={codigo}
+        publicCode={identity.publicCode}
+        publicSlug={identity.publicSlug}
         branchId={menu.kind === "open" ? menu.branch.id : undefined}
         header={
           menu.kind === "open" || menu.kind === "choose"

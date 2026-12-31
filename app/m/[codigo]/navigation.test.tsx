@@ -15,13 +15,23 @@ async function resolveServerChild(
   return child.type(child.props);
 }
 
-const { getPublicMenu } = vi.hoisted(() => ({ getPublicMenu: vi.fn() }));
+const { getPublicMenu, resolveIdentity, redirect } = vi.hoisted(() => ({
+  getPublicMenu: vi.fn(),
+  resolveIdentity: vi.fn(),
+  redirect: vi.fn(),
+}));
+vi.mock("@/modules/menu/public-identity", () => ({
+  resolvePublicMenuIdentity: resolveIdentity,
+  menuQueryString: (query: Record<string, string>) =>
+    `?${new URLSearchParams(query)}`,
+}));
 vi.mock("@/modules/menu/service", () => ({ getPublicMenu }));
 vi.mock("@/modules/menu/share", () => ({ getPublicMenuShareData: vi.fn() }));
 vi.mock("@/adapters/db/client", () => ({ getDb: () => ({}) }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
   notFound: vi.fn(),
+  permanentRedirect: redirect,
 }));
 
 const code = "a".repeat(32);
@@ -42,11 +52,41 @@ describe("navegación de páginas públicas", () => {
   beforeEach(() => {
     window.localStorage.clear();
     getPublicMenu.mockReset();
+    redirect.mockReset();
+    resolveIdentity.mockImplementation(async (_db, value) => ({
+      publicCode: value,
+      publicSlug: value,
+    }));
     vi.stubGlobal(
       "fetch",
       vi
         .fn()
         .mockResolvedValue({ ok: true, json: async () => ({ orders: [] }) }),
+    );
+  });
+
+  it("redirige enlaces y compras anteriores conservando parámetros", async () => {
+    resolveIdentity.mockResolvedValue({
+      publicCode: code,
+      publicSlug: "cafe-central",
+    });
+    redirect.mockImplementation((url) => {
+      throw new Error(url);
+    });
+    const search = { sucursal: "centro", vista: "pedido", ref: "qr" };
+    await expect(
+      MenuPage({
+        params: Promise.resolve({ codigo: code }),
+        searchParams: Promise.resolve(search),
+      }),
+    ).rejects.toThrow("/m/cafe-central?sucursal=centro&vista=pedido&ref=qr");
+    await expect(
+      PurchasesPage({
+        params: Promise.resolve({ codigo: code }),
+        searchParams: Promise.resolve(search),
+      }),
+    ).rejects.toThrow(
+      "/m/cafe-central/compras?sucursal=centro&vista=pedido&ref=qr",
     );
   });
 
@@ -58,7 +98,7 @@ describe("navegación de páginas públicas", () => {
       branches: [branch, plaza],
     });
     const boundary = await resolveServerChild(
-      MenuPage({
+      await MenuPage({
         params: Promise.resolve({ codigo: code }),
         searchParams: Promise.resolve({ vista: "pedido" }),
       }),
@@ -87,7 +127,7 @@ describe("navegación de páginas públicas", () => {
     );
     render(
       await resolveServerChild(
-        PurchasesPage({
+        await PurchasesPage({
           params: Promise.resolve({ codigo: code }),
           searchParams: Promise.resolve({}),
         }),

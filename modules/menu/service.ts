@@ -99,6 +99,7 @@ export type MenuDesk = {
   hasLogo: boolean;
   hasBanner: boolean;
   publicCode: string;
+  publicSlug: string;
   merchantName: string;
   whatsappPhone: string | null;
   catalogKind: CatalogKind;
@@ -449,6 +450,7 @@ export async function getMenuDesk(
   const [merchant] = await db
     .select({
       publicCode: merchants.publicCode,
+      publicSlug: merchants.publicSlug,
       name: merchants.name,
       logo: merchants.menuLogoKey,
       banner: merchants.menuBannerKey,
@@ -490,6 +492,7 @@ export async function getMenuDesk(
 
   return {
     publicCode: merchant.publicCode,
+    publicSlug: merchant.publicSlug,
     hasLogo: !!merchant.logo,
     hasBanner: !!merchant.banner,
     festiveEnabled: merchant.festiveEnabled,

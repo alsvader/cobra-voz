@@ -16,6 +16,7 @@ function request(tokens: unknown) {
 function tracked(t: string, merchant: string) {
   return {
     accessToken: t,
+    publicCode: merchant,
     menuPath: `/m/${merchant}?sucursal=branch`,
     merchantName: "Comercio",
     reference: "CV-123",

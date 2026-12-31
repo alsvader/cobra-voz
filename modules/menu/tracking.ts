@@ -22,6 +22,7 @@ const TOKEN = /^[0-9a-f]{32}$/;
 
 export type TrackedOrder = {
   accessToken: string;
+  publicCode?: string;
   createdAt: string;
   reference: string | null;
   merchantName: string;
@@ -88,6 +89,7 @@ export async function getTrackedOrder(
       logoKey: merchants.menuLogoKey,
       bannerKey: merchants.menuBannerKey,
       publicCode: merchants.publicCode,
+      publicSlug: merchants.publicSlug,
       branchId: saleOrders.branchId,
       catalogKind: merchantPreferences.publicCatalogKind,
       merchantWhatsapp: merchants.whatsappPhone,
@@ -195,6 +197,7 @@ export async function getTrackedOrder(
         : (order.chargeStatus ?? "missing");
   return {
     accessToken,
+    publicCode: order.publicCode,
     createdAt: order.createdAt.toISOString(),
     reference: chargeReference(order.chargeId ?? order.id),
     merchantName: order.merchantName,
@@ -232,6 +235,6 @@ export async function getTrackedOrder(
         : null,
     fulfillment: order.fulfillment,
     businessWhatsapp: order.branchWhatsapp ?? order.merchantWhatsapp,
-    menuPath: publicMenuPath(order.publicCode, order.branchId),
+    menuPath: publicMenuPath(order.publicSlug, order.branchId),
   };
 }
