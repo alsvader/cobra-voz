@@ -129,8 +129,10 @@ export function RegisterCart({
         : Math.min(99, offer.availableUnits ?? 99);
     const nextQuantity = Math.max(0, Math.min(max, quantity));
     const next = { ...quantities, [productId]: nextQuantity };
-    if (units === 0 && nextQuantity > 0)
+    if (units === 0 && nextQuantity > 0) {
+      navigatingToCharge.current = false;
       setCartStartedAt(new Date().toISOString());
+    }
     if (!Object.values(next).some((value) => value > 0)) {
       setCartStartedAt(null);
       setPriceCorrections(0);
@@ -768,6 +770,8 @@ export function RegisterCart({
         onConfirm={() => {
           if (!pendingExit || lockedRef.current) return;
           navigatingToCharge.current = true;
+          clearCart();
+          setSaleView(false);
           if (pendingExit.kind === "back") window.history.go(-2);
           else if (pendingExit.kind === "reload") window.location.reload();
           else {

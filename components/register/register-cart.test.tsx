@@ -164,6 +164,31 @@ describe("carrito de caja", () => {
     expect(screen.getByRole("button", { name: "Cobrar" })).toBeEnabled();
   });
 
+  it("descarta la venta al confirmar la salida y protege la siguiente", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <a href="/sucursales">Cambiar sucursal</a>
+        <RegisterCart branchId="branch-1" branchName="Centro" offers={offers} />
+      </>,
+    );
+    await user.click(screen.getByRole("button", { name: "Agregar Taco" }));
+    await user.click(screen.getByRole("link", { name: "Cambiar sucursal" }));
+    await user.click(screen.getByRole("button", { name: "Salir y descartar" }));
+
+    expect(push).toHaveBeenCalledWith("/sucursales");
+    expect(screen.getByRole("button", { name: "Cobrar" })).toBeDisabled();
+    expect(
+      within(
+        screen.getByRole("complementary", { name: "Venta actual" }),
+      ).getByText("$0.00"),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Agregar Agua" }));
+    await user.click(screen.getByRole("link", { name: "Cambiar sucursal" }));
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+  });
+
   it("reintenta con la misma clave si se pierde la respuesta", async () => {
     const user = userEvent.setup();
     vi.mocked(fetch)
