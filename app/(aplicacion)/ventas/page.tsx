@@ -1,3 +1,4 @@
+import { formatMxn } from "@/modules/charges/amount";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getDb } from "@/adapters/db/client";
@@ -99,6 +100,8 @@ async function SalesContent({ searchParams }: { searchParams: Search }) {
         merchantId,
         branchFilter,
         parseSalesPage(params.abonosPagina),
+        period,
+        cut,
       ),
     ]);
   const history = page.ok
@@ -142,6 +145,28 @@ async function SalesContent({ searchParams }: { searchParams: Search }) {
         totalCents={summary.totalCents}
         count={summary.count}
       />
+      <section
+        className="rounded-xl border border-border bg-surface p-4"
+        aria-label="Efectivo registrado"
+      >
+        <h2 className="font-semibold">
+          Efectivo registrado ·{" "}
+          {period === "todos"
+            ? "Todo el historial"
+            : period === "hoy"
+              ? "Hoy"
+              : period === "semana"
+                ? "Semana"
+                : "Mes seleccionado"}
+        </h2>
+        <p className="text-xl font-bold">
+          {formatMxn(manualPayments.cashTotalCents)}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Incluye pagos en efectivo de caja y pedidos. No incluye fondo inicial,
+          retiros ni gastos.
+        </p>
+      </section>
       {manualPayments.payments.length ||
       manualPayments.page > 1 ||
       manualPayments.total > 0 ? (

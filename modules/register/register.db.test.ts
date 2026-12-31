@@ -15,12 +15,14 @@ import {
   productCategories,
   products,
   saleLines,
+  menuManualPayments,
   saleOrders,
   merchants,
 } from "@/adapters/db/schema";
 import {
   createTestDb,
   insertMerchant,
+  insertAuthUser,
   withRollback,
 } from "@/adapters/db/testing";
 import {
@@ -31,8 +33,13 @@ import {
 } from "@/modules/catalog/service";
 import { recordPeyPayment } from "@/modules/payments/service";
 import type { PeyPaymentNotice } from "@/modules/payments/schema";
-import { getMovementDetail } from "@/modules/sales/service";
+import {
+  getMovementDetail,
+  getDailySummary,
+  listRecentManualPayments,
+} from "@/modules/sales/service";
 import { checkoutRegisterSale } from "./checkout";
+import { checkoutCash } from "./cash";
 import { reviewDueReservations, reviewSaleReservation } from "./review";
 
 const { db, close } = createTestDb();
@@ -95,6 +102,162 @@ function linesOf(
     { productId: aguaId, quantity: 1, unitPriceCents: prices[1] },
   ];
 }
+
+describe("venta en efectivo", () => {
+  it("registra el neto, calcula cambio y repite sin descontar dos veces", () =>
+    withRollback(db, async (tx) => {
+      const setup = await counted(tx);
+      const userId = await insertAuthUser(tx);
+      const input = {
+        merchantId: setup.merchant.id,
+        branchId: setup.branchId,
+        userId,
+        idempotencyKey: key(),
+        tenderedCents: 5000,
+        lines: [{ productId: setup.tacoId, quantity: 1, unitPriceCents: 1000 }],
+      };
+      const first = await checkoutCash(tx as never, input);
+      expect(first).toMatchObject({
+        ok: true,
+        totalCents: 1000,
+        tenderedCents: 5000,
+        changeCents: 4000,
+        replayed: false,
+      });
+      const replay = await checkoutCash(tx as never, input);
+      expect(replay).toMatchObject({
+        ok: true,
+        replayed: true,
+        changeCents: 4000,
+      });
+      expect(
+        await checkoutCash(tx as never, { ...input, tenderedCents: 6000 }),
+      ).toMatchObject({ ok: false, error: "idempotency_conflict" });
+      const [offer] = await tx
+        .select()
+        .from(branchOffers)
+        .where(eq(branchOffers.productId, setup.tacoId));
+      expect(offer.quantityOnHand).toBe(0);
+    }));
+  it("refleja el pago neto y el detalle en Ventas sin sumar el cambio", () =>
+    withRollback(db, async (tx) => {
+      const setup = await counted(tx);
+      const userId = await insertAuthUser(tx);
+      const result = await checkoutCash(tx as never, {
+        merchantId: setup.merchant.id,
+        branchId: setup.branchId,
+        userId,
+        idempotencyKey: key(),
+        tenderedCents: 5000,
+        lines: [{ productId: setup.tacoId, quantity: 1, unitPriceCents: 1000 }],
+      });
+      if (!result.ok) throw new Error(result.error);
+      const [payment] = await tx
+        .select()
+        .from(menuManualPayments)
+        .where(eq(menuManualPayments.saleOrderId, result.id));
+      expect(payment).toMatchObject({
+        amountCents: 1000,
+        method: "cash",
+        tenderedCents: 5000,
+        changeCents: 4000,
+        recordedBy: userId,
+      });
+      const summary = await getDailySummary(
+        { db: tx as never },
+        setup.merchant.id,
+        setup.branchId,
+      );
+      expect(summary).toEqual({ totalCents: 1000, count: 1 });
+      const history = await listRecentManualPayments(
+        { db: tx as never },
+        setup.merchant.id,
+        setup.branchId,
+        1,
+        "hoy",
+      );
+      expect(history.cashTotalCents).toBe(1000);
+      expect(history.payments).toHaveLength(1);
+      expect(history.payments[0]).toMatchObject({
+        orderId: result.id,
+        origin: "caja",
+        amountCents: 1000,
+        tenderedCents: 5000,
+        changeCents: 4000,
+        lines: [{ name: "Taco", quantity: 1, totalCents: 1000 }],
+      });
+      const tomorrow = await listRecentManualPayments(
+        {
+          db: tx as never,
+          now: () => new Date(Date.now() + 48 * 60 * 60 * 1000),
+        },
+        setup.merchant.id,
+        setup.branchId,
+        1,
+        "hoy",
+      );
+      expect(tomorrow.cashTotalCents).toBe(0);
+      expect(tomorrow.payments).toHaveLength(0);
+    }));
+  it("rechaza precios desactualizados y existencias reservadas sin registrar el pago", () =>
+    withRollback(db, async (tx) => {
+      const setup = await counted(tx);
+      const userId = await insertAuthUser(tx);
+      const input = {
+        merchantId: setup.merchant.id,
+        branchId: setup.branchId,
+        userId,
+        idempotencyKey: key(),
+        tenderedCents: 5000,
+        lines: [{ productId: setup.tacoId, quantity: 1, unitPriceCents: 999 }],
+      };
+      expect(await checkoutCash(tx as never, input)).toMatchObject({
+        ok: false,
+        error: "stale",
+      });
+      await tx
+        .update(branchOffers)
+        .set({ quantityReserved: 1 })
+        .where(eq(branchOffers.productId, setup.tacoId));
+      expect(
+        await checkoutCash(tx as never, {
+          ...input,
+          lines: [{ ...input.lines[0], unitPriceCents: 1000 }],
+        }),
+      ).toMatchObject({ ok: false, error: "stale" });
+      expect(
+        await tx
+          .select()
+          .from(saleOrders)
+          .where(eq(saleOrders.merchantId, setup.merchant.id)),
+      ).toHaveLength(0);
+      const [offer] = await tx
+        .select()
+        .from(branchOffers)
+        .where(eq(branchOffers.productId, setup.tacoId));
+      expect(offer.quantityOnHand).toBe(1);
+    }));
+  it("rechaza el efectivo insuficiente sin crear una venta", () =>
+    withRollback(db, async (tx) => {
+      const setup = await counted(tx);
+      const userId = await insertAuthUser(tx);
+      const result = await checkoutCash(tx as never, {
+        merchantId: setup.merchant.id,
+        branchId: setup.branchId,
+        userId,
+        idempotencyKey: key(),
+        tenderedCents: 999,
+        lines: [{ productId: setup.tacoId, quantity: 1, unitPriceCents: 1000 }],
+      });
+      expect(result).toMatchObject({ ok: false, error: "invalid" });
+      expect(
+        await tx
+          .select()
+          .from(saleOrders)
+          .where(eq(saleOrders.merchantId, setup.merchant.id)),
+      ).toHaveLength(0);
+    }));
+});
 
 describe("venta en caja", () => {
   it("la revisión acotada no modifica apartados de otro comercio", () =>

@@ -1,0 +1,3 @@
+ALTER TABLE "menu_manual_payments" ADD COLUMN "tendered_cents" integer;--> statement-breakpoint
+ALTER TABLE "menu_manual_payments" ADD COLUMN "change_cents" integer;--> statement-breakpoint
+ALTER TABLE "menu_manual_payments" ADD CONSTRAINT "menu_manual_payments_cash_change" CHECK (("menu_manual_payments"."tendered_cents" is null and "menu_manual_payments"."change_cents" is null) or ("menu_manual_payments"."method" = 'cash' and "menu_manual_payments"."tendered_cents" is not null and "menu_manual_payments"."change_cents" is not null and "menu_manual_payments"."change_cents" >= 0 and "menu_manual_payments"."tendered_cents"::bigint = "menu_manual_payments"."amount_cents"::bigint + "menu_manual_payments"."change_cents"::bigint));

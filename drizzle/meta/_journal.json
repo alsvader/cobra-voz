@@ -253,6 +253,13 @@
       "when": 1798733262073,
       "tag": "0035_deep_wendigo",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798741990374,
+      "tag": "0036_overrated_supreme_intelligence",
+      "breakpoints": true
     }
   ]
 }

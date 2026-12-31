@@ -124,6 +124,13 @@ export async function checkoutRegisterSale(
         input.merchantId,
         input.idempotencyKey,
       );
+      if (
+        existing &&
+        (existing.origin !== mode ||
+          existing.paymentMethod !== "codi" ||
+          existing.branchId !== input.branchId)
+      )
+        stop({ ok: false, error: "idempotency_conflict" });
       if (existing?.reservationStatus === "released")
         stop({ ok: false, error: "stale", stale: [] });
       if (existing && mode === "menu") {

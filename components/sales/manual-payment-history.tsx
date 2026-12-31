@@ -12,6 +12,12 @@ export type ManualPaymentRow = {
   method: string;
   amountCents: number;
   createdAt: Date;
+  origin?: string;
+  branchName?: string;
+  tenderedCents?: number | null;
+  changeCents?: number | null;
+  recordedBy?: string | null;
+  lines?: Array<{ name: string; quantity: number; totalCents: number }>;
 };
 
 const METHOD_LABEL: Record<string, string> = {
@@ -73,7 +79,7 @@ export function ManualPaymentHistory({
   return (
     <section aria-label="Abonos manuales" className="flex flex-col gap-3">
       <h2 className="text-base font-semibold text-foreground">
-        Abonos manuales
+        Pagos manuales
       </h2>
       {payments.length === 0 ? (
         <EmptyState
@@ -101,10 +107,42 @@ export function ManualPaymentHistory({
                   {chargeReference(payment.orderId)}
                 </span>
                 <span className="mt-1 block text-sm font-medium text-ink-500">
-                  {METHOD_LABEL[payment.method] ?? payment.method} ·{" "}
+                  {payment.origin === "caja"
+                    ? "Venta en caja"
+                    : "Abono de pedido"}{" "}
+                  · {METHOD_LABEL[payment.method] ?? payment.method} ·{" "}
+                  {payment.branchName} ·{" "}
                   {payment.createdAt.toLocaleString("es-MX", { timeZone })}
                 </span>
               </span>
+              {payment.origin === "caja" && (
+                <details className="w-full text-sm">
+                  <summary className="cursor-pointer font-semibold">
+                    Ver detalle
+                  </summary>
+                  <ul>
+                    {(payment.lines ?? []).map((line, i) => (
+                      <li key={i}>
+                        {line.quantity} × {line.name} ·{" "}
+                        {formatMxn(line.totalCents)}
+                      </li>
+                    ))}
+                  </ul>
+                  <p>
+                    Recibido:{" "}
+                    {payment.tenderedCents == null
+                      ? "—"
+                      : formatMxn(payment.tenderedCents)}
+                  </p>
+                  <p>
+                    Cambio:{" "}
+                    {payment.changeCents == null
+                      ? "—"
+                      : formatMxn(payment.changeCents)}
+                  </p>
+                  <p>Operador: {payment.recordedBy ?? "No disponible"}</p>
+                </details>
+              )}
               <span className="ml-auto shrink-0 text-lg font-bold tabular-nums text-foreground">
                 {formatMxn(payment.amountCents)}
               </span>

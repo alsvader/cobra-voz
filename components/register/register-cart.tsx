@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Notice } from "@/components/ui/notice";
 import { requestedProviderCents } from "@/components/charge/provider-amount";
-import { formatMxn } from "@/modules/charges/amount";
+import { formatMxn, parseAmountToCents } from "@/modules/charges/amount";
 import { newIdempotencyKey } from "@/modules/charges/client";
 import type { BranchCatalogItem } from "@/modules/catalog/service";
 import { chargePath } from "@/lib/routes";
@@ -72,6 +72,19 @@ export function RegisterCart({
   const [orderKey, setOrderKey] = useState<string | null>(null);
   const [orderUncertain, setOrderUncertain] = useState(false);
 
+  const [paymentStep, setPaymentStep] = useState<
+    "closed" | "method" | "cash" | "success"
+  >("closed");
+  const [cashInput, setCashInput] = useState("");
+  const [cashError, setCashError] = useState<string | null>(null);
+  const [cashResult, setCashResult] = useState<{
+    totalCents: number;
+    tenderedCents: number;
+    changeCents: number;
+  } | null>(null);
+  const [cashPending, setCashPending] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const cashStorageKey = `cobra-cash-pending:${branchId}`;
   const [uncertain, setUncertain] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState<string | null>(null);
   const [cartStartedAt, setCartStartedAt] = useState<string | null>(null);
@@ -108,16 +121,151 @@ export function RegisterCart({
     0,
   );
   const units = lines.reduce((sum, line) => sum + line.quantity, 0);
+  const receivedAmount = parseAmountToCents(cashInput);
+  const receivedError = cashInput.trim()
+    ? !receivedAmount.ok
+      ? "Escribe un importe válido con hasta dos decimales."
+      : receivedAmount.cents < totalCents
+        ? "El importe recibido debe cubrir el total."
+        : null
+    : null;
   const trialCents =
     pilotFixedCent && totalCents > 0
       ? requestedProviderCents(totalCents, { pilotFixedCent: true })
       : null;
-  const locked = busy || uncertain || orderUncertain;
+  const locked = busy || uncertain || orderUncertain || cashPending;
   const hasItems = units > 0;
   const lockedRef = useRef(locked);
   useEffect(() => {
     lockedRef.current = locked;
   }, [locked]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      if (sessionStorage.getItem(cashStorageKey)) {
+        setCashPending(true);
+        setPaymentStep("cash");
+        setCashError(
+          "No se confirmó el resultado. Reintenta para recuperar la misma venta.",
+        );
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [cashStorageKey]);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (paymentStep !== "closed" && !dialog.open) dialog.showModal();
+    if (paymentStep === "closed" && dialog.open) dialog.close();
+    if (paymentStep === "cash" && !cashPending)
+      dialog.querySelector<HTMLInputElement>("#cash-received")?.focus();
+  }, [paymentStep, cashPending]);
+
+  async function submitCash() {
+    if (inFlight.current) return;
+    const saved = sessionStorage.getItem(cashStorageKey);
+    const amount = parseAmountToCents(cashInput);
+    if (!saved && (!amount.ok || amount.cents < totalCents)) {
+      setCashError("Escribe un importe recibido igual o mayor al total.");
+      return;
+    }
+    const payload = saved
+      ? JSON.parse(saved)
+      : {
+          branchId,
+          idempotencyKey: newIdempotencyKey(),
+          tenderedCents: amount.ok ? amount.cents : 0,
+          lines: lines.map((line) => ({
+            productId: line.productId,
+            quantity: line.quantity,
+            unitPriceCents: line.effectivePriceCents,
+          })),
+        };
+    sessionStorage.setItem(cashStorageKey, JSON.stringify(payload));
+    setCashPending(true);
+    inFlight.current = true;
+    setBusy(true);
+    setCashError(null);
+    try {
+      const response = await fetch("/api/caja/efectivo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const body = await response.json();
+      if (!response.ok) {
+        if (
+          body.error?.code !== "stale" &&
+          body.error?.code !== "invalid" &&
+          body.error?.code !== "invalid_request"
+        ) {
+          setCashError(
+            body.error?.message ??
+              "No se pudo recuperar la venta. Contacta a soporte.",
+          );
+          return;
+        }
+        sessionStorage.removeItem(cashStorageKey);
+        setCashPending(false);
+        setCashError(body.error?.message ?? "No pudimos registrar el pago.");
+        if (body.error?.code === "stale") {
+          if (Array.isArray(body.stale) && body.stale.length) {
+            const stale = body.stale as StaleLine[];
+            setCatalog((current) =>
+              current.map((offer) => {
+                const change = stale.find(
+                  (item) => item.productId === offer.productId,
+                );
+                return change
+                  ? {
+                      ...offer,
+                      effectivePriceCents:
+                        change.effectivePriceCents ?? offer.effectivePriceCents,
+                      availableUnits: change.availableUnits,
+                      availability:
+                        change.reason === "sold_out" ||
+                        change.reason === "missing"
+                          ? "sold_out"
+                          : offer.availability,
+                    }
+                  : offer;
+              }),
+            );
+            setQuantities((current) => {
+              const next = { ...current };
+              for (const item of stale) {
+                if (item.reason === "missing" || item.reason === "sold_out")
+                  next[item.productId] = 0;
+                else if (item.availableUnits != null)
+                  next[item.productId] = Math.min(
+                    next[item.productId] ?? 0,
+                    Math.max(0, item.availableUnits),
+                  );
+              }
+              return next;
+            });
+            setCashInput("");
+          }
+          setPaymentStep("closed");
+          setMessage(
+            "Los precios o existencias cambiaron. Revisa la venta antes de cobrar nuevamente.",
+          );
+        }
+        return;
+      }
+      sessionStorage.removeItem(cashStorageKey);
+      setCashPending(false);
+      setCashResult(body);
+      setPaymentStep("success");
+    } catch {
+      setCashError(
+        "No se confirmó el resultado. Reintenta para recuperar la misma venta.",
+      );
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  }
 
   function setQuantity(productId: string, quantity: number) {
     if (locked) return;
@@ -145,6 +293,13 @@ export function RegisterCart({
     setIdempotencyKey(null);
     setCartStartedAt(null);
     setPriceCorrections(0);
+  }
+  function finishCashSale() {
+    clearCart();
+    setCashResult(null);
+    setPaymentStep("closed");
+    setSaleView(false);
+    requestAnimationFrame(() => catalogHeading.current?.focus());
   }
   function showSale() {
     setSaleView(true);
@@ -738,8 +893,14 @@ export function RegisterCart({
           )}
           <Button
             className="text-lg font-extrabold"
-            disabled={lines.length === 0 || busy || orderOpen || orderUncertain}
-            onClick={charge}
+            disabled={
+              lines.length === 0 ||
+              busy ||
+              orderOpen ||
+              orderUncertain ||
+              cashPending
+            }
+            onClick={() => (uncertain ? charge() : setPaymentStep("method"))}
           >
             <CashRegisterIcon aria-hidden="true" />
             {busy
@@ -758,6 +919,155 @@ export function RegisterCart({
           </Button>
         </div>
       </aside>
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="payment-dialog-title"
+        onCancel={(event) => {
+          event.preventDefault();
+          if (!busy && !cashPending) {
+            if (paymentStep === "success") {
+              finishCashSale();
+            } else {
+              setPaymentStep("closed");
+            }
+          }
+        }}
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-xl border border-border bg-surface p-6 text-foreground shadow-card backdrop:bg-black/50"
+      >
+        <div className="flex flex-col gap-4">
+          <h2 id="payment-dialog-title" className="text-xl font-bold">
+            {paymentStep === "method"
+              ? "¿Cómo te pagan?"
+              : paymentStep === "success"
+                ? "Pago registrado"
+                : "Pago en efectivo"}
+          </h2>
+          {paymentStep === "method" && (
+            <>
+              <p className="text-muted-foreground">
+                Total: <strong>{formatMxn(totalCents)}</strong>
+              </p>
+              <Button
+                onClick={() => {
+                  setCashInput("");
+                  setCashError(null);
+                  setPaymentStep("cash");
+                }}
+              >
+                Efectivo
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setPaymentStep("closed");
+                  void charge();
+                }}
+              >
+                CoDi
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => setPaymentStep("closed")}
+              >
+                Volver al carrito
+              </Button>
+            </>
+          )}
+          {paymentStep === "cash" && (
+            <>
+              {!cashPending && (
+                <>
+                  <p className="text-muted-foreground">
+                    Total: <strong>{formatMxn(totalCents)}</strong>
+                  </p>
+                  <label htmlFor="cash-received" className="font-semibold">
+                    Recibido
+                  </label>
+                  <input
+                    id="cash-received"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    aria-invalid={receivedError ? true : undefined}
+                    aria-describedby={
+                      receivedError ? "cash-received-error" : undefined
+                    }
+                    value={cashInput}
+                    onChange={(e) => {
+                      setCashInput(e.target.value);
+                      setCashError(null);
+                    }}
+                    placeholder="0.00"
+                    className="w-full rounded-lg border border-border bg-surface px-3 py-3 text-lg text-foreground"
+                  />
+                  {receivedError && (
+                    <p
+                      id="cash-received-error"
+                      role="status"
+                      className="text-sm text-status-error"
+                    >
+                      {receivedError}
+                    </p>
+                  )}
+                  <p className="text-lg font-bold">
+                    Cambio:{" "}
+                    {(() => {
+                      const amount = parseAmountToCents(cashInput);
+                      return amount.ok && amount.cents >= totalCents
+                        ? formatMxn(amount.cents - totalCents)
+                        : "—";
+                    })()}
+                  </p>
+                </>
+              )}
+              {cashError && (
+                <p role="alert" className="text-status-error">
+                  {cashError}
+                </p>
+              )}
+              <Button
+                disabled={
+                  busy ||
+                  (!cashPending &&
+                    (() => {
+                      const amount = parseAmountToCents(cashInput);
+                      return !amount.ok || amount.cents < totalCents;
+                    })())
+                }
+                onClick={() => void submitCash()}
+              >
+                {busy
+                  ? "Registrando…"
+                  : cashPending
+                    ? "Reintentar registro"
+                    : "Confirmar pago en efectivo"}
+              </Button>
+              {!cashPending && (
+                <Button
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => setPaymentStep("method")}
+                >
+                  Volver
+                </Button>
+              )}
+            </>
+          )}
+          {paymentStep === "success" && cashResult && (
+            <>
+              <p>
+                Total: <strong>{formatMxn(cashResult.totalCents)}</strong>
+              </p>
+              <p>
+                Recibido: <strong>{formatMxn(cashResult.tenderedCents)}</strong>
+              </p>
+              <p className="text-lg font-bold">
+                Cambio: {formatMxn(cashResult.changeCents)}
+              </p>
+              <Button onClick={finishCashSale}>Nueva venta</Button>
+            </>
+          )}
+        </div>
+      </dialog>
       <ConfirmDialog
         open={pendingExit !== null}
         title="¿Salir de la venta?"

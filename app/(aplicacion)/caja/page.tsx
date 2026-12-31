@@ -20,7 +20,8 @@ import { ROUTES } from "@/lib/routes";
 
 export const metadata: Metadata = {
   title: "Cobrar productos",
-  description: "Arma la venta de la sucursal activa y cobra con CoDi.",
+  description:
+    "Arma la venta de la sucursal activa y cobra con efectivo o CoDi.",
 };
 
 export default function CajaPage() {

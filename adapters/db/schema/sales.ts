@@ -169,6 +169,8 @@ export const menuManualPayments = pgTable(
       .references(() => saleOrders.id, { onDelete: "restrict" }),
     amountCents: integer("amount_cents").notNull(),
     method: text("method").notNull(),
+    tenderedCents: integer("tendered_cents"),
+    changeCents: integer("change_cents"),
     recordedBy: uuid("recorded_by").references(() => authUsers.id, {
       onDelete: "set null",
     }),
@@ -179,6 +181,10 @@ export const menuManualPayments = pgTable(
     unique("menu_manual_payments_order_key").on(
       table.saleOrderId,
       table.idempotencyKey,
+    ),
+    check(
+      "menu_manual_payments_cash_change",
+      sql`(${table.tenderedCents} is null and ${table.changeCents} is null) or (${table.method} = 'cash' and ${table.tenderedCents} is not null and ${table.changeCents} is not null and ${table.changeCents} >= 0 and ${table.tenderedCents}::bigint = ${table.amountCents}::bigint + ${table.changeCents}::bigint)`,
     ),
     check("menu_manual_payments_amount", sql`${table.amountCents} > 0`),
     check(

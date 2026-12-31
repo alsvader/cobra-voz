@@ -172,12 +172,23 @@ export async function listRecentManualPayments(
   merchantId: string,
   branchId?: string,
   page = 1,
+  period: MovementPeriod = "todos",
+  cut: MonthCut = "actual",
 ) {
+  const zone = await timeZoneOf(deps.db, merchantId);
+  const range = periodRange(
+    zone,
+    (deps.now ?? (() => new Date()))(),
+    period,
+    cut,
+  );
   const safePage =
     Number.isSafeInteger(page) && page > 0 ? Math.min(page, 1_000_000) : 1;
   const filter = and(
     eq(saleOrders.merchantId, merchantId),
     branchId ? eq(saleOrders.branchId, branchId) : undefined,
+    range ? gte(menuManualPayments.createdAt, range.start) : undefined,
+    range ? lt(menuManualPayments.createdAt, range.end) : undefined,
   );
   const rows = await deps.db
     .select({
@@ -186,9 +197,18 @@ export async function listRecentManualPayments(
       method: menuManualPayments.method,
       amountCents: menuManualPayments.amountCents,
       createdAt: menuManualPayments.createdAt,
+      origin: saleOrders.origin,
+      branchName: branches.name,
+      tenderedCents: menuManualPayments.tenderedCents,
+      changeCents: menuManualPayments.changeCents,
+      recordedBy: menuManualPayments.recordedBy,
+      lines: sql<
+        Array<{ name: string; quantity: number; totalCents: number }>
+      >`coalesce((select json_agg(json_build_object('name', sl.name_snapshot, 'quantity', sl.quantity, 'totalCents', sl.line_total_cents) order by sl.position) from sale_lines sl where sl.sale_order_id = ${saleOrders.id}), '[]'::json)`,
     })
     .from(menuManualPayments)
     .innerJoin(saleOrders, eq(saleOrders.id, menuManualPayments.saleOrderId))
+    .innerJoin(branches, eq(branches.id, saleOrders.branchId))
     .where(filter)
     .orderBy(desc(menuManualPayments.createdAt), desc(menuManualPayments.id))
     .limit(MANUAL_PAYMENTS_PAGE_SIZE + 1)
@@ -198,7 +218,15 @@ export async function listRecentManualPayments(
     .from(menuManualPayments)
     .innerJoin(saleOrders, eq(saleOrders.id, menuManualPayments.saleOrderId))
     .where(filter);
+  const [cash] = await deps.db
+    .select({
+      total: sql<number>`coalesce(sum(${menuManualPayments.amountCents}), 0)::bigint`,
+    })
+    .from(menuManualPayments)
+    .innerJoin(saleOrders, eq(saleOrders.id, menuManualPayments.saleOrderId))
+    .where(and(filter, eq(menuManualPayments.method, "cash")));
   return {
+    cashTotalCents: asInt(cash?.total),
     payments: rows.slice(0, MANUAL_PAYMENTS_PAGE_SIZE),
     page: safePage,
     hasNext: rows.length > MANUAL_PAYMENTS_PAGE_SIZE,
