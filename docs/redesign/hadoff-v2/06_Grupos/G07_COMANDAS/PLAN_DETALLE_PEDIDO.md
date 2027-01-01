@@ -1,6 +1,8 @@
 # G07 — Plan para el detalle lateral de un pedido
 
-**Estado: propuesta pendiente de aprobación para implementación.** Este plan amplía el rediseño de Comandas del handoff 2; conserva como referencia histórica la [especificación G07 aprobada y congelada](COMANDAS_SPEC.md).
+**Estado histórico: propuesta original pendiente de aprobación.** Posteriormente se aprobó una [propuesta visual de tarjetas y detalle](PROPUESTA_TARJETA_MODAL/) cuya implementación se describe en [Estado actual de G07](ESTADO_ACTUAL.md); esa aprobación no implica aceptar cada punto de este plan histórico. Este plan amplía el rediseño de Comandas del handoff 2; conserva como referencia histórica la [especificación G07 aprobada y congelada](COMANDAS_SPEC.md).
+
+Para distinguir las capacidades ya existentes de las propuestas de este plan, consultar [Estado actual de G07](ESTADO_ACTUAL.md).
 
 ## Objetivo
 

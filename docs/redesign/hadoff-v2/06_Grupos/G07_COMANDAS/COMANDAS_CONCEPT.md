@@ -1,6 +1,8 @@
 # G07 — Comandas / tablero de preparación
 **v1.0 · Concepto aprobado y congelado · 15 diciembre 2026**
 
+> Referencia histórica aprobada. Las capacidades verificadas posteriormente en el código se documentan en [Estado actual de G07](ESTADO_ACTUAL.md), sin modificar este concepto.
+
 S22 /comandas, estrategia C. Fuentes SCREEN_INVENTORY, AUD-007 P1, SCREENSHOTS/comandas por dispositivo, FEATURE_INVENTORY CV-COM-01–04; PRODUCT_UX_AUDIT secciones 6, 8 y 11; G01, G06, DESIGN_SYSTEM_EVOLUTION v1.0. El tablero actual tiene cuatro estados y acciones Empezar y Listo en confirmadas; la auditoría local mostró colisión de columnas por shell 480 px. Mantener transición y visibilidad autorizadas según implementación real, no cambiar reglas ni inventar eventos, rutas, roles o datos. No incorporar Caja a preparación, pantalla fullscreen independiente, impresión, sonido nuevo, drag and drop, SLA, mesas, prioridad manual, filtros avanzados o cancelación de pedidos si no existen.
 
 ## Concepto operativo

@@ -218,6 +218,18 @@
 }
 
 @layer utilities {
+  /* La barra propia de Comandas permanece visible mientras haya desbordamiento. */
+  .kitchen-column-scroll {
+    scrollbar-width: none !important;
+    -ms-overflow-style: none;
+  }
+
+  .kitchen-column-scroll::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+
   @media (min-width: 80rem) {
     .g01-desktop-sidebar {
       overflow-y: auto;

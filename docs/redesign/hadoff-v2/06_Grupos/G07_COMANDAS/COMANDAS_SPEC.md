@@ -1,6 +1,8 @@
 # G07 — Comandas / tablero de preparación
 **v1.0 · Aprobado y congelado · 15 diciembre 2026**
 
+> Referencia histórica aprobada. Para las capacidades verificadas posteriormente en el código, consultar [Estado actual de G07](ESTADO_ACTUAL.md). Esa actualización describe la implementación y no modifica esta aprobación.
+
 COMANDAS_CONCEPT.md v1.0 aprobado. S22 /comandas, AUD-007, G01, G06, DESIGN_SYSTEM_EVOLUTION v1.0. Referencias COMANDAS_DESKTOP.png y COMANDAS_ADAPTATIVO.png (tablet y mobile). Datos/folios/tiempos ficticios. Reglas y datos reales > sistema/especificación > raster.
 
 ## Layout

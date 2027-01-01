@@ -353,24 +353,217 @@ test("pedido a domicilio con abonos manuales", async ({ page, tenant }) => {
     await page.setViewportSize({ width: 393, height: 851 });
     await page.goto("/comandas");
     await page.getByRole("button", { name: /Por confirmar/ }).click();
+    await page.mouse.move(0, 0);
+    await expect(page.getByRole("button", { name: /Por confirmar/ })).toHaveCSS(
+      "background-color",
+      "rgb(16, 123, 117)",
+    );
     const ticket = page.locator("article:visible");
+    const detailButton = ticket.getByRole("button", { name: "Ver detalle" });
+    await detailButton.focus();
+    await detailButton.press("Enter");
+    const detail = page.getByRole("dialog", { name: "Detalle de comanda" });
+    await expect(detail).toBeVisible();
+    const detailBox = await detail.boundingBox();
+    expect(detailBox && detailBox.width).toBeLessThanOrEqual(393);
     await expect(
-      ticket.getByText("Nombre: Ana", { exact: true }),
+      detail.getByRole("button", { name: "Cerrar detalle" }),
+    ).toBeVisible();
+    await expect
+      .poll(() => detail.evaluate((el) => el.contains(document.activeElement)))
+      .toBe(true);
+    const whatsappButton = detail.getByRole("link", {
+      name: "Compartir por WhatsApp",
+    });
+    await expect(whatsappButton).toHaveCSS(
+      "background-color",
+      "rgb(37, 211, 102)",
+    );
+    await expect(whatsappButton).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(whatsappButton.locator("svg")).toBeVisible();
+    await expect(whatsappButton).toHaveAttribute("target", "_blank");
+    await expect(whatsappButton).toHaveAttribute("rel", "noopener noreferrer");
+    await page.context().route("https://wa.me/**", (route) => route.abort());
+    const popupPromise = page.waitForEvent("popup");
+    await whatsappButton.click();
+    const whatsappTab = await popupPromise;
+    await whatsappTab.close();
+    await page.context().unroute("https://wa.me/**");
+    await expect(detail).toBeVisible();
+    await expect(
+      detail.getByText("Nombre: Ana", { exact: true }),
     ).toBeVisible();
     await expect(
-      ticket.getByText(/Entrega a domicilio: Calle 42/),
+      detail.getByText(/Entrega a domicilio: Calle 42/),
     ).toBeVisible();
-    await ticket.getByLabel("Importe recibido").fill("540");
-    await ticket.getByLabel("Método recibido").selectOption("transfer");
-    await ticket.getByRole("button", { name: "Registrar pago" }).click();
-    await expect(ticket.getByText(/Falta: \$540.00/)).toBeVisible();
+    const paymentInput = detail.getByLabel("Importe recibido");
+    const registerPayment = detail.getByRole("button", {
+      name: "Registrar pago",
+    });
+    await expect(registerPayment).toBeDisabled();
+    await paymentInput.fill("abc");
+    await expect(paymentInput).toHaveValue("");
+    await paymentInput.fill("12,50");
+    await expect(paymentInput).toHaveValue("12.50");
+    await expect(registerPayment).toBeEnabled();
+    await paymentInput.fill("");
+    await expect(registerPayment).toBeDisabled();
+    await paymentInput.fill("540");
+    await detail.getByLabel("Método recibido").selectOption("transfer");
+    await detail.getByRole("button", { name: "Registrar pago" }).click();
+    await expect(detail.getByLabel("Resumen del pago")).toContainText(
+      /Falta:\s*\$540\.00/,
+    );
     const pendingShare = decodeURIComponent(
-      (await ticket
+      (await detail
         .getByRole("link", { name: "Compartir por WhatsApp" })
         .getAttribute("href")) ?? "",
     );
     expect(pendingShare).toContain("Estado: Por confirmar");
     expect(pendingShare).toContain("Saldo pendiente: $540.00");
+    await page.keyboard.press("Escape");
+    await expect(detail).not.toBeVisible();
+    await expect(detailButton).toBeFocused();
+    await detailButton.click();
+    await expect(detail).toBeVisible();
+    // El contenido del panel no cierra el diálogo; el fondo sí.
+    await detail.getByRole("heading", { name: "Pedido", exact: true }).click();
+    await expect(detail).toBeVisible();
+    await page.mouse.click(5, 5);
+    await expect(detail).not.toBeVisible();
+    await expect(detailButton).toBeFocused();
+    // Una tarjeta larga no debe desplazar la región horizontal fuera del viewport.
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await page.locator("main").evaluate((main) => {
+      main.scrollTop = 0;
+    });
+    const board = page.getByRole("region", { name: "Tablero de comandas" });
+    const boardBox = await board.boundingBox();
+    expect(boardBox && boardBox.y + boardBox.height).toBeLessThanOrEqual(900);
+    const mainBox = await page.locator("main").boundingBox();
+    expect(boardBox && mainBox).toBeTruthy();
+    expect(
+      Math.abs(boardBox!.y + boardBox!.height - mainBox!.y - mainBox!.height),
+    ).toBeLessThanOrEqual(1);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const desktopBoardBox = await board.boundingBox();
+    const desktopMainBox = await page.locator("main").boundingBox();
+    expect(desktopBoardBox && desktopMainBox).toBeTruthy();
+    expect(
+      Math.abs(
+        desktopBoardBox!.y +
+          desktopBoardBox!.height -
+          desktopMainBox!.y -
+          desktopMainBox!.height,
+      ),
+    ).toBeLessThanOrEqual(1);
+    // Solo la columna que desborda debe ofrecer desplazamiento vertical.
+    const overflowOrderIds: string[] = [];
+    for (let index = 0; index < 6; index++) {
+      const extra = await createManualMenuOrder(db, {
+        merchantId,
+        branchId: branch.id,
+        idempotencyKey: randomUUID(),
+        whatsapp: "5512345678",
+        customerName: "Prueba",
+        lines: [
+          { productId: product.productId, quantity: 1, unitPriceCents: 100000 },
+        ],
+        paymentMethod: "cash",
+        deliveryMethod: "pickup",
+        deliveryAddress: null,
+      });
+      if (!extra.ok) throw new Error("No se pudo crear comanda de prueba");
+      overflowOrderIds.push(extra.id);
+    }
+    await page.reload();
+    const pendingColumn = page.locator('[data-column-scroll="pending"]');
+    const emptyColumn = page.locator('[data-column-scroll="preparing"]');
+    await expect(pendingColumn).toHaveAttribute("data-overflow", "true");
+    await expect(emptyColumn).toHaveAttribute("data-overflow", "false");
+    await expect(pendingColumn).toHaveCSS("scrollbar-width", "none");
+    await expect
+      .poll(() =>
+        pendingColumn.evaluate(
+          (el) => getComputedStyle(el, "::-webkit-scrollbar").width,
+        ),
+      )
+      .toBe("0px");
+    await expect(pendingColumn).toHaveAttribute("tabindex", "0");
+    await expect(emptyColumn).not.toHaveAttribute("tabindex", "0");
+    const scrollbar = board.getByRole("scrollbar", {
+      name: "Desplazamiento vertical: Por confirmar",
+    });
+    await expect(scrollbar).toBeVisible();
+    await expect(
+      board.getByRole("scrollbar", {
+        name: "Desplazamiento vertical: En preparación",
+      }),
+    ).toHaveCount(0);
+    const heading = board.getByRole("heading", { name: /Por confirmar/ });
+    const headingTop = (await heading.boundingBox())!.y;
+    await scrollbar.focus();
+    await page.keyboard.press("End");
+    await expect
+      .poll(() => pendingColumn.evaluate((el) => el.scrollTop))
+      .toBeGreaterThan(0);
+    await scrollbar.press("Home");
+    await expect
+      .poll(() => pendingColumn.evaluate((el) => el.scrollTop))
+      .toBe(0);
+    const thumbBox = (await scrollbar.locator("div").boundingBox())!;
+    await page.mouse.move(
+      thumbBox.x + thumbBox.width / 2,
+      thumbBox.y + thumbBox.height / 2,
+    );
+    await page.mouse.down();
+    await page.mouse.move(
+      thumbBox.x + thumbBox.width / 2,
+      thumbBox.y + thumbBox.height / 2 + 120,
+      { steps: 4 },
+    );
+    await page.mouse.up();
+    await expect
+      .poll(() => pendingColumn.evaluate((el) => el.scrollTop))
+      .toBeGreaterThan(0);
+    expect((await heading.boundingBox())!.y).toBe(headingTop);
+    expect(await emptyColumn.evaluate((el) => el.scrollTop)).toBe(0);
+    await scrollbar.press("Home");
+    await expect
+      .poll(() => pendingColumn.evaluate((el) => el.scrollTop))
+      .toBe(0);
+    const scrollbarBox = (await scrollbar.boundingBox())!;
+    await page.mouse.click(
+      scrollbarBox.x + scrollbarBox.width / 2,
+      scrollbarBox.y + scrollbarBox.height - 4,
+    );
+    await expect
+      .poll(() => pendingColumn.evaluate((el) => el.scrollTop))
+      .toBeGreaterThan(0);
+    await db
+      .delete(saleLines)
+      .where(inArray(saleLines.saleOrderId, overflowOrderIds));
+    await db.delete(saleOrders).where(inArray(saleOrders.id, overflowOrderIds));
+    await page.reload();
+    await expect(pendingColumn).toHaveAttribute("data-overflow", "false");
+    await expect(
+      board.getByRole("scrollbar", {
+        name: "Desplazamiento vertical: Por confirmar",
+      }),
+    ).toHaveCount(0);
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await board.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect
+      .poll(() => board.evaluate((el) => el.scrollLeft))
+      .toBeGreaterThan(0);
+    await board.evaluate((el) => {
+      el.scrollLeft = el.scrollWidth;
+    });
+    await expect(
+      board.getByRole("heading", { name: /Entregadas/ }),
+    ).toBeInViewport();
+    await page.setViewportSize({ width: 393, height: 851 });
     await page.goto(manualTrackingUrl);
     await expect(
       page.getByRole("region", { name: "Productos del pedido" }),
@@ -379,13 +572,18 @@ test("pedido a domicilio con abonos manuales", async ({ page, tenant }) => {
     await page.getByRole("button", { name: /Por confirmar/ }).click();
     await ticket.getByRole("button", { name: "Confirmar pedido" }).click();
     await page.getByRole("button", { name: /Confirmadas/ }).click();
-    await expect(ticket.getByText(/Falta: \$540.00/)).toBeVisible();
-    await ticket.getByLabel("Importe recibido").fill("540");
-    await ticket.getByLabel("Método recibido").selectOption("cash");
-    await ticket.getByRole("button", { name: "Registrar pago" }).click();
-    await expect(ticket.getByText(/Falta: \$0.00/)).toBeVisible();
+    await ticket.getByRole("button", { name: "Ver detalle" }).click();
+    await expect(detail.getByLabel("Resumen del pago")).toContainText(
+      /Falta:\s*\$540\.00/,
+    );
+    await detail.getByLabel("Importe recibido").fill("540");
+    await detail.getByLabel("Método recibido").selectOption("cash");
+    await detail.getByRole("button", { name: "Registrar pago" }).click();
+    await expect(detail.getByLabel("Resumen del pago")).toContainText(
+      /Falta:\s*\$0\.00/,
+    );
     const confirmedShare = decodeURIComponent(
-      (await ticket
+      (await detail
         .getByRole("link", { name: "Compartir por WhatsApp" })
         .getAttribute("href")) ?? "",
     );
@@ -400,8 +598,18 @@ test("pedido a domicilio con abonos manuales", async ({ page, tenant }) => {
     ).toBeVisible();
     await page.goto("/comandas");
     await page.getByRole("button", { name: /Confirmadas/ }).click();
-    await ticket.getByText("Ver abonos").click();
-    await expect(ticket.getByText(/\$540.00 · Efectivo/)).toBeVisible();
+    await ticket.getByRole("button", { name: "Ver detalle" }).click();
+    await detail.getByText("Ver abonos").click();
+    const cashPayment = detail
+      .getByRole("listitem")
+      .filter({ hasText: "Efectivo" });
+    await expect(cashPayment).toContainText("$540.00");
+    await expect(cashPayment.locator("time")).toBeVisible();
+    await detail.getByRole("button", { name: "Cerrar detalle" }).click();
+    await expect(detail).not.toBeVisible();
+    await expect(
+      ticket.getByRole("button", { name: "Ver detalle" }),
+    ).toBeFocused();
     const historicalOrder = await createManualMenuOrder(db, {
       merchantId,
       branchId: branch.id,
@@ -456,14 +664,17 @@ test("pedido a domicilio con abonos manuales", async ({ page, tenant }) => {
     expect(codiOrder?.fulfillmentStatus).toBe("confirmed");
     await page.goto("/comandas");
     await page.getByRole("button", { name: /Confirmadas/ }).click();
+    await page
+      .locator("article:visible")
+      .filter({
+        hasText: `CV-${codiOrder!.chargeId!.slice(0, 8).toUpperCase()}`,
+      })
+      .getByRole("button", { name: "Ver detalle" })
+      .click();
     await expect(
-      page
-        .locator("article:visible")
-        .filter({
-          hasText: `CV-${codiOrder!.chargeId!.slice(0, 8).toUpperCase()}`,
-        })
-        .getByText("Nombre: Ana", { exact: true }),
+      detail.getByText("Nombre: Ana", { exact: true }),
     ).toBeVisible();
+    await page.keyboard.press("Escape");
     await updateBranchOffer(db, merchantId, product.productId, branch.id, {
       availability: "available",
       priceCentsOverride: null,
@@ -511,10 +722,9 @@ test("pedido a domicilio con abonos manuales", async ({ page, tenant }) => {
       .locator("article:visible")
       .filter({ hasText: lateReference });
     await expect(confirmedLate).toBeVisible();
+    await confirmedLate.getByRole("button", { name: "Ver detalle" }).click();
     page.once("dialog", (dialog) => dialog.accept());
-    await confirmedLate
-      .getByRole("button", { name: "Cancelar pedido" })
-      .click();
+    await detail.getByRole("button", { name: "Cancelar pedido" }).click();
     await expect(confirmedLate).toHaveCount(0);
     const [restored] = await db
       .select()
@@ -583,8 +793,9 @@ test("pedido a domicilio con abonos manuales", async ({ page, tenant }) => {
     const expiredTicket = page
       .locator("article:visible")
       .filter({ hasText: `CV-${cashOrder.id.slice(0, 8).toUpperCase()}` });
-    await expiredTicket.getByLabel("Importe recibido").fill("1000");
-    await expiredTicket.getByRole("button", { name: "Registrar pago" }).click();
+    await expiredTicket.getByRole("button", { name: "Ver detalle" }).click();
+    await detail.getByLabel("Importe recibido").fill("1000");
+    await detail.getByRole("button", { name: "Registrar pago" }).click();
     await expect(
       expiredTicket.getByText("Pago tardío en revisión"),
     ).toBeVisible();
