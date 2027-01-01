@@ -52,3 +52,6 @@ next-env.d.ts
 /playwright-report/
 /test-results/
 /blob-report/
+
+# skill assets: fotos pesadas del upstream (77 MB), se reinstalan con la skill
+.agents/skills/design-taste-frontend/assets/photos/
