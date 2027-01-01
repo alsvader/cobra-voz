@@ -38,11 +38,11 @@ test.describe("P04 Ventas y A03 Detalle", () => {
     await expect(summary).toContainText("1 pago confirmado");
     await page.getByRole("link", { name: /CV-/ }).click();
 
-    await expect(page.getByRole("heading", { name: "Detalle" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Detalle de transacción" })).toBeVisible();
     const detail = page.getByRole("main");
     await expect(detail.getByText("Pagado")).toBeVisible();
-    await expect(detail.getByText("Importe solicitado")).toBeVisible();
-    await expect(detail.getByText("Importe recibido")).toBeVisible();
+    await expect(detail.getByText("Importe comercial")).toBeVisible();
+    await expect(detail.getByText("Importe recibido").first()).toBeVisible();
     await expect(detail.getByText("CoDi")).toBeVisible();
     await expect(
       page.getByRole("button", { name: /pagad|marcar/i }),

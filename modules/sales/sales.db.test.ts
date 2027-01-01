@@ -519,6 +519,21 @@ describe("listMovements", () => {
 });
 
 describe("getMovementDetail", () => {
+  it("muestra el canal registrado de cada cobro", async () => {
+    const merchant = await newMerchant();
+    for (const [method, label] of [
+      ["qr", "QR"],
+      ["pn", "Notificación"],
+      ["link", "Enlace"],
+      ["counter", "Mostrador"],
+    ] as const) {
+      const id = await addCharge(merchant.id, { method });
+      expect(await getMovementDetail({ db }, merchant.id, id)).toMatchObject({
+        channelLabel: label,
+      });
+    }
+  });
+
   it("muestra solicitado y recibido solo cuando el pago está conciliado", async () => {
     const merchant = await newMerchant();
     const paid = await addCharge(merchant.id, {
@@ -565,7 +580,12 @@ describe("getMovementDetail", () => {
     const detail = await getMovementDetail({ db }, merchant.id, id);
 
     expect(summary).toEqual({ totalCents: 1, count: 1 });
-    expect(page.ok && page.movements[0].amountCents).toBe(15050);
+    expect(page.ok && page.movements[0]).toMatchObject({
+      amountCents: 15050,
+      receivedCents: 1,
+      channelLabel: "QR",
+      originLabel: null,
+    });
     expect(detail).toMatchObject({
       requestedCents: 15050,
       receivedCents: 1,

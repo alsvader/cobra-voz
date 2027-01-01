@@ -1,11 +1,15 @@
 import type { ChargeStatus } from "@/modules/charges/types";
 
-/** Fila del historial. El importe es el solicitado; no implica que esté pagado. */
+/** Fila del historial. El importe capturado no implica que esté pagado. */
 export type MovementDto = {
   id: string;
   reference: string;
   status: ChargeStatus;
   amountCents: number;
+  /** Solo existe con evidencia de un pago conciliado. */
+  receivedCents?: number | null;
+  channelLabel?: string | null;
+  originLabel?: string | null;
   /** Solo el QR de mostrador lo llena. El resto del historial no lo muestra. */
   methodLabel?: string | null;
   /** Instante que ordena la fila: `paid_at` si está conciliado, si no la creación. */
@@ -32,6 +36,8 @@ export type MovementDetail = {
   createdLabel: string;
   paidLabel: string | null;
   recordedLabel: string | null;
+  /** Canal registrado para el cobro; null si no se reconoce. */
+  channelLabel: string | null;
   /** «QR de mostrador» en ese código; «CoDi» en el resto. */
   methodLabel: string;
   explanation: string;

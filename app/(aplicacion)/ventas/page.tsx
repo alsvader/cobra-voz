@@ -2,7 +2,7 @@ import { formatMxn } from "@/modules/charges/amount";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getDb } from "@/adapters/db/client";
-import { AppNav } from "@/components/sales/app-nav";
+import { AppBar, AppRail, AppSidebar } from "@/components/shell/app-nav";
 import { DailySummary } from "@/components/sales/daily-summary";
 import { MovementHistory } from "@/components/sales/movement-history";
 import { ManualPaymentHistory } from "@/components/sales/manual-payment-history";
@@ -53,7 +53,20 @@ type Search = Promise<{
 
 export default function VentasPage({ searchParams }: { searchParams: Search }) {
   return (
-    <AppShell bottomNav={<AppNav current="ventas" />}>
+    <AppShell
+      frame="workspace"
+      sideNav={
+        <>
+          <AppSidebar current="ventas" className="g01-desktop-sidebar" />
+          <AppRail
+            current="ventas"
+            className="g01-tablet-rail lg:my-6 lg:w-24"
+          />
+        </>
+      }
+      bottomNav={<AppBar current="ventas" collapse />}
+      mainTabIndex={0}
+    >
       <Suspense fallback={<SalesSkeleton />}>
         <SalesContent searchParams={searchParams} />
       </Suspense>
@@ -144,6 +157,11 @@ async function SalesContent({ searchParams }: { searchParams: Search }) {
         variant="full"
         totalCents={summary.totalCents}
         count={summary.count}
+        scopeLabel={
+          scope === "negocio"
+            ? "Todo el negocio"
+            : `Sucursal: ${activeBranch.name}`
+        }
       />
       <section
         className="rounded-xl border border-border bg-surface p-4"
@@ -180,7 +198,10 @@ async function SalesContent({ searchParams }: { searchParams: Search }) {
           pageHref={manualPageHref}
         />
       ) : null}
-      <section aria-label="Movimientos" className="flex flex-col gap-3">
+      <section
+        aria-label="Movimientos"
+        className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4 sm:p-5"
+      >
         <h2 className="text-base font-semibold text-foreground">Movimientos</h2>
         <BranchScopeLink
           branchCount={enabledBranchCount}
@@ -204,18 +225,34 @@ async function SalesContent({ searchParams }: { searchParams: Search }) {
           cut={cut}
           scope={scope}
         />
-        <MovementHistory
-          variant="history"
-          from="ventas"
-          status={status}
-          period={period}
-          cut={cut}
-          scope={scope}
-          initial={history.movements}
-          page={history.page}
-          pageSize={history.pageSize}
-          total={history.total}
-        />
+        {page.ok ? (
+          <MovementHistory
+            variant="history"
+            from="ventas"
+            status={status}
+            period={period}
+            cut={cut}
+            scope={scope}
+            initial={history.movements}
+            page={history.page}
+            pageSize={history.pageSize}
+            total={history.total}
+            manualPage={parseSalesPage(params.abonosPagina)}
+          />
+        ) : (
+          <div
+            role="alert"
+            className="rounded-lg border border-status-error bg-surface p-4 text-status-error"
+          >
+            <p>No pudimos cargar los movimientos.</p>
+            <a
+              className="mt-2 inline-block font-semibold underline"
+              href={ROUTES.sales}
+            >
+              Intentar de nuevo
+            </a>
+          </div>
+        )}
       </section>
     </div>
   );

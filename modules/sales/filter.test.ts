@@ -8,6 +8,8 @@ import {
   salesApiPath,
   salesFilterPath,
   salesListPath,
+  salesReturnPath,
+  salesDetailPath,
 } from "./filter";
 
 describe("parseMovementStatus", () => {
@@ -67,5 +69,32 @@ describe("rutas del filtro", () => {
     expect(salesApiPath({ status: "paid", period: "todos", page: 2 })).toBe(
       "/api/sales?estado=paid&pagina=2",
     );
+  });
+});
+
+describe("regreso del detalle", () => {
+  it("conserva filtros, alcance y ambas páginas en rutas locales", () => {
+    const detail = salesDetailPath("abc", {
+      status: "paid",
+      period: "mes",
+      cut: "anterior",
+      page: 3,
+      scope: "negocio",
+      manualPage: 2,
+    });
+    const query = new URL(detail, "https://example.test").searchParams;
+    expect(salesReturnPath(Object.fromEntries(query))).toBe(
+      "/ventas?estado=paid&periodo=mes&corte=anterior&pagina=3&alcance=negocio&abonosPagina=2",
+    );
+  });
+  it("descarta entradas no reconocidas y URLs arbitrarias", () => {
+    expect(
+      salesReturnPath({
+        estado: "https://evil.test",
+        periodo: "//evil.test",
+        pagina: "-1",
+        alcance: "https://evil.test",
+      }),
+    ).toBe("/ventas");
   });
 });

@@ -20,7 +20,7 @@ describe("DailySummary", () => {
   it("muestra el total del día y el número de pagos confirmados", () => {
     render(<DailySummary variant="full" totalCents={30050} count={2} />);
 
-    expect(screen.getByText("Total cobrado hoy")).toBeInTheDocument();
+    expect(screen.getByText("Recibido hoy")).toBeInTheDocument();
     expect(screen.getByText("$300.50")).toBeInTheDocument();
     expect(screen.getByText("2 pagos confirmados")).toBeInTheDocument();
   });
@@ -34,6 +34,66 @@ describe("DailySummary", () => {
 });
 
 describe("TransactionRow", () => {
+  it("en Inicio muestra el recibido real de mostrador o ausencia", () => {
+    const view = render(
+      <ul>
+        <TransactionRow
+          from="inicio"
+          layout="card"
+          movement={{
+            ...pending,
+            methodLabel: "QR de mostrador",
+            receivedCents: 1,
+          }}
+        />
+      </ul>,
+    );
+    expect(screen.getByText("$0.01")).toBeInTheDocument();
+    view.rerender(
+      <ul>
+        <TransactionRow
+          from="inicio"
+          layout="card"
+          movement={{ ...pending, methodLabel: "QR de mostrador" }}
+        />
+      </ul>,
+    );
+    expect(screen.getByText("—")).toBeInTheDocument();
+    expect(screen.queryByText("$150.50")).not.toBeInTheDocument();
+  });
+  it("distingue importe conciliado del comercial y conserva canal y origen", () => {
+    render(
+      <ul>
+        <TransactionRow
+          from="ventas"
+          movement={{
+            ...pending,
+            status: "paid",
+            receivedCents: 1,
+            channelLabel: "QR",
+            originLabel: "Caja",
+          }}
+        />
+      </ul>,
+    );
+    expect(screen.getByText("Recibido")).toBeInTheDocument();
+    expect(screen.getByText("$0.01")).toBeInTheDocument();
+    expect(screen.getByText("QR")).toBeInTheDocument();
+    expect(screen.getByText("Caja")).toBeInTheDocument();
+  });
+
+  it("no presenta un importe de mostrador sin evidencia", () => {
+    render(
+      <ul>
+        <TransactionRow
+          from="ventas"
+          movement={{ ...pending, methodLabel: "QR de mostrador" }}
+        />
+      </ul>,
+    );
+    expect(screen.getByText("Importe no disponible")).toBeInTheDocument();
+    expect(screen.queryByText("$150.50")).not.toBeInTheDocument();
+  });
   it("un pendiente no usa el check de pagado y abre el detalle", () => {
     render(
       <ul>
