@@ -1,5 +1,7 @@
 # G07 — Estado actual comprobado en código
 
+**Estado de G07: cerrado.** Consulta el [registro de cierre](CIERRE.md) para alcance y validación.
+
 Esta nota registra el estado del repositorio al revisar `components/menu/kitchen-board.tsx`, `modules/menu/kitchen.ts`, `modules/menu/labels.ts`, `app/(aplicacion)/comandas/page.tsx` y las rutas `app/api/comandas/route.ts` y `app/api/comandas/pagos/route.ts`. La [especificación de 2026](COMANDAS_SPEC.md) y sus imágenes conservan su carácter histórico; la [propuesta de tarjeta compacta y detalle](PROPUESTA_TARJETA_MODAL/) fue aprobada para implementación.
 
 ## Etapas y ámbito

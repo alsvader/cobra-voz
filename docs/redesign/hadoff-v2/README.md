@@ -1,4 +1,7 @@
 # CobraVoz — Developer Handoff v2.0 (G01–G10)
+
+> Actualización de ejecución: [G07 Comandas cerrado](06_Grupos/G07_COMANDAS/CIERRE.md). El contenido original de este handoff se conserva como referencia histórica.
+
 **F08 · 16 diciembre 2026 · Paquete integral para repositorio · F09 pendiente de ejecución**
 Sustituye operativamente handoff parcial G01–G07, que queda histórico sin eliminar. 29 PNG congelados, 31 superficies más landing preservada, documentos, auditoría anterior y recuperación. 7/7 implementaciones previas no conformes, 43 diferencias (38 P1, 5 P2), 9/33 regiones sin verificar. G08–G10 no auditadas anteriormente. No se modificó la app ni ejecutaron pruebas de implementación de esta versión.
 ## Instalar
