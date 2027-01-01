@@ -10,3 +10,11 @@ Las láminas `VENTAS_*.png` y `VENTAS_SPEC.md` son referencias históricas conge
 - Las láminas originales no incluyen efectivo ni abonos manuales. Estos bloques son parte del producto y deben conservarse al comparar la interfaz. Los datos y totales representados en las imágenes son ficticios.
 
 Fuentes: `modules/sales/service.ts`, `modules/sales/types.ts`, `app/(aplicacion)/ventas/page.tsx`, `app/(aplicacion)/ventas/[id]/page.tsx`, y `components/sales/manual-payment-history.tsx`.
+
+## Cierre parcial de implementación
+
+G08 se cierra **parcialmente**: el rediseño de historial y detalle está integrado en `main` (commit de implementación `41f1cc7`, integración `55ba79d`). El diseño original permanece congelado; este estado describe la implementación y no implica aprobación visual completa ni preparación para producción.
+
+Se comprobaron build, lint, TypeScript, 30 pruebas unitarias, 18 pruebas de base de datos y el recorrido E2E de Ventas. Las [capturas de validación](VALIDACION_APP/README.md) cubren cinco anchos con un cobro QR confirmado y un comercio de prueba.
+
+Quedan pendientes para el cierre completo: revisión visual manual de las variantes de estados, canales y abonos; pruebas de zoom y lector de pantalla; y verificación de errores y demás casos indicados en la especificación. Las capturas disponibles no acreditan esas variantes ni sustituyen la revisión independiente.

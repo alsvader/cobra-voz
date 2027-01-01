@@ -22,3 +22,7 @@ G01 concepto y tres formatos aprobados, mobile con resumen de cobros primero. G0
 
 ## Cierre de fase
 G01–G10: 10/10 aprobados, 29 PNG vigentes; 31 superficies rediseñadas (S02–S32). S01/G11 landing se conserva bajo aprobación previa. Las 32 superficies y 26 rutas inventariadas quedan contempladas. No se ha modificado código. Fase 07 aprobada y congelada. Antes de Fase 08: auditoría de la implementación previa G01–G07 recibida y revisada. Dictamen: 7/7 grupos implementados no conformes (43 desviaciones; 38 P1, 5 P2; 9/33 regiones sin verificar). Diseños G01–G10 permanecen congelados. Consultar IMPLEMENTATION_AUDIT_REVIEW_AND_HANDOFF_GATES.md. Fase 08 consolidada documentalmente en CobraVoz_Developer_Handoff_v2.0.zip; pendiente aceptación del Product Owner. Fase 09 no iniciada.
+
+## Estado de implementación G08
+
+**Cierre parcial.** El historial y el detalle de Ventas se integraron en `main` (`55ba79d`). El diseño sigue aprobado y congelado; el cierre de implementación no es completo hasta validar las variantes y criterios pendientes indicados en [Estado actual de G08](../06_Grupos/G08_VENTAS/ESTADO_ACTUAL.md#cierre-parcial-de-implementación).
