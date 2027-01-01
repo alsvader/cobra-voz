@@ -27,6 +27,7 @@ export type MovementHistoryProps = {
   page?: number;
   pageSize?: number;
   total?: number;
+  manualPage?: number;
 };
 
 function emptyHistory(status: ChargeStatus | null, period: MovementPeriod) {
@@ -99,6 +100,7 @@ export function MovementHistory({
   page = 1,
   pageSize = 10,
   total = initial.length,
+  manualPage,
 }: MovementHistoryProps) {
   if (initial.length === 0) {
     if (variant === "recent") {
@@ -124,6 +126,19 @@ export function MovementHistory({
 
   return (
     <div className="flex flex-col gap-3">
+      {variant === "history" ? (
+        <div
+          aria-hidden="true"
+          className="hidden grid-cols-[1.1fr_1.1fr_1fr_1fr_1fr_1fr] gap-3 border-b border-border pb-3 pr-7 text-xs font-semibold text-muted-foreground xl:grid"
+        >
+          <span>Fecha y hora</span>
+          <span>Referencia</span>
+          <span>Canal</span>
+          <span>Origen</span>
+          <span>Importe</span>
+          <span>Estado</span>
+        </div>
+      ) : null}
       <ul
         className={
           variant === "recent"
@@ -136,6 +151,11 @@ export function MovementHistory({
             key={movement.id}
             movement={movement}
             from={from}
+            salesQuery={
+              variant === "history" && from === "ventas"
+                ? { status, period, cut, scope, page, manualPage }
+                : undefined
+            }
             layout={variant === "recent" ? "card" : "row"}
           />
         ))}

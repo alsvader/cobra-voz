@@ -110,6 +110,7 @@ export type SalesListQuery = {
   cut?: MonthCut;
   page?: number;
   scope?: SalesScope;
+  manualPage?: number;
 };
 
 function salesQuery(query: SalesListQuery): string {
@@ -122,6 +123,8 @@ function salesQuery(query: SalesListQuery): string {
   }
   if (query.page && query.page > 1) params.set("pagina", String(query.page));
   if (query.scope === "negocio") params.set("alcance", "negocio");
+  if (query.manualPage && query.manualPage > 1)
+    params.set("abonosPagina", String(query.manualPage));
   return params.toString();
 }
 
@@ -135,4 +138,30 @@ export function salesListPath(query: SalesListQuery = {}): string {
 export function salesApiPath(query: SalesListQuery = {}): string {
   const search = salesQuery(query);
   return search ? `/api/sales?${search}` : "/api/sales";
+}
+
+/** Construye la vuelta únicamente con filtros conocidos, nunca con una URL externa. */
+export function salesReturnPath(raw: {
+  estado?: string;
+  periodo?: string;
+  corte?: string;
+  pagina?: string;
+  alcance?: string;
+  abonosPagina?: string;
+}): string {
+  return salesListPath({
+    status: parseMovementStatus(raw.estado),
+    period: parseMovementPeriod(raw.periodo),
+    cut: parseMonthCut(raw.corte),
+    page: parseSalesPage(raw.pagina),
+    scope: parseSalesScope(raw.alcance),
+    manualPage: parseSalesPage(raw.abonosPagina),
+  });
+}
+
+/** El detalle solo transporta filtros serializados de la lista. */
+export function salesDetailPath(id: string, query: SalesListQuery): string {
+  const params = new URLSearchParams(salesQuery(query));
+  params.set("desde", "ventas");
+  return `${ROUTES.sales}/${encodeURIComponent(id)}?${params.toString()}`;
 }

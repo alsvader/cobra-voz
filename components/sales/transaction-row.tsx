@@ -7,6 +7,7 @@ import { formatMxn } from "@/modules/charges/amount";
 import type { ChargeStatus } from "@/modules/charges/types";
 import type { MovementDto } from "@/modules/sales/types";
 import { movementStatus } from "./movement-status";
+import { salesDetailPath, type SalesListQuery } from "@/modules/sales/filter";
 
 /** En Inicio estos estados abren el estatus del cobro, no el detalle. */
 const OPEN_ON_HOME: readonly ChargeStatus[] = ["created", "waiting_payment"];
@@ -31,14 +32,19 @@ export function TransactionRow({
   movement,
   from,
   layout = "row",
+  salesQuery,
 }: {
   movement: MovementDto;
   from: SaleOrigin;
   /** `card` es la actividad de Inicio. El importe es el del cobro, no el recibido. */
   layout?: "row" | "card";
+  salesQuery?: SalesListQuery;
 }) {
   const status = movementStatus(movement.status);
-  const href = movementHref(movement, from);
+  const href =
+    from === "ventas" && salesQuery
+      ? salesDetailPath(movement.id, salesQuery)
+      : movementHref(movement, from);
 
   if (layout === "card") {
     const Icon = movement.methodLabel?.toLowerCase().includes("caja")
@@ -78,7 +84,11 @@ export function TransactionRow({
                 : "Importe comercial"}
             </span>
             <span className="order-3 mt-1 text-lg font-bold tabular-nums text-foreground min-[360px]:text-xl lg:text-2xl xl:order-1 xl:mt-0">
-              {formatMxn(movement.amountCents)}
+              {movement.methodLabel === "QR de mostrador"
+                ? movement.receivedCents != null
+                  ? formatMxn(movement.receivedCents)
+                  : "—"
+                : formatMxn(movement.amountCents)}
             </span>
           </span>
         </Link>
@@ -90,24 +100,42 @@ export function TransactionRow({
     <li>
       <Link
         href={href}
-        className="flex min-h-16 items-center gap-3 rounded-md py-2"
+        className="relative grid min-h-16 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-md py-4 pr-7 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary xl:grid-cols-[1.1fr_1.1fr_1fr_1fr_1fr_1fr]"
       >
-        <span className="min-w-0 flex-1">
-          <span className="block text-lg font-semibold tabular-nums text-foreground">
-            {formatMxn(movement.amountCents)}
+        <span className="min-w-0 text-sm text-muted-foreground">
+          <span className="sr-only">Fecha y hora: </span>
+          {movement.occurredLabel}
+        </span>
+        <span className="min-w-0 break-all font-semibold text-foreground">
+          <span className="sr-only">Referencia: </span>
+          {movement.reference}
+        </span>
+        <span className="text-sm text-muted-foreground">
+          <span className="xl:sr-only">Canal: </span>
+          {movement.channelLabel ?? "No disponible"}
+        </span>
+        <span className="text-sm text-muted-foreground">
+          <span className="xl:sr-only">Origen: </span>
+          {movement.originLabel ?? "No disponible"}
+        </span>
+        <span className="min-w-0 font-semibold tabular-nums text-foreground">
+          <span className="block text-xs font-normal text-muted-foreground">
+            {movement.receivedCents != null
+              ? "Recibido"
+              : movement.methodLabel === "QR de mostrador"
+                ? "Importe no disponible"
+                : "Comercial"}
           </span>
-          <span className="block truncate text-sm text-muted-foreground">
-            {movement.methodLabel ? `${movement.methodLabel} · ` : null}
-            {movement.occurredLabel}
-            <span className="sr-only">, referencia </span>
-            <span aria-hidden="true"> · </span>
-            {movement.reference}
-          </span>
+          {movement.receivedCents != null
+            ? formatMxn(movement.receivedCents)
+            : movement.methodLabel === "QR de mostrador"
+              ? "—"
+              : formatMxn(movement.amountCents)}
         </span>
         <StatusBadge tone={status.tone} label={status.label} />
         <ChevronRight
           aria-hidden="true"
-          className="size-5 shrink-0 text-muted-foreground"
+          className="absolute right-0 size-5 text-muted-foreground"
         />
       </Link>
     </li>

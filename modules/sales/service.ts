@@ -330,11 +330,14 @@ export async function listMovements(
       status: charges.status,
       amountCents: charges.amountCents,
       collectionMethod: charges.collectionMethod,
+      receivedCents: reconciled.amountCents,
+      origin: saleOrders.origin,
       createdAt: charges.createdAt,
       paidAt: reconciled.paidAt,
     })
     .from(charges)
     .leftJoin(reconciled, reconciledJoin)
+    .leftJoin(saleOrders, eq(saleOrders.chargeId, charges.id))
     .where(filters)
     .orderBy(sql`${sortAt()} desc`, sql`${charges.id} desc`)
     .limit(paged ? limit : limit + 1)
@@ -349,6 +352,22 @@ export async function listMovements(
       reference: chargeReference(row.id),
       status: row.status,
       amountCents: row.amountCents,
+      receivedCents: row.receivedCents,
+      channelLabel:
+        (
+          {
+            qr: "QR",
+            pn: "Notificación",
+            link: "Enlace",
+            counter: "Mostrador",
+          } as Record<string, string>
+        )[row.collectionMethod] ?? null,
+      originLabel:
+        row.origin === "caja" || row.origin === "comanda_caja"
+          ? "Caja"
+          : row.origin === "menu"
+            ? "Menú"
+            : null,
       methodLabel:
         row.collectionMethod === "counter" ? "QR de mostrador" : null,
       occurredAt: occurredAt.toISOString(),
@@ -440,6 +459,8 @@ export async function getMovementDetail(
       reconciled && payment?.recordedAt
         ? formatOccurred(payment.recordedAt, zone)
         : null,
+    channelLabel:
+      ({ qr: "QR", pn: "Notificación", link: "Enlace", counter: "Mostrador" } as Record<string, string>)[payment?.collectionMethod ?? ""] ?? null,
     methodLabel:
       payment?.collectionMethod === "counter" ? "QR de mostrador" : "CoDi",
     explanation: movementExplanation(settled.charge.status),

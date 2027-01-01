@@ -4,7 +4,7 @@ import { resolveTimeZone } from "./business-day";
 export function movementExplanation(status: ChargeStatus): string {
   switch (status) {
     case "paid":
-      return "El banco confirmó este pago. Es el único tipo de movimiento que suma al total de hoy.";
+      return "El banco confirmó este pago.";
     case "waiting_payment":
       return "Todavía no hay una confirmación bancaria. No suma al total.";
     case "expired":

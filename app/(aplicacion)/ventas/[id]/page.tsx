@@ -14,17 +14,26 @@ import { chargePath, ROUTES, saleOrigin } from "@/lib/routes";
 import { formatMxn } from "@/modules/charges/amount";
 import { chargeIdSchema } from "@/modules/charges/schemas";
 import { requireMerchantContext } from "@/modules/identity/guards";
+import { salesReturnPath } from "@/modules/sales/filter";
 import { movementPayerRows } from "@/modules/sales/presentation";
 import { getMovementDetail } from "@/modules/sales/service";
 import type { MovementDetail } from "@/modules/sales/types";
 
 export const metadata: Metadata = {
-  title: "Detalle",
+  title: "Detalle de transacción",
   description: "Detalle de solo lectura de un movimiento.",
 };
 
 type Params = Promise<{ id: string }>;
-type Search = Promise<{ desde?: string }>;
+type Search = Promise<{
+  desde?: string;
+  estado?: string;
+  periodo?: string;
+  corte?: string;
+  pagina?: string;
+  alcance?: string;
+  abonosPagina?: string;
+}>;
 
 /**
  * A03 — Detalle. Solo lectura: no hay acción para marcar un pago. El origen
@@ -62,7 +71,7 @@ async function DetailContent({
         ? { href: chargePath(parsed.data), label: "Volver al cobro" }
         : origin === "mostrador"
           ? { href: ROUTES.counter, label: "Volver al mostrador" }
-          : { href: ROUTES.sales, label: "Volver a Ventas" };
+          : { href: salesReturnPath(query), label: "Volver a Ventas" };
 
   const detail = parsed.success
     ? await getMovementDetail({ db: getDb() }, merchantId, parsed.data)
@@ -70,9 +79,10 @@ async function DetailContent({
 
   return (
     <AppShell
+      frame="workspace"
       header={
         <PageHeader
-          title="Detalle"
+          title="Detalle de transacción"
           backHref={back.href}
           backLabel={back.label}
         />
@@ -87,10 +97,10 @@ async function DetailContent({
           description="Puede que el enlace sea incorrecto. Vuelve a Ventas para continuar."
           action={
             <Link
-              href={ROUTES.sales}
+              href={back.href}
               className={buttonVariants({ variant: "outline", size: "md" })}
             >
-              Volver a Ventas
+              {back.label}
             </Link>
           }
         />
@@ -101,87 +111,153 @@ async function DetailContent({
 
 function DetailBody({ detail }: { detail: MovementDetail }) {
   const status = movementStatus(detail.status);
-  const rows: Array<[string, string]> = [
-    ["Importe solicitado", formatMxn(detail.requestedCents)],
-  ];
-  if (detail.receivedCents !== null) {
-    rows.push(["Importe recibido", formatMxn(detail.receivedCents)]);
-  }
-  rows.push(["Fecha del cobro", detail.createdLabel]);
-  if (detail.paidLabel) rows.push(["Fecha del pago", detail.paidLabel]);
-  if (detail.recordedLabel) {
-    rows.push(["Fecha de registro", detail.recordedLabel]);
-  }
-  rows.push(["Referencia", detail.reference], ...movementPayerRows(detail), [
-    "Método",
-    detail.methodLabel,
-  ]);
+  const openAmount = detail.methodLabel === "QR de mostrador";
+  const commercialAmount = detail.requestedCents;
+  const amountRows: Array<[string, string]> = [];
   if (detail.sale) {
-    rows.splice(1, 0, ["Origen", detail.sale.originLabel]);
-    rows.splice(2, 0, ["Sucursal", detail.sale.branchName]);
-    rows.splice(3, 0, [
+    amountRows.push([
       detail.sale.originLabel === "Menú"
         ? "Total del pedido"
         : "Total del carrito",
       formatMxn(detail.sale.totalCents),
     ]);
-    if (detail.sale.qrWaitLabel) {
-      rows.splice(4, 0, ["Hasta el QR", detail.sale.qrWaitLabel]);
-    }
-    rows.splice(detail.sale.qrWaitLabel ? 5 : 4, 0, [
+  }
+  if (!openAmount) {
+    amountRows.push(["Importe comercial", formatMxn(commercialAmount)]);
+  }
+  if (detail.receivedCents !== null) {
+    amountRows.push(["Importe recibido", formatMxn(detail.receivedCents)]);
+  }
+  const operationRows: Array<[string, string]> = [
+    ["Método", detail.methodLabel],
+    ["Canal", detail.channelLabel ?? "No disponible"],
+    ...(detail.sale
+      ? ([
+          ["Origen", detail.sale.originLabel],
+          ["Sucursal", detail.sale.branchName],
+        ] as Array<[string, string]>)
+      : []),
+    ["Referencia", detail.reference],
+    ...movementPayerRows(detail),
+    ["Fecha del cobro", detail.createdLabel],
+  ];
+  if (detail.paidLabel)
+    operationRows.push(["Fecha del pago", detail.paidLabel]);
+  if (detail.recordedLabel)
+    operationRows.push(["Fecha de registro", detail.recordedLabel]);
+  if (detail.sale?.qrWaitLabel)
+    operationRows.push(["Hasta el QR", detail.sale.qrWaitLabel]);
+  if (detail.sale)
+    operationRows.push([
       "Correcciones del total",
       String(detail.sale.priceCorrections),
     ]);
-  }
 
   return (
-    <div className="flex flex-col gap-5 py-4">
-      <StatusBadge
-        tone={status.tone}
-        label={status.label}
-        className="self-start"
-      />
-      <p className="text-base text-foreground">{detail.explanation}</p>
-      <dl className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 py-4">
+      <div className="grid items-start gap-5 md:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-5">
+          <section className="rounded-xl border border-border bg-surface p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-muted-foreground">
+                  Referencia
+                </p>
+                <p className="mt-1 break-all text-lg font-bold">
+                  {detail.reference}
+                </p>
+              </div>
+              <StatusBadge tone={status.tone} label={status.label} />
+            </div>
+            <p className="mt-5 text-sm font-medium text-muted-foreground">
+              {detail.receivedCents !== null
+                ? "Importe recibido"
+                : openAmount
+                  ? "Importe abierto"
+                  : "Importe comercial"}
+            </p>
+            <p
+              className={`mt-1 break-words text-3xl font-bold tabular-nums ${detail.receivedCents !== null ? "text-status-success" : "text-foreground"}`}
+            >
+              {detail.receivedCents !== null
+                ? formatMxn(detail.receivedCents)
+                : openAmount
+                  ? "Monto abierto"
+                  : formatMxn(commercialAmount)}
+            </p>
+            <p className="mt-3 text-sm text-muted-foreground">
+              {detail.explanation}
+            </p>
+          </section>
+          {amountRows.length ? (
+            <DetailRows title="Importes" rows={amountRows} />
+          ) : null}
+        </div>
+        <div className="flex min-w-0 flex-col gap-5">
+          <DetailRows title="Datos de la operación" rows={operationRows} />
+          {detail.sale ? (
+            <section className="rounded-xl border border-border bg-surface p-5">
+              <h2 className="text-lg font-bold">Productos</h2>
+              <ul className="mt-3 divide-y divide-border">
+                {detail.sale.lines.map((line, index) => (
+                  <li
+                    key={`${line.name}-${index}`}
+                    className="flex items-start justify-between gap-3 py-3"
+                  >
+                    <span className="min-w-0 break-words">
+                      <span className="block font-semibold">{line.name}</span>
+                      <span className="text-sm text-muted-foreground">
+                        {line.quantity} × {formatMxn(line.unitPriceCents)}
+                      </span>
+                    </span>
+                    <span className="shrink-0 font-semibold tabular-nums">
+                      {formatMxn(line.lineTotalCents)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DetailRows({
+  title,
+  rows,
+}: {
+  title: string;
+  rows: Array<[string, string]>;
+}) {
+  return (
+    <section className="rounded-xl border border-border bg-surface p-5">
+      <h2 className="text-lg font-bold">{title}</h2>
+      <dl className="mt-3 divide-y divide-border">
         {rows.map(([label, value]) => (
-          <div key={label} className="flex flex-col gap-1 px-4 py-3">
+          <div
+            key={label}
+            className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-3"
+          >
             <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd className="text-base font-semibold tabular-nums text-foreground">
+            <dd className="min-w-0 break-all text-sm font-semibold tabular-nums text-foreground">
               {value}
             </dd>
           </div>
         ))}
       </dl>
-      {detail.sale ? (
-        <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface">
-          {detail.sale.lines.map((line) => (
-            <li
-              key={`${line.name}-${line.unitPriceCents}`}
-              className="flex items-center justify-between gap-3 px-4 py-3"
-            >
-              <span>
-                <span className="block font-semibold">{line.name}</span>
-                <span className="text-sm text-muted-foreground">
-                  {line.quantity} × {formatMxn(line.unitPriceCents)}
-                </span>
-              </span>
-              <span className="font-semibold tabular-nums">
-                {formatMxn(line.lineTotalCents)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </div>
+    </section>
   );
 }
 
 function DetailSkeleton() {
   return (
     <AppShell
+      frame="workspace"
       header={
         <PageHeader
-          title="Detalle"
+          title="Detalle de transacción"
           backHref={ROUTES.sales}
           backLabel="Volver a Ventas"
         />
