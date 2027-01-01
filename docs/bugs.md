@@ -12,4 +12,8 @@
 - [ ] Una venta de caja que el operador mande a cocina, envío a domicilio, mesas, impresión y avisos automáticos.
 - [ ] En productos (inventario) no hay forma de indicar si el producto tiene N cantidades en existencias, en dado caso que sea un producto con un stock.
 - [x] En la página de /comandas me aparece una comanda que ya fue entregada ayer.
+
+- [ ] Agregar input para capturar el nombre de la persona en el menú público.
+- [ ] Crear modal lateral para mostrar el detalle de un pedido en comandas.
+- [ ] Compras/proveedores, costo promedio ponderado, historial de costos, reporte de utilidad por periodo y margen en el listado.
  
